@@ -1,8 +1,8 @@
 // Проверяет подпись Telegram (Mini App или Login Widget) и выдаёт одноразовый токен входа.
 // Развернуть: supabase functions deploy telegram-auth --no-verify-jwt
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const BOT = Deno.env.get('TELEGRAM_BOT_TOKEN')!
+const BOT = (Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '').trim()
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const enc = new TextEncoder()
@@ -20,6 +20,8 @@ async function verify(fields: Record<string, string>, secret: ArrayBuffer) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  // без токена подпись проверить нечем: никого не пускаем
+  if (!/^\d+:[\w-]{30,}$/.test(BOT)) return Response.json({ error: 'bot is not connected' }, { status: 503, headers: cors })
   try {
     const body = await req.json()
     let tgId: number, start = ''

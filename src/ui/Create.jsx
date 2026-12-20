@@ -27,7 +27,10 @@ export default function Create() {
   const begin = e => { e?.preventDefault(); if (saved) { sfx('level'); return cloud.enter(saved) } const x = make(); if (x) { sfx('level'); cloud.created(x) } }
   // нового героя запоминаем до входа: после письма с подтверждением он не потеряется
   const login = way => { if (!saved && cloud.auth && cleanName(name).length >= 2) { const x = make(); if (x) cloud.keepDraft(x) } setAuth(way) }
-  const signed = mode === 'supabase', drag = e => { if (e.buttons || e.pointerType === 'touch') turnPreview((e.movementX || 0) * .016) }
+  const signed = mode === 'supabase'
+  // вошли в аккаунт, а героя ещё нет: говорим, что делать дальше
+  useEffect(() => { if (signed && !saved && !roster.length) { setStep(0); const n = document.getElementById('hero-name'); n?.scrollIntoView({ block: 'center' }); n?.focus({ preventScroll: true }) } }, [signed, !!saved])
+  const drag = e => { if (e.buttons || e.pointerType === 'touch') turnPreview((e.movementX || 0) * .016) }
   return <div className={'start' + (saved ? ' back' : '')}>
     <div className="spin" onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { } }} onPointerMove={drag} aria-hidden="true" />
     <div className="turns"><button type="button" aria-label="Повернуть влево" onClick={() => turnPreview(-.8)}>‹</button><span>{saved ? saved.name : `${RACES[race].name}, ${C.name.toLowerCase()}`}</span><button type="button" aria-label="Повернуть вправо" onClick={() => turnPreview(.8)}>›</button></div>
@@ -37,7 +40,7 @@ export default function Create() {
       : <form id="hero-form" className="pick create" onSubmit={begin}>
         {roster.length > 0 && <button type="button" className="toheroes" onClick={() => set({ saved: roster[0] })}>‹ К списку героев ({roster.length})</button>}
         <label className="field" htmlFor="hero-name"><span>Имя героя</span><div className="namerow"><input id="hero-name" value={name} maxLength={16} autoComplete="off" placeholder="Как вас зовут" onChange={e => { setName(e.target.value); setErr('') }} /><button type="button" onClick={roll} aria-label="Случайный герой" title="Случайный герой"><Ico id="d20" size={30} /></button></div></label>
-        {err && <p className="err" role="alert">{err}</p>}
+        {signed && !roster.length && !err && <p className="hello" role="status">Вы вошли в аккаунт. Впишите имя героя и нажмите «Начать».</p>}{err && <p className="err" role="alert">{err}</p>}
         <div className="seg steps">{STEPS.map((s, i) => <button type="button" key={s} aria-pressed={step === i} onClick={() => setStep(i)}>{s}</button>)}</div>
         {step === 0 && <>
           <Sex look={look} on={g => setLook(l => ({ ...defLook(race, g), hc: l.hc, ey: l.ey, sk: l.sk, cc: l.cc }))} />

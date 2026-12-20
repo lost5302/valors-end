@@ -214,3 +214,4 @@ select{font:500 18px/1.2 var(--pf);color:var(--bone);background:#140f19;border:0
 .gfx{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0}.gfx+.hint{margin-bottom:10px}
 img.px[src^="data"]{image-rendering:pixelated}
 .face{filter:saturate(.72) brightness(.92) contrast(1.06)}
+.hello{margin:0;padding:8px 12px;background:#1f4a3f;border-left:4px solid #62d3b0;color:#eafff6}

@@ -102,7 +102,10 @@ export const cloud = {
   },
   // вошли по почте или через Telegram: подтягиваем героя из облака или отправляем туда нового
   async signedIn() { A = auth; st('ok', { mode: 'supabase' }); await cloud.reconcile(false, true) },
-  async signOut() { try { await auth?.signOut() } catch { } ls.set(KEY, null); location.reload() },
+  async signOut() { // сначала дописываем героя на сервер, потом чистим браузер: чужие герои не должны достаться следующему
+    if (A.mode === 'supabase' && G.hero) await Promise.race([cloud.push(G.hero), new Promise(r => setTimeout(r, 4000))])
+    try { await auth?.signOut() } catch { } G.hero = null; for (const k of [KEY, RK, GK, DK]) ls.set(k, null); location.reload()
+  },
   async reconcile(late, enter) {
     const playing = G.hero; let rem = null
     try { rem = await A.pull(); if (!validHero(rem)) rem = null } catch { st('offline') }
