@@ -36,10 +36,13 @@ Deno.serve(async (req) => {
 
     let { data: link } = await db.from('tg_links').select('user_id').eq('telegram_id', tgId).maybeSingle()
     let linked = false
-    // Уже привязанный Telegram чужой ссылкой не перепривязать
-    if (!link && start.startsWith('link_')) {
-      const { data: c } = await db.from('link_codes').delete().eq('code', start.slice(5)).gt('expires_at', new Date().toISOString()).select('user_id').maybeSingle()
-      if (c) { const { error } = await db.from('tg_links').insert({ telegram_id: tgId, user_id: c.user_id }); if (!error) { link = c; linked = true } }
+    // Привязка по одноразовому коду. Telegram, где уже есть герой, не перепривязать; пустой аккаунт, созданный при первом запуске, можно
+    if (start.startsWith('link_')) {
+      const { count } = link ? await db.from('characters').select('user_id', { count: 'exact', head: true }).eq('user_id', link.user_id) : { count: 0 }
+      if (count === 0) {
+        const { data: c } = await db.from('link_codes').delete().eq('code', start.slice(5)).gt('expires_at', new Date().toISOString()).select('user_id').maybeSingle()
+        if (c && c.user_id !== link?.user_id) { const { error } = await db.from('tg_links').upsert({ telegram_id: tgId, user_id: c.user_id }); if (!error) { link = c; linked = true } }
+      }
     }
     let email: string
     if (link) {
