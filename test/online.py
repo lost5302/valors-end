@@ -61,6 +61,12 @@ with sync_playwright() as p:
     for q in (a,d): q.wait_for_selector('.squad li:not(.away)',timeout=20000)
     d.evaluate("()=>{__game.travel('town')}"); a.wait_for_selector('.squad li:not(.away) small:has-text("Город")',timeout=30000); a.wait_for_timeout(9000); print('в группе из разных мест:',a.inner_text('.squad').replace('\n',' '),'|',d.inner_text('.squad').replace('\n',' '))
     d.evaluate("()=>__game.set({panel:{id:'party'}})"); d.click('text=К другу'); d.wait_for_function("()=>__game.S.loc==='forest'&&!__game.S.fade",timeout=40000); d.wait_for_function(near,arg='Павло',timeout=30000); print('прыгнул к другу: да')
+    # общий бой через настоящий канал: друг входит сам, оба ходят, победа у обоих
+    for q in (a,d): q.evaluate("()=>{const g=__game.G;g.fast=true;g.hero.lvl=6;g.hero.hp=80;window.__calm=setInterval(()=>g.mobs.forEach(m=>m.calm=9),200)}")
+    a.evaluate("()=>{const {G,dbg}=__game;dbg.battle(dbg.spawn('wolf',2,G.pos.x+1.2,G.pos.z+.6))}"); d.wait_for_function("()=>__game.S.battle?.co&&__game.S.battle.ros?.length===2",timeout=30000)
+    for q in (a,d): q.evaluate("()=>{window.__n=0;window.__b=setInterval(()=>{const b=__game.S.battle;__game.G.hero.hp=Math.max(__game.G.hero.hp,60);if(b?.phase==='player'&&!__game.S.roll){window.__n++;__game.act('hit')}},40)}")
+    for q in (a,d): q.wait_for_function("()=>!!__game.S.loot",timeout=90000)
+    print('общий бой: добыча у обоих, ходов',[q.evaluate("()=>{clearInterval(window.__b);clearInterval(window.__calm);__game.G.fast=false;__game.set({loot:null});return window.__n}") for q in (a,d)],'сообщений всего',sent[0])
     pos=a.evaluate("()=>[__game.G.pos.x,__game.G.pos.z,__game.G.hero.id]"); d.evaluate("()=>__game.set({panel:{id:'bag'}})"); build(); t=time.time()
     a.wait_for_function("()=>!window.__old&&window.__game?.S.screen==='game'&&__game.S.loc==='forest'&&!__game.S.fade",timeout=90000); a.wait_for_timeout(600); n=a.evaluate("()=>[__game.G.pos.x,__game.G.pos.z,__game.G.hero.id]"); print('обновился сам за',round(time.time()-t),'с; то же место и герой:',abs(n[0]-pos[0])+abs(n[1]-pos[1])<.5 and n[2]==pos[2])
     a.wait_for_selector('.squad li:not(.away)',timeout=20000); print('после обновления группа на месте: да')

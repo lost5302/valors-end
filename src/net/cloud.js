@@ -5,6 +5,7 @@
 import { S, set, toast } from '../store.js'
 import { RACES, CLASSES, MOBS, validHero, newer, uid } from '../game/rules.js'
 import { DELVES } from '../game/delve.js'
+import { clean as cleanCoop } from '../game/coop.js'
 import { cleanLook } from '../game/looks.js'
 import { titleOf, stat } from '../game/journal.js'
 import { CLOAK } from '../game/loot.js'
@@ -38,7 +39,8 @@ function cleanPeer(id, p) {
   const m = p.m; if (Array.isArray(m) && Number.isFinite(m[0]) && m[1]) { const last = said.get(id); if (last?.ts !== m[0]) { said.set(id, { ts: m[0], text: str(m[1], 120), at: Date.now() }); if (last || Date.now() - m[0] < 30000) chat(o.n, str(m[1], 120)) } }
   const id9 = v => (typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v) ? v : null), int = (v, a, b) => Math.max(a, Math.min(b, v | 0))
   if (p.pi && typeof p.pi === 'object' && id9(p.pi.id)) o.pi = { to: str(p.pi.to, 16), id: p.pi.id }
-  if (p.pt && typeof p.pt === 'object' && id9(p.pt.id)) { const t = p.pt, q = t.q; o.pt = { id: t.id, mh: int(t.mh, 1, 99999), hp: int(t.hp, 0, 99999) }; if (Array.isArray(q) && ['forest', ...Object.keys(DELVES)].includes(q[0])) { o.pt.q = [q[0], int(q[1], 1, 1e9), int(q[2], 1, DELVES[q[0]]?.floors.length || 1)]; o.pt.kd = (Array.isArray(t.kd) ? t.kd : []).slice(0, 80).map(x => int(x, 0, 99)) } if (Array.isArray(t.ev)) o.pt.ev = t.ev.slice(-6).filter(e => Array.isArray(e) && Number.isInteger(e[0]) && typeof e[1] === 'string' && Object.hasOwn(MOBS, e[1])).map(e => [e[0], e[1], int(e[2], 1, 99), int(e[3], -200, 200), int(e[4], -200, 200)]) }
+  if (p.pt && typeof p.pt === 'object' && id9(p.pt.id)) { const t = p.pt, q = t.q; o.pt = { id: t.id, mh: int(t.mh, 1, 99999), hp: int(t.hp, 0, 99999) }; if (Array.isArray(q) && ['forest', ...Object.keys(DELVES)].includes(q[0])) { o.pt.q = [q[0], int(q[1], 1, 1e9), int(q[2], 1, DELVES[q[0]]?.floors.length || 1)]; o.pt.kd = (Array.isArray(t.kd) ? t.kd : []).slice(0, 80).map(x => int(x, 0, 99)) } if (Array.isArray(t.ev)) o.pt.ev = t.ev.slice(-6).filter(e => Array.isArray(e) && Number.isInteger(e[0]) && typeof e[1] === 'string' && Object.hasOwn(MOBS, e[1])).map(e => [e[0], e[1], int(e[2], 1, 99), int(e[3], -200, 200), int(e[4], -200, 200), int(e[5] ?? -1, -1, 999), str(e[6], 24)]) }
+  if (o.pt) for (const k of ['cb', 'ce']) if (p[k]) { const c = cleanCoop(p[k]); if (c) o[k] = c }
   const q = said.get(id); if (q && Date.now() - q.at < 7000) o.say = q.text
   return o
 }

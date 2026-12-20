@@ -1,7 +1,8 @@
 // Группа до четырёх игроков. Сервер для неё не нужен: каждый рассылает своё состояние pt, остальные его собирают.
 //  pt: { id — номер группы, hp, mh, q: [поход, зерно, ярус], kd: номера убитых в этом походе, ev: последние победы }
 //  pi: { to, id } — приглашение игроку рядом
-// Что даёт: видно здоровье и место друзей, можно прыгнуть к другу, в бою друг рядом помогает, опыт за победы общий,
+// Что даёт: видно здоровье и место друзей, можно прыгнуть к другу, бой один на всех (coop.js), опыт за победы общий,
+// в подземелье и на следующий ярус группа заходит вместе,
 // в общем подземелье убитые враги и открытый выход одни на всех.
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
@@ -11,10 +12,13 @@ import * as TL from './tales.js'
 import { G, E } from './engine.js'
 import * as X from './expedition.js'
 import { ME } from './arena.js'
+import * as CO from './coop.js'
+import { DELVES } from './delve.js'
 import { cloud } from '../net/cloud.js'
 export const MAX = 4
 const KEY = 'valor:party', now = () => Date.now(), LIVE = 9000, KEEP = 12e4, newId = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')
-let id = null, since = 0, mates = new Map(), wish = null, off = [], ev = [], evN = Date.now(), heard = new Map(), inv = null, helpN = 0
+const shared = new Set(), stay = new Set() // бои, за которые награда уже получена; походы, куда не зовём
+let id = null, since = 0, mates = new Map(), wish = null, off = [], ev = [], evN = Date.now(), heard = new Map(), inv = null
 export const on = () => !!id
 export const key = () => id
 // можно ли играть вместе: без входа друг друга не видно
@@ -32,6 +36,7 @@ export function webLink() { return create() ? `${location.origin}${location.path
 export function invite(p) { if (!p?.i || !create()) return; inv = { to: p.i, id, t: now() }; sfx('key'); toast(`Приглашение отправлено: ${p.n}`) }
 export function answer(yes) { const a = S.partyAsk; if (!a) return; off = [...off, a.id + a.from].slice(-20); set({ partyAsk: null }); if (yes) { join(a.id); toast(`Вы в группе с игроком ${a.n}`, 'good') } else sfx('miss') }
 export const isMate = p => !!id && p?.pt?.id === id
+export const all = () => [...mates.values()].filter(live).map(m => m.p)
 export const size = () => [...mates.values()].filter(live).length
 // приглашение из адреса страницы или из Telegram
 export function boot() {
@@ -51,7 +56,7 @@ export function hear(list) {
     if (p.pi?.to === ME && !S.partyAsk && p.pi.id !== id && !off.includes(p.pi.id + p.i) && !S.battle && p.l === S.loc) { set({ partyAsk: { id: p.pi.id, from: p.i, n: p.n, v: p.v, r: p.r, a: p.a, t: now() } }); sfx('crit'); buzz('good') }
     if (!id || p.pt?.id !== id || !p.i || p.i === ME) continue; const o = mates.get(p.i); if (o && o.p.t0 === p.t0) continue; fresh.add(p.i)
     if (!o) { for (const [k, m] of mates) if (m.p.n === p.n && !live(m)) mates.delete(k); if (mates.size >= MAX - 1) { if (now() - since < 6000) { leave(1); toast('Эта группа уже полна: в ней четверо', 'warn'); return } continue } toast(`${p.n} в группе`, 'good', 'hands'); sfx('level') }
-    mates.set(p.i, { p, at: now() }); news(p, !o)
+    mates.set(p.i, { p, at: now() }); news(p, !o); CO.hear(p)
   }
   if (id) show()
 }
@@ -59,8 +64,10 @@ export function hear(list) {
 function news(p, first) {
   const same = p.l === S.loc && (S.loc !== 'dungeon' || p.rn && p.rn === X.runKey()), last = heard.get(p.i) ?? -1; let top = last
   if (same && S.loc === 'dungeon') for (const k of p.pt.kd || []) fell(k, p)
-  for (const [n, kind, lvl, x, z] of p.pt.ev || []) {
-    if (n <= last) continue; top = Math.max(top, n); if (first || !same || (S.loc !== 'dungeon' && Math.hypot(x - G.pos.x, z - G.pos.z) > 32)) continue
+  for (const [n, kind, lvl, x, z, k, fight] of p.pt.ev || []) {
+    if (n <= last) continue; top = Math.max(top, n); if (fight) { if (shared.has(fight)) continue; shared.add(fight) }
+    if (same && S.loc !== 'dungeon' && k >= 0) { const m = G.mobs.find(q => q.k === k && q.kind === kind && !q.dead); if (m && S.battle?.ref !== m) { m.g.visible = false; m.gone = 1; m.dead = R.MOBS[kind].elite ? 120 : 45 } }
+    if (first || !same || (S.loc !== 'dungeon' && Math.hypot(x - G.pos.x, z - G.pos.z) > 32)) continue
     const h = G.hero, M = R.MOBS[kind], l = Math.min(lvl, h.lvl + 2), mob = { ...R.makeMob(kind, l), dungeon: S.loc === 'dungeon' }, xp = Math.max(1, Math.round(mob.xp * .6)), gold = Math.round(mob.gold * .5), up = R.gainXp(h, xp); h.gold += gold
     const done = [...QB.onKill(h, mob, false, G.W.theme), ...TL.bump(h, 'kill:' + kind), ...(M.as && M.as !== kind ? TL.bump(h, 'kill:' + M.as) : [])]; E.note(done)
     let gift = ''; if (M.boss) { const it = R.makeItem(h.lvl, R.rnd(2, 3), R.lootBase(h.cls)); if (h.inv.length < R.BAG) { h.inv.push(it); gift = `, «${it.name}»` } if (!h.felled?.includes(kind)) { (h.felled ||= []).push(kind); gift += ', звезда' } }
@@ -75,26 +82,30 @@ function fell(k, p) {
   if (m.boss || m.lord) { if (!G.W.doorOpen) { G.W.openDoor(); } if (!S.dungeon.boss) { G.W.openExit(); set({ dungeon: { ...S.dungeon, key: true, door: true, boss: true } }); toast(G.W.delve && !S.dungeon.last ? `${p.n} открыл путь вниз` : `${p.n} победил хозяина. Выход открыт`, 'good') } }
 }
 // моя победа: запоминаю для друзей
-export function won(m) { if (m.k !== undefined && G.run?.party) { const l = (G.run.kd ||= []); if (!l.includes(m.k)) l.push(m.k) } if (!id) return; const p = m.g.position; ev.push({ t: now(), v: [++evN, m.kind, m.lvl, Math.round(p.x), Math.round(p.z)] }); ev = ev.slice(-6) }
-// друзья рядом бьют вместе с вами после вашего удара
-export async function help(mob, shoot, hit) {
-  if (!id) return; helpN = 0; for (const e of [...G.peers.values()]) {
-    if (mob.hp <= 0 || helpN >= MAX - 1) break; const q = e.g.position; if (!isMate(e.p) || e.p.b || e.p.f || Math.hypot(q.x - G.bm[0], q.z - G.bm[1]) > 13) continue; helpN++
-    const far = ['mage', 'priest', 'ranger'].includes(e.p.c), n = Math.max(1, Math.round((2 + Math.min(e.p.v, G.hero.lvl + 3) * .95) * (.75 + Math.random() * .5))), cols = { mage: ['#ff8a2e', '#ffd65a'], priest: ['#ffe9a0', '#ffffff'], ranger: ['#e8dcc0', '#ffffff'] }[e.p.c] || ['#dfe6ff', '#ffffff']
-    e.rig.face(Math.atan2(G.bm[0] - q.x, G.bm[1] - q.z)); const a = e.rig.play({ mage: 'cast', priest: 'cast', ranger: 'bow' }[e.p.c] || 'throw', 1.25); await a.hit; sfx(far ? 'warp' : 'swing'); await shoot([q.x, q.z], G.bm, cols); mob.hp = Math.max(0, mob.hp - n); hit(n, `${e.p.n} помогает: ${n} урона`); await E.wait(260)
-  }
-}
+export function won(m, fight = '') { if (fight) shared.add(fight); if (m.k !== undefined && G.run?.party && S.loc === 'dungeon') { const l = (G.run.kd ||= []); if (!l.includes(m.k)) l.push(m.k) } if (!id) return; const p = m.g.position; ev.push({ t: now(), v: [++evN, m.kind, m.lvl, Math.round(p.x), Math.round(p.z), m.k ?? -1, fight] }); ev = ev.slice(-6) }
 // раз в полсекунды
 export function watch() {
   if (wish && net()) { const w = wish; wish = null; try { sessionStorage.setItem('valor:join', w) } catch { } join(w, 1); toast('Вы в группе. Друзья появятся, когда зайдут в игру', 'good', 'hands') } else if (wish && now() - (watch.t ||= now()) > 9000 && !watch.said) { watch.said = 1; need() }
   if (S.partyAsk && now() - S.partyAsk.t > 20000) set({ partyAsk: null }); if (!id) return
-  for (const [k, m] of mates) if (now() - m.at > KEEP) { mates.delete(k); toast(`${m.p.n} вышел из группы`) } show(); if (now() - (watch.k || 0) > 6e4) { watch.k = now(); keep() }
+  for (const [k, m] of mates) if (now() - m.at > KEEP) { mates.delete(k); toast(`${m.p.n} вышел из группы`) } show(); call(); if (now() - (watch.k || 0) > 6e4) { watch.k = now(); keep() }
 }
+// друг вошёл в подземелье или спустился ниже: идём за ним все вместе
+let wasIn = 0
+const busyNow = () => ['battle', 'loot', 'dead', 'cine', 'fish', 'build', 'fade', 'roll', 'trade', 'duel'].some(k => S[k])
+function call() {
+  const r = S.loc === 'dungeon' ? G.run : null; if (wasIn && !r && !S.fade) { stay.add(wasIn); set({ partyGo: null }) } if (r || !S.fade) wasIn = r?.seed || 0
+  let best = null; for (const p of all()) { const q = p.pt.q; if (!q || p.l !== 'dungeon' || stay.has(q[1]) || stay.has(q[1] + '_' + q[2]) || (r && (r.seed !== q[1] || r.floor >= q[2]))) continue; if (!best || q[2] > best.pt.q[2]) best = p }
+  const g = S.partyGo; if (!best) return g && set({ partyGo: null }); const [d, seed, fl] = best.pt.q, k = seed + '_' + fl, can = d === 'forest' || !!G.hero.field
+  if (g?.k !== k) { if (S.fade) return; set({ partyGo: { k, i: best.i, n: best.n, can, left: 6, name: fl > 1 ? `ярус ${fl}` : DELVES[d]?.name || 'подземелье' } }); if (can) { sfx('door'); buzz('good') } call.t = now(); return }
+  if (busyNow()) { call.t = now(); return g.left !== 6 && set({ partyGo: { ...g, left: 6 } }) } if (!can) return
+  const left = Math.max(0, Math.ceil(6 - (now() - call.t) / (G.fast ? 100 : 1000))); if (!left) return void follow(1); if (left !== g.left) set({ partyGo: { ...g, left } })
+}
+export function follow(yes) { const g = S.partyGo; if (!g) return; set({ partyGo: null }); if (yes && g.can) { call.t = now() + 9000; void go(g.i) } else { stay.add(g.k); sfx('miss') } }
 const OK = ['town', 'forest', 'field']
 // прыгнуть к другу: в то же место или в его поход
 export const reach = m => m.on && !S.battle && !S.fish && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
 export async function go(i) {
-  const m = mates.get(i), p = m?.p; if (!p || S.battle || S.cine) return; set({ panel: null }); if (p.l === 'dungeon' && p.pt.q) { const [d, seed, fl] = p.pt.q; if (d !== 'forest' && !G.hero.field) return toast('Сначала дойдите до Поля Тысячи Знамён сами', 'warn'); return X.enter(d, 'torch', { seed, party: 1, floor: fl, kd: p.pt.kd }) }
+  const m = mates.get(i), p = m?.p; if (!p || S.battle || S.cine) return; set({ panel: null }); if (p.l === 'dungeon' && p.pt.q) { const [d, seed, fl] = p.pt.q; stay.delete(seed); if (d !== 'forest' && !G.hero.field) return toast('Сначала дойдите до Поля Тысячи Знамён сами', 'warn'); return X.enter(d, 'torch', { seed, party: 1, floor: fl, kd: p.pt.kd }) }
   if (p.l.startsWith('in_')) return E.travel(p.l); const at = [p.x, p.z]; if (p.l === S.loc) return E.warp({ warp: at, force: 1 }); await E.travel(p.l, { at }); if (G.W.blocked(G.pos.x, G.pos.z)) E.place(...G.W.spawn)
 }
 // друг открыл сборы: подойти и открыть их у себя

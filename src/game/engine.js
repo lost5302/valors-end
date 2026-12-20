@@ -28,6 +28,7 @@ import * as ST from './steward.js'
 import * as AR from './arena.js'
 import * as TR from './trade.js'
 import * as PT from './party.js'
+import * as CO from './coop.js'
 import * as L from './loot.js'
 import * as AN from './angler.js'
 import * as J from './journal.js'
@@ -64,14 +65,16 @@ const key = down => e => {
 }
 
 // ─── Локации ───
+// светящиеся вещи ярче белого: обработка кадра превращает излишек в мягкий ореол
+function hot(m, k = 1.6) { if (!m?.isMeshBasicMaterial || m.transparent || m.userData.hot) return; const c = m.color; if (Math.max(c.r, c.g, c.b) < .25) return; m.userData.hot = 1; c.multiplyScalar(k) }
 export function load(name) {
   if (G.W) { scene.remove(G.W.group); G.W.dispose() }
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.land = name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_') ? buildInterior(name) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.45
+  W.group.traverse(o => hot(o.material)); scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.45
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.6 }
-  if (W.wild) W.spawns.forEach(s => spawn(s.kind, s.lvl, s.x, s.z, s))
+  if (W.wild) W.spawns.forEach((s, k) => { spawn(s.kind, s.lvl, s.x, s.z, s).k = k })
   if (W.delve) {
     const L = Math.max(DELVES[G.run.id].min, G.hero.lvl); W.mobSpots.forEach((s, k) => { spawn(s.kind, Math.max(1, L + (s.guard ? 1 : R.rnd(-1, 0))), s.x, s.z).k = k })
     if (W.bossKind) { const m = spawn(W.bossKind, L + 1, ...W.bossPos); m.lord = 1; m.k = 99; m.yaw0 = 1; m.rig.yaw = m.rig.yawT = 0 } set({ dungeon: { key: false, boss: false, door: false, delve: G.run.id, floor: G.run.floor, last: W.last } })
@@ -178,7 +181,7 @@ export function tick(dt) {
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } }
   if (free && W.blocked(G.pos.x, G.pos.z)) unstick()
-  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
+  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp
     if (!W.blocked(nx, G.pos.z)) G.pos.x = nx; if (!W.blocked(G.pos.x, nz)) G.pos.z = nz
@@ -191,9 +194,9 @@ export function tick(dt) {
   if (W.folk) { W.folk.partner = S.panel?.id === 'talk' ? S.panel.f : null; W.folk.update(dt, G.pos, S.screen === 'game' ? G.hero : null); const n = free && !S.panel ? W.folk.near(G.pos) : null; if (S.near !== n) set({ near: n }) }
   if ((boardT -= dt) < 0) { boardT = 5; if (S.screen === 'game' && G.hero && !S.battle && QB.tickBoard(G.hero)) commit() }
   ambience(dt, eye); W.update(T, dt, eye); if (S.loc === 'dungeon') W.reveal(G.pos.x, G.pos.z)
-  peers(dt)
+  peers(dt, fdt)
   // камера: только плавное следование, без поворота
-  const portrait = cam.aspect < .8, b = S.battle, want = b ? (b.mob.boss ? (portrait ? 35 : 25) : portrait ? 24 : 19) : preview ? (portrait ? 20 : 16) : S.fish ? (portrait ? 24 : 19) : W.inside ? (portrait ? 30 : 25) : portrait ? 33 : 30
+  const portrait = cam.aspect < .8, b = S.battle, want = b ? (b.mob.boss ? (portrait ? 35 : 25) : portrait ? 24 : 19) + (CO.crowd() > 1 ? (portrait ? 4 : 2.5) : 0) : preview ? (portrait ? 20 : 16) : S.fish ? (portrait ? 24 : 19) : W.inside ? (portrait ? 30 : 25) : portrait ? 33 : 30
   dist += (want * (1 - .17 * Math.min(1, zoom * 2)) - dist) * Math.min(1, dt * (zoom > 0 ? 7 : 3.2))
   if (look) { look.k = Math.min(1, look.k + dt / Math.max(.01, look.t / 1000)); const e = look.k * look.k * (3 - 2 * look.k); look.x = look.x0 + (look.x1 - look.x0) * e; look.z = look.z0 + (look.z1 - look.z0) * e; dist = look.d0 + (look.d1 * (portrait ? 1.2 : 1) - look.d0) * e; target.x = look.x; target.z = look.z }
   const tx = look ? look.x : b ? b.cx : G.pos.x + (preview && !portrait ? -2.6 : 0), tz = look ? look.z : b ? b.cz + (portrait ? 2.3 : b.mob.boss ? .9 : 1.5) : G.pos.z + (S.fish ? (portrait ? 3.4 : 1.7) : 0) + (preview ? (portrait ? 2.8 : .2) : -.3)
@@ -205,9 +208,9 @@ export function tick(dt) {
   { const q = W.sunPos || [-9, 22, 8]; sun.position.set(target.x + q[0], q[1], target.z + q[2]) }; sun.target.position.set(target.x, 0, target.z - 2)
   // пять ближайших огней
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
-  lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = 34; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
+  lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
-  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
+  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
 let look = null, tiltC = PITCH, liftC = 0
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
@@ -277,13 +280,14 @@ function die(dt) {
 }
 
 // ─── Пошаговый бой: игрок бросает, потом бросает враг ───
-function battle(m) {
+function battle(m, joined) {
+  if (!joined && !m.duel) { const p = CO.taken(m); if (p && CO.enter(p)) return }
   const W = G.W, mob = (m.st ||= Object.assign(R.makeMob(m.kind, m.lvl), { dungeon: S.loc === 'dungeon' })), gp = m.g.position, off = mob.boss ? 2.15 : 1.75, mid = [(G.pos.x + gp.x) / 2, (G.pos.z + gp.z) / 2]
   let spot = m.spot; if (!spot) for (const c of [mid, [G.pos.x, G.pos.z], [gp.x, gp.z]]) { for (const [dx, dz, dir] of [[off, 0, 2], [0, -off, 1]]) if (!W.blocked(c[0] - dx, c[1] - dz, .35) && !W.blocked(c[0] + dx, c[1] + dz, .35)) { spot = { c, dx, dz, dir }; break } if (spot) break }
   spot ||= { c: mid, dx: (gp.x - G.pos.x) / 2, dz: (gp.z - G.pos.z) / 2, dir: 2 }
-  const hp = [spot.c[0] - spot.dx, spot.c[1] - spot.dz], mp = [spot.c[0] + spot.dx, spot.c[1] + spot.dz]; const ay = Math.atan2(mp[0] - hp[0], mp[1] - hp[1]); heroM.g.position.set(hp[0], 0, hp[1]); heroM.face(ay); m.rig.face(ay + Math.PI); m.rig.play('roar', 1.1); gp.set(mp[0], 0, mp[1])
+  const hp = [spot.c[0] - spot.dx, spot.c[1] - spot.dz], mp = [spot.c[0] + spot.dx, spot.c[1] + spot.dz]; if (joined) G.pos.set(hp[0], 0, hp[1]); const ay = Math.atan2(mp[0] - hp[0], mp[1] - hp[1]); heroM.g.position.set(hp[0], 0, hp[1]); heroM.face(ay); m.rig.face(ay + Math.PI); m.rig.play('roar', 1.1); gp.set(mp[0], 0, mp[1])
   G.back = [G.pos.x, G.pos.z]; G.bs = PK.opening(G.hero, mob); G.hurt = false; G.bh = hp; G.bm = mp; G.keys.clear(); G.pad.x = G.pad.z = 0
-  W.clearView?.(spot.c[0], spot.c[1]); set({ panel: null, battle: { ref: m, mob: { ...mob }, cx: spot.c[0], cz: spot.c[1], phase: 'player', log: [`${mob.name}, уровень ${mob.lvl}. Ваш ход`], st: { ...G.bs } } }); sfx('hurt'); buzz('medium')
+  W.clearView?.(spot.c[0], spot.c[1]); set({ panel: null, battle: { ref: m, mob: { ...mob }, cx: spot.c[0], cz: spot.c[1], phase: 'player', log: [`${mob.name}, уровень ${mob.lvl}. Ваш ход`], st: { ...G.bs } } }); sfx('hurt'); buzz('medium'); if (!joined && !mob.dummy && PT.size()) CO.open(m, spot)
 }
 const bset = p => set(s => ({ battle: s.battle && { ...s.battle, ...p, log: p.say ? [...s.battle.log.slice(-5), p.say] : s.battle.log }, hero: { ...G.hero } }))
 // ─── Постановка боя ───
@@ -294,13 +298,13 @@ function flyShots(dt) {
 const smooth = k => k * k * (3 - 2 * k)
 // снаряд из светящихся кубиков: огонь, свет, стрела, осколок льда
 function shoot(a, b, cols, big) {
-  const m = new THREE.Mesh(big ? new THREE.BoxGeometry(.6, .6, .6) : ['#e8dcc0', '#d8cfb6'].includes(cols[0]) ? new THREE.BoxGeometry(.07, .07, .95) : new THREE.BoxGeometry(.26, .26, .42), new THREE.MeshBasicMaterial({ color: cols[0] })), y0 = big ? 6 : 1.25, p0 = big ? [b[0] - 1.5, b[1] - 1] : a; scene.add(m)
+  const m = new THREE.Mesh(big ? new THREE.BoxGeometry(.6, .6, .6) : ['#e8dcc0', '#d8cfb6'].includes(cols[0]) ? new THREE.BoxGeometry(.07, .07, .95) : new THREE.BoxGeometry(.26, .26, .42), new THREE.MeshBasicMaterial({ color: new THREE.Color(cols[0]).multiplyScalar(1.4) })), y0 = big ? 6 : 1.25, p0 = big ? [b[0] - 1.5, b[1] - 1] : a; scene.add(m)
   return tween(big ? 420 : 240, k => { m.position.set(p0[0] + (b[0] - p0[0]) * k, y0 + (1 - y0) * k + (big ? 0 : Math.sin(k * Math.PI) * .25), p0[1] + (b[1] - p0[1]) * k); m.rotation.set(big ? k * 9 : 0, Math.atan2(b[0] - a[0], b[1] - a[1]), big ? k * 7 : 0); sparks.emit(m.position.x, m.position.y, m.position.z, cols, big ? 4 : 2, { v: .6, up: .4, g: 1, size: .1, life: .4, spread: .3 }) }).then(() => scene.remove(m))
 }
 // один обмен ударами: подбегает, бьёт своим приёмом, цель уклоняется ДО удара, получает урон или блокирует
 const any = a => a[Math.floor(Math.random() * a.length)]
-async function strike({ who, rig, from, foe, frig, to, move, dodges, ranged, big, shots = 1, far, speed = 1, outcome, fatal, onHit }) {
-  const big2 = rig.size > frig.size ? rig : frig, other = who === 'me' ? frig : rig, gap = 1.4 + Math.max(0, big2.size - 1) * .85 + (other.human ? 0 : .32 * other.size), [anim, ...list] = move, dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), away = ranged || far, reach = Math.max(0, l - gap), run = v => (who === 'me' ? (G.runH = v) : (G.runM = v)), at = k => rig.g.position.set(from[0] + (dx / l) * reach * k, 0, from[1] + (dz / l) * reach * k), crit = outcome === 'crit', miss = outcome === 'miss'
+async function strike({ run: runF, who, rig, from, foe, frig, to, move, dodges, ranged, big, shots = 1, far, speed = 1, outcome, fatal, onHit }) {
+  const big2 = rig.size > frig.size ? rig : frig, other = who === 'foe' ? rig : frig, gap = 1.4 + Math.max(0, big2.size - 1) * .85 + (other.human ? 0 : .32 * other.size), [anim, ...list] = move, dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), away = ranged || far, reach = Math.max(0, l - gap), run = runF || (v => (who === 'me' ? (G.runH = v) : (G.runM = v))), at = k => rig.g.position.set(from[0] + (dx / l) * reach * k, 0, from[1] + (dz / l) * reach * k), crit = outcome === 'crit', miss = outcome === 'miss'
   if (!away && reach > .2) { run(7); await tween(230, k => at(smooth(k))); run(0) }
   const a = rig.play(anim, speed, .2), y = Math.min(1.3, .7 * frig.size + .4), show = () => { for (const s of list) { const q = parseFx(s); fx.play({ ...q, x: to[0] - (dx / l) * .12, z: to[1] - (dz / l) * .12, dx: dx * (away ? 1 : gap / l), dz: dz * (away ? 1 : gap / l), ang: Math.atan2(dx, dz), h: q.n === 'cut' || q.n === 'claw' || q.n === 'bite' || q.n === 'web' || q.n === 'arc' ? Math.max(.8, Math.min(1.5, frig.size)) : 1 }) } }
   let dz2 = null; const evade = () => { dz2 = frig.play(any(dodges)); sfx('miss'); sparks.emit(to[0], .1, to[1], ['#c9bfd0', '#a89db0'], 7, { v: 1.8, up: .8, g: 3, size: .1 }); if (dz2.name === 'blink' || dz2.name === 'phase') sparks.emit(to[0], .9, to[1], ['#bfe0ff', '#ffffff', '#c173e0'], 20, { v: 1.6, up: 1.4, g: 0, size: .1, life: .5 }) }
@@ -320,7 +324,7 @@ export async function act(id) {
   const b = S.battle; if (!b || b.phase !== 'player') return
   if (b.duel) return AR.choose(id); if (b.dm && id === 'run') return AR.enough()
   const h = G.hero, m = b.ref, mob = m.st, a = R.actions(h, mob, G.bs).find(q => q.id === id); if (!a || a.off) return
-  bset({ phase: 'roll' })
+  bset({ phase: 'roll' }); if (b.co && !(await CO.turn())) return
   const v = await roll({ who: 'me', title: a.name, bonus: a.bonus, dc: a.dc, crit: a.crit }), r = R.playerAct(h, mob, a, v, G.bs); G.hurt ||= false
   if (!mob.dummy) { const ev = []; if (v === 20) { ev.push('crit'); if (G.lastD === 20) J.stat(h, 'twins') } if (v === 1) { J.stat(h, 'fumble'); if (G.lastD === 1) J.stat(h, 'snake') } G.lastD = v; if (a.fish) J.stat(h, 'eat'); if (r.ok && ['guard', 'skill', 'power'].includes(a.cat)) ev.push(a.cat); if (id === 'potion') ev.push('potion'); if (r.fled) ev.push('run'); ev.forEach(e => note(QB.bump(h, e))) }
   if (a.mult) {
@@ -341,10 +345,14 @@ export async function act(id) {
   if (r.fled) { toast('Вы сбежали'); m.calm = 4.5; return end() }
   const hot = G.bs.burn, red = G.bs.bleed, tick3 = hot ? ['#ff7a2e', '#ff8a2e', '#ffd65a', 'Огонь жжёт врага'] : red ? ['#e2304a', '#c8203a', '#ff6a8a', 'Враг истекает кровью'] : ['#8be05a', '#8be05a', '#c8ff9a', 'Яд точит врага']; const burn = mob.hp > 0 ? R.burnTick(h, mob, G.bs) : 0; if (burn) { pop(G.bm, '−' + burn, 'burn'); m.rig.flash(tick3[0]); sparks.emit(G.bm[0], .8, G.bm[1], [tick3[1], tick3[2]], 12, { v: .8, up: 2.2, g: -1 }); bset({ mob: { ...mob }, say: `${tick3[3]}: ${burn} урона` }); await wait(420) }
   if (mob.dummy) return AR.afterHit(m, r, burn, !!a.mult)
-  if (a.mult && mob.hp > 0) await PT.help(mob, shoot, (n, say) => { pop(G.bm, '−' + n, 'dmg'); m.rig.play('hit'); m.rig.flash(); sfx('hit'); bset({ mob: { ...mob }, say }) })
+  if (b.co) return CO.acted(a, r, burn)
   if (mob.hp <= 0) return win(m)
   if (R.skipTurn(G.bs)) { bset({ phase: 'enemy', say: `${mob.name} оглушён и пропускает ход` }); for (let i = 0; i < 3; i++) { sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 5, { v: .9, up: .5, g: 0, size: .12, life: .6 }); await wait(230) } return tickHero(h, mob) }
-  // честный ход врага: его d20 против вашей брони
+  await foeTurn(m); if (mob.hp <= 0) return win(m); return tickHero(h, mob)
+}
+// честный ход врага: его d20 против вашей брони
+async function foeTurn(m) {
+  const h = G.hero, mob = m.st
   bset({ phase: 'enemy' }); G.guardUp = G.bs.guard; const ac = R.derive(h).ac + G.bs.guard, bonus = R.foeBonus(h, mob, G.bs)
   const wasHeavy = G.bs.heavy, ev = await roll({ who: 'foe', title: G.bs.heavy ? `${mob.name}: сокрушительный удар` : mob.name, bonus, dc: ac, vs: 'Ваша броня' }), er = R.enemyAct(h, mob, ev, G.bs); if (er.ok) G.hurt = true; else note(QB.bump(h, 'dodge'))
   const info = R.MOBS[m.kind], mv = MOVES[m.kind], mega = er.ok && (er.crit || wasHeavy), wasGuard = er.ok ? 0 : G.guardUp
@@ -352,19 +360,21 @@ export async function act(id) {
   if (G.bs.heavy) { m.rig.play('roar'); shake = .4 }
   bset({ mob: { ...mob }, st: { ...G.bs }, say: er.text }); await wait(260)
   if (er.saved) { heroM.flash('#ffd24a'); sparks.emit(G.bh[0], 1, G.bh[1], ['#ffd65a', '#ffffff'], 26, { v: 1.6, up: 3, g: 1, size: .12, life: .9 }); pop(G.bh, 'второе дыхание', 'heal'); await wait(400) }
-  if (er.rip) { heroM.play('slash', 1.5); m.rig.play('hit'); m.rig.flash(); pop(G.bm, '−' + er.rip, 'dmg'); sfx('hit'); await wait(380); if (mob.hp <= 0) return win(m) }
-  return tickHero(h, mob)
+  if (er.rip) { heroM.play('slash', 1.5); m.rig.play('hit'); m.rig.flash(); pop(G.bm, '−' + er.rip, 'dmg'); sfx('hit'); await wait(380) }
+  return { ...er, mega, guard: wasGuard }
 }
-async function tickHero(h, mob) { // яд и огонь действуют в начале вашего хода
-  if (h.hp > 0) { const t = R.heroTick(h, G.bs); if (t) { G.hurt = true; heroM.flash(G.bs.fire ? '#ff7a2e' : '#8be05a'); pop(G.bh, '−' + t, 'burn'); bset({ st: { ...G.bs }, say: `Яд и огонь: ${t} урона` }); await wait(380) } }
-  if (h.hp <= 0) return lose(mob)
+async function dot() { // яд и огонь действуют в начале вашего хода
+  const h = G.hero; if (h.hp > 0) { const t = R.heroTick(h, G.bs); if (t) { G.hurt = true; heroM.flash(G.bs.fire ? '#ff7a2e' : '#8be05a'); pop(G.bh, '−' + t, 'burn'); bset({ st: { ...G.bs }, say: `Яд и огонь: ${t} урона` }); await wait(380) } }
+}
+async function tickHero(h, mob) {
+  await dot(); if (h.hp <= 0) return lose(mob)
   bset({ phase: 'player' })
 }
-function end() { G.W.clearView?.(); const [x, z] = G.back; if (!G.W.blocked(x, z)) place0(x, z); else place0(...G.bh); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1.6))); fx.clear(); set({ battle: null }); commit() }
+function end() { CO.closed(); G.W.clearView?.(); const [x, z] = G.back; if (!G.W.blocked(x, z)) place0(x, z); else place0(...G.bh); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1.6))); fx.clear(); set({ battle: null }); commit() }
 const place0 = (x, z) => { G.pos.set(x, 0, z); G.runH = G.runM = 0; G.yaw = YAW[G.dir] }
-async function win(m) {
+async function win(m, shared) {
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
-  PT.won(m); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
+  PT.won(m, shared); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
   if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100)); const got = { title: mob.boss ? `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss }, dg = S.loc === 'dungeon'
   h.gold += mob.gold
   if (mob.boss) { give(R.makeItem(h.lvl + 1, 4, R.lootBase(h.cls), R.MOBS[m.kind].of), got); give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
@@ -379,6 +389,7 @@ async function win(m) {
   end(); if (mob.boss) commit(true); set({ loot: got })
 }
 async function lose(mob) {
+  CO.closed()
   const h = G.hero, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; set({ battle: null, dead: { by: mob.name, lost, rope } }); commit(true)
 }
 export function revive() { const d = S.dead; set({ dead: null }); d?.rope ? travel('field') : travel('in_tavern', { revive: true }) }
@@ -399,7 +410,7 @@ export function setPeers(list) {
   for (const [id, e] of G.peers) if (!seen.has(id)) { scene.remove(e.g); G.peers.delete(id) }
   { const n = new Set(list.map(p => p.i)).size; if (S.peers !== n) set({ peers: n }) } AR.hear(); TR.hear()
 }
-function peers(dt) { for (const e of G.peers.values()) { e.g.visible = !S.battle?.duel; const q = e.g.position, dx = e.p.x - q.x, dz = e.p.z - q.z, d = Math.hypot(dx, dz); if (d > 7) q.set(e.p.x, 0, e.p.z); else { q.x += dx * Math.min(1, dt * 8); q.z += dz * Math.min(1, dt * 8) } if (d > .12) e.rig.face(Math.atan2(dx, dz)); else e.rig.dir(e.p.d); e.rig.update(dt, d > .06 ? 5 : 0) } }
+function peers(dt, fdt) { for (const e of G.peers.values()) { e.g.visible = !S.battle?.duel; const cs = S.battle?.co && CO.spot(e.p.i); if (cs) { if (!e.busy) { e.g.position.set(cs[0], 0, cs[1]); e.rig.face(Math.atan2(G.bm[0] - cs[0], G.bm[1] - cs[1])) } e.rig.update(fdt, e.run || 0); continue } const q = e.g.position, dx = e.p.x - q.x, dz = e.p.z - q.z, d = Math.hypot(dx, dz); if (d > 7) q.set(e.p.x, 0, e.p.z); else { q.x += dx * Math.min(1, dt * 8); q.z += dz * Math.min(1, dt * 8) } if (d > .12) e.rig.face(Math.atan2(dx, dz)); else e.rig.dir(e.p.d); e.rig.update(dt, d > .06 ? 5 : 0) } }
 
 // ─── Подписи над головами ───
 const v3 = new THREE.Vector3(), project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x * .5 + .5) * root.clientWidth, (-v3.y * .5 + .5) * root.clientHeight, v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1] }
@@ -413,6 +424,7 @@ function drawLabels() {
     G.peers.forEach((e, id) => want.set('p' + id, [e.g.position.x, 2.5, e.g.position.z, `${e.p.g ? `[${e.p.g}] ` : ''}${e.p.n} ${e.p.v}${e.p.b ? ' (в бою)' : e.p.f ? ' (рыбачит)' : ''}${e.p.tt ? `, ${J.titleOf(e.p.tt)}` : ''}`, PT.isMate(e.p) ? 'peer mate' : 'peer', e.say]))
     if (S.mySay) want.set('me', [G.pos.x, 2.5, G.pos.z, '', 'peer', S.mySay])
   }
+  if (b?.co && S.screen === 'game') G.peers.forEach((e, id) => { if (CO.spot(e.p.i)) want.set('p' + id, [e.g.position.x, 2.5, e.g.position.z, e.p.n, 'peer mate', e.say]) })
   labelEls.forEach((e, k) => { if (!want.has(k)) { e.remove(); labelEls.delete(k) } })
   want.forEach(([x, y, z, text, kind, say, tone], k) => {
     let e = labelEls.get(k); if (!e) { e = document.createElement('div'); e.append(document.createElement('q'), document.createElement('b')); labelRoot.append(e); labelEls.set(k, e) }
@@ -455,5 +467,7 @@ export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m
 const busts = {}
 export function bust(h) { const k = wornKey(h); return (busts[k] ||= shoot3d(heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)), 64, 1)) }
 // то, чем пользуются арена и манекен
-export const E = { drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: m => battle(m), end: () => end() }
+export const E = { drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },
+  free: () => S.screen === 'game' && !busy && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]),
+  stars: m => { pop(G.bm, 'оглушён', 'crit'); sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 12, { v: 1, up: .6, g: 0, size: .12, life: .9 }) } }
 export const dbg = { spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }

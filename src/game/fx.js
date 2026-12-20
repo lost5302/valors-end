@@ -1,7 +1,7 @@
 // Эффекты ударов: следы когтей, пасть, шипы, столб огня и прочее. Всё из кубиков, чтобы подходило к миру.
 import * as THREE from 'three'
 const cube = new THREE.BoxGeometry(1, 1, 1), mats = {}, PITCH = 47 * Math.PI / 180, PI = Math.PI, sin = Math.sin, cos = Math.cos
-const mat = (c, top) => (mats[c + (top ? 1 : 0)] ||= new THREE.MeshBasicMaterial({ color: c, depthTest: !top, fog: false }))
+const mat = (c, top) => (mats[c + (top ? 1 : 0)] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.12), depthTest: !top, fog: false }))
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (k, a, b) => cl((k - a) / (b - a)), ease = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, rnd = (a, b) => a + Math.random() * (b - a), pk = a => a[(Math.random() * a.length) | 0]
 // набор кубиков с удобной расстановкой; лицом к камере, если flat
 function kit(flat) {
