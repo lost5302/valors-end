@@ -10,6 +10,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm test && npm run build
+      # файлы прошлой сборки остаются ещё на одну версию: уже открытая игра и старая страница из памяти телефона продолжают работать
+      - run: |
+          U=https://lost5302.github.io/valors-end
+          for f in $(curl -fsS "$U/version.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{for(const f of JSON.parse(s).all||[])if(/^assets\/[\w.-]+$/.test(f))console.log(f)}catch{}})'); do
+            [ -f "dist/$f" ] || curl -fsS -o "dist/$f" "$U/$f" || true
+          done
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: d
