@@ -35,7 +35,7 @@ export const isMate = p => !!id && p?.pt?.id === id
 export const size = () => [...mates.values()].filter(live).length
 // приглашение из адреса страницы или из Telegram
 export function boot() {
-  const u = new URL(location.href), q = u.searchParams.get('party') || (window.Telegram?.WebApp?.initDataUnsafe?.start_param || '').match(/^party_([a-z0-9]{6,24})$/)?.[1]; let used; try { used = sessionStorage.getItem('valor:join'); if (q) sessionStorage.setItem('valor:join', q) } catch { } if (q && q !== used) wish = q; // ссылка срабатывает один раз: после выхода из группы обновление игры не вернёт в неё
+  const u = new URL(location.href), q = u.searchParams.get('party') || (window.Telegram?.WebApp?.initDataUnsafe?.start_param || '').match(/^party_([a-z0-9]{6,24})$/)?.[1]; let used; try { used = sessionStorage.getItem('valor:join') } catch { } if (q && q !== used) wish = q; // ссылка срабатывает один раз: после выхода из группы обновление игры не вернёт в неё
   if (u.searchParams.has('party')) { u.searchParams.delete('party'); history.replaceState(null, '', u) }
   if (!wish) try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.id && now() - o.t < 3 * 36e5) wish = o.id } catch { }
 }
@@ -86,7 +86,7 @@ export async function help(mob, shoot, hit) {
 }
 // раз в полсекунды
 export function watch() {
-  if (wish && net()) { const w = wish; wish = null; join(w, 1); toast('Вы в группе. Друзья появятся, когда зайдут в игру', 'good', 'hands') } else if (wish && now() - (watch.t ||= now()) > 9000 && !watch.said) { watch.said = 1; need() }
+  if (wish && net()) { const w = wish; wish = null; try { sessionStorage.setItem('valor:join', w) } catch { } join(w, 1); toast('Вы в группе. Друзья появятся, когда зайдут в игру', 'good', 'hands') } else if (wish && now() - (watch.t ||= now()) > 9000 && !watch.said) { watch.said = 1; need() }
   if (S.partyAsk && now() - S.partyAsk.t > 20000) set({ partyAsk: null }); if (!id) return
   for (const [k, m] of mates) if (now() - m.at > KEEP) { mates.delete(k); toast(`${m.p.n} вышел из группы`) } show(); if (now() - (watch.k || 0) > 6e4) { watch.k = now(); keep() }
 }

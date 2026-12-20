@@ -10,7 +10,6 @@ export async function makeSupabase({ seen, emitPeers, member }) {
   let ch, loc, pch, lastP = 0, pid = crypto.randomUUID(), stamp = new Map()
   const hear = p => { if (typeof p?.id !== 'string' || p.id === pid) return; const k = p.id.slice(0, 40); seen.set(k, p); stamp.set(k, Date.now()); emitPeers() }
   const A = {
-    bot: BOT,
     mode: 'supabase', rate: .22, bot: BOT, // реже шлём положение: у бесплатного Supabase 100 сообщений в секунду на всех
     user: null, sb, recovery: RECOVERY,
     async signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); await A.me() },
