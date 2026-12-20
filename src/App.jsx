@@ -3,6 +3,7 @@ import { use, set, S } from './store.js'
 import { mount, revive, closeLoot, flush, G, showPreview } from './game/engine.js'
 import { RACES, CLASSES, RARITY } from './game/rules.js'
 import { cloud } from './net/cloud.js'
+import * as PT from './game/party.js'
 import { resume, watchUpdates } from './net/update.js'
 import { MATS } from './game/loot.js'
 import { skins } from './ui/skins.js'
@@ -31,7 +32,7 @@ export default function App() {
   const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {
     try { mount(cv.current, lb.current) } catch (e) { console.error(e); set({ screen: 'nogl' }); return }
-    showPreview('human', 'warrior'); cloud.boot().then(resume); watchUpdates()
+    showPreview('human', 'warrior'); PT.boot(); cloud.boot().then(resume); watchUpdates()
     const vis = () => (document.hidden ? flush() : cloud.refresh()); document.addEventListener('visibilitychange', vis); addEventListener('pagehide', flush)
     return () => { document.removeEventListener('visibilitychange', vis); removeEventListener('pagehide', flush) }
   }, [])

@@ -11,6 +11,7 @@ import { DELVES, DEEP } from './delve.js'
 import { EGGS } from './fieldtales.js'
 import { THEME_IDS } from './themes.js'
 import * as SC from './scenes.js'
+import * as PT from './party.js'
 const wait = ms => E.wait(ms), any = a => a[(Math.random() * a.length) | 0], seen = k => { const h = G.hero, q = (h.seen ||= []); if (q.includes(k)) return true; q.push(k); return false }
 
 // ─── Сцены ───
@@ -44,8 +45,9 @@ export function watch(d, kit) {
 // в общем походе найденный другом ключ открывает дверь и вам
 function mates() { if (!G.run?.party) return; for (const e of G.peers.values()) if (e.p.dk && S.dungeon && !S.dungeon.key) { G.W.takeKey(); set({ dungeon: { ...S.dungeon, key: true } }); sfx('key'); toast(`${e.p.n} нашёл ключ. Дверь откроется и вам`, 'good', 'key') } }
 export async function enter(d, kit, o = {}) {
-  const h = G.hero; G.run = { id: d, floor: 1, seed: o.seed || (Math.random() * 1e9) | 0 || 5, kit, party: !!o.party }; if (o.party) J.stat(h, 'party')
-  G.theme = d === 'forest' && o.party ? THEME_IDS[G.run.seed % THEME_IDS.length] : undefined; set({ panel: null }); if (kit === 'ration') feed(0); await E.travel('dungeon')
+  const h = G.hero; const solo = !o.party; if (PT.on()) o.party = 1 // в группе поход всегда общий: друзья смогут войти следом
+  G.run = { id: d, floor: o.floor || 1, seed: o.seed || (Math.random() * 1e9) | 0 || 5, kit, party: !!o.party, kd: [...(o.kd || [])] }; if (!solo) J.stat(h, 'party')
+  G.theme = d === 'forest' && o.party ? THEME_IDS[G.run.seed % THEME_IDS.length] : undefined; set({ panel: null }); if (kit === 'ration') feed(0); await E.travel('dungeon'); for (const k of o.kd || []) { const m = G.mobs.find(q => q.k === k); if (m) E.drop(m) } if (o.kd?.includes(99)) { G.W.openDoor(); G.W.openExit(); set({ dungeon: { ...S.dungeon, key: true, door: true, boss: true } }) }
 }
 export const runKey = () => (S.loc === 'dungeon' && G.run?.party ? G.run.seed + '_' + G.run.floor : 0)
 function feed(say = 1) { const h = G.hero, d = R.derive(h); h.hp = d.hp; h.mp = d.mp; if (say) toast('Привал: паёк вернул силы', 'good', 'meat') }
@@ -57,7 +59,7 @@ export async function arrived() {
   if (!seen('in:' + t)) { await wait(500); await scene(SC.ARRIVE[t]) } else if (D.floors.length > 1) toast(`Ярус ${r.floor} из ${D.floors.length}`)
   E.commit()
 }
-export async function down() { if (G.going) return; G.going = 1; G.run.floor++; sfx('door'); await E.travel('dungeon'); G.going = 0 }
+export async function down() { if (G.going) return; G.going = 1; G.run.floor++; G.run.kd = []; sfx('door'); await E.travel('dungeon'); G.going = 0 }
 export const leave = () => { set({ panel: null }); E.travel(G.run?.id === 'forest' || !G.run ? 'forest' : 'field') }
 
 // ─── События яруса ───

@@ -27,6 +27,7 @@ import { buildVillage } from './village3d.js'
 import * as ST from './steward.js'
 import * as AR from './arena.js'
 import * as TR from './trade.js'
+import * as PT from './party.js'
 import * as L from './loot.js'
 import * as AN from './angler.js'
 import * as J from './journal.js'
@@ -72,12 +73,12 @@ export function load(name) {
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.6 }
   if (W.wild) W.spawns.forEach(s => spawn(s.kind, s.lvl, s.x, s.z, s))
   if (W.delve) {
-    const L = Math.max(DELVES[G.run.id].min, G.hero.lvl); for (const s of W.mobSpots) spawn(s.kind, Math.max(1, L + (s.guard ? 1 : R.rnd(-1, 0))), s.x, s.z)
-    if (W.bossKind) { const m = spawn(W.bossKind, L + 1, ...W.bossPos); m.lord = 1; m.yaw0 = 1; m.rig.yaw = m.rig.yawT = 0 } set({ dungeon: { key: false, boss: false, door: false, delve: G.run.id, floor: G.run.floor, last: W.last } })
+    const L = Math.max(DELVES[G.run.id].min, G.hero.lvl); W.mobSpots.forEach((s, k) => { spawn(s.kind, Math.max(1, L + (s.guard ? 1 : R.rnd(-1, 0))), s.x, s.z).k = k })
+    if (W.bossKind) { const m = spawn(W.bossKind, L + 1, ...W.bossPos); m.lord = 1; m.k = 99; m.yaw0 = 1; m.rig.yaw = m.rig.yawT = 0 } set({ dungeon: { key: false, boss: false, door: false, delve: G.run.id, floor: G.run.floor, last: W.last } })
   } else if (name === 'dungeon') {
     const L = Math.max(1, G.hero.lvl), kinds = THEMES[W.theme].mobs
-    for (const s of W.mobSpots) spawn(R.pick(kinds), Math.max(1, L + (s.guard ? 1 : R.rnd(-1, 0))), s.x, s.z)
-    W.bossKind = THEMES[W.theme].boss; spawn(W.bossKind, L + 1, ...W.bossPos); set({ dungeon: { key: false, boss: false, door: false } })
+    W.mobSpots.forEach((s, k) => { spawn(G.run?.party ? kinds[(G.run.seed + k * 7) % kinds.length] : R.pick(kinds), Math.max(1, L + (s.guard ? 1 : R.rnd(-1, 0))), s.x, s.z).k = k }) // в группе у всех одни и те же враги
+    W.bossKind = THEMES[W.theme].boss; spawn(W.bossKind, L + 1, ...W.bossPos).k = 99; set({ dungeon: { key: false, boss: false, door: false } })
   } else set({ dungeon: null })
   TR.leave(); AN.stop(); zone = null; set({ zone: null, loc: name, build: null, cine: null, look: null }); look = null; if (name !== 'dungeon') { G.run = null; G.lb = null } cloud.setLoc?.(name === 'dungeon' && G.run?.party ? 'dg_' + X.runKey() : name); ST.paintRoad()
 }
@@ -177,7 +178,7 @@ export function tick(dt) {
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } }
   if (free && W.blocked(G.pos.x, G.pos.z)) unstick()
-  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
+  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp
     if (!W.blocked(nx, G.pos.z)) G.pos.x = nx; if (!W.blocked(G.pos.x, nz)) G.pos.z = nz
@@ -206,7 +207,7 @@ export function tick(dt) {
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
   lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = 34; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
-  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
+  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
 let look = null, tiltC = PITCH, liftC = 0
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
@@ -340,6 +341,7 @@ export async function act(id) {
   if (r.fled) { toast('Вы сбежали'); m.calm = 4.5; return end() }
   const hot = G.bs.burn, red = G.bs.bleed, tick3 = hot ? ['#ff7a2e', '#ff8a2e', '#ffd65a', 'Огонь жжёт врага'] : red ? ['#e2304a', '#c8203a', '#ff6a8a', 'Враг истекает кровью'] : ['#8be05a', '#8be05a', '#c8ff9a', 'Яд точит врага']; const burn = mob.hp > 0 ? R.burnTick(h, mob, G.bs) : 0; if (burn) { pop(G.bm, '−' + burn, 'burn'); m.rig.flash(tick3[0]); sparks.emit(G.bm[0], .8, G.bm[1], [tick3[1], tick3[2]], 12, { v: .8, up: 2.2, g: -1 }); bset({ mob: { ...mob }, say: `${tick3[3]}: ${burn} урона` }); await wait(420) }
   if (mob.dummy) return AR.afterHit(m, r, burn, !!a.mult)
+  if (a.mult && mob.hp > 0) await PT.help(mob, shoot, (n, say) => { pop(G.bm, '−' + n, 'dmg'); m.rig.play('hit'); m.rig.flash(); sfx('hit'); bset({ mob: { ...mob }, say }) })
   if (mob.hp <= 0) return win(m)
   if (R.skipTurn(G.bs)) { bset({ phase: 'enemy', say: `${mob.name} оглушён и пропускает ход` }); for (let i = 0; i < 3; i++) { sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 5, { v: .9, up: .5, g: 0, size: .12, life: .6 }); await wait(230) } return tickHero(h, mob) }
   // честный ход врага: его d20 против вашей брони
@@ -362,7 +364,7 @@ function end() { G.W.clearView?.(); const [x, z] = G.back; if (!G.W.blocked(x, z
 const place0 = (x, z) => { G.pos.set(x, 0, z); G.runH = G.runM = 0; G.yaw = YAW[G.dir] }
 async function win(m) {
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
-  m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
+  PT.won(m); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
   if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100)); const got = { title: mob.boss ? `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss }, dg = S.loc === 'dungeon'
   h.gold += mob.gold
   if (mob.boss) { give(R.makeItem(h.lvl + 1, 4, R.lootBase(h.cls), R.MOBS[m.kind].of), got); give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
@@ -384,6 +386,8 @@ export function closeLoot() { const l = S.loot; set({ loot: null }); G.mobs.forE
 
 // ─── Другие игроки ───
 export function setPeers(list) {
+  if (!scene) return // игроки уже слышны, а мир ещё не открыт
+  PT.hear(list)
   const seen = new Set()
   for (const p of list) {
     if (p.l !== S.loc || (p.l === 'dungeon' && (!X.runKey() || p.rn !== X.runKey())) || seen.size > 40) continue; seen.add(p.id); let e = G.peers.get(p.id)
@@ -393,7 +397,7 @@ export function setPeers(list) {
     if (p.vr && S.loc === 'vil_' + G.vil?.uid) ST.peek(p.vr)
   }
   for (const [id, e] of G.peers) if (!seen.has(id)) { scene.remove(e.g); G.peers.delete(id) }
-  if (S.peers !== list.length) set({ peers: list.length }); AR.hear(); TR.hear()
+  { const n = new Set(list.map(p => p.i)).size; if (S.peers !== n) set({ peers: n }) } AR.hear(); TR.hear()
 }
 function peers(dt) { for (const e of G.peers.values()) { e.g.visible = !S.battle?.duel; const q = e.g.position, dx = e.p.x - q.x, dz = e.p.z - q.z, d = Math.hypot(dx, dz); if (d > 7) q.set(e.p.x, 0, e.p.z); else { q.x += dx * Math.min(1, dt * 8); q.z += dz * Math.min(1, dt * 8) } if (d > .12) e.rig.face(Math.atan2(dx, dz)); else e.rig.dir(e.p.d); e.rig.update(dt, d > .06 ? 5 : 0) } }
 
@@ -406,7 +410,7 @@ function drawLabels() {
     G.W.labels.forEach((l, i) => { if (Math.hypot(l.x - G.pos.x, l.z - G.pos.z) < (l.kind === 'npc' ? 6 : l.far ? 9 : 13) && (!l.on || l.on()) && (!l.fogged || G.W.isSeen(l.x, l.z))) want.set('l' + (l.id || i), [l.x, l.y, l.z, l.text, l.kind]) })
     G.W.folk?.all.forEach(f => { const d = Math.hypot(f.pos.x - G.pos.x, f.pos.z - G.pos.z); if (!f.hidden && S.panel?.f !== f && (f.say ? d < 13 : d < 4.5)) want.set('f' + f.p.id, [f.pos.x, f.job.carry === 'carry' ? 3 : f.p.look.kid ? 1.9 : 2.45, f.pos.z, d < 4.5 ? `${f.p.n}, ${f.p.job}` : f.say ? f.p.n : '', 'npc', f.say, f.tone]) })
     G.mobs.forEach(m => { const p = m.g.position; if (!m.dead && Math.hypot(p.x - G.pos.x, p.z - G.pos.z) < 7.5) want.set(m.id, [p.x, R.MOBS[m.kind].size + .35, p.z, `${R.MOBS[m.kind].name} ${m.lvl}`, m.boss || R.MOBS[m.kind].elite ? 'boss' : m.chase ? 'mob hot' : 'mob']) })
-    G.peers.forEach((e, id) => want.set('p' + id, [e.g.position.x, 2.5, e.g.position.z, `${e.p.g ? `[${e.p.g}] ` : ''}${e.p.n} ${e.p.v}${e.p.b ? ' (в бою)' : e.p.f ? ' (рыбачит)' : ''}${e.p.tt ? `, ${J.titleOf(e.p.tt)}` : ''}`, 'peer', e.say]))
+    G.peers.forEach((e, id) => want.set('p' + id, [e.g.position.x, 2.5, e.g.position.z, `${e.p.g ? `[${e.p.g}] ` : ''}${e.p.n} ${e.p.v}${e.p.b ? ' (в бою)' : e.p.f ? ' (рыбачит)' : ''}${e.p.tt ? `, ${J.titleOf(e.p.tt)}` : ''}`, PT.isMate(e.p) ? 'peer mate' : 'peer', e.say]))
     if (S.mySay) want.set('me', [G.pos.x, 2.5, G.pos.z, '', 'peer', S.mySay])
   }
   labelEls.forEach((e, k) => { if (!want.has(k)) { e.remove(); labelEls.delete(k) } })
@@ -428,7 +432,7 @@ function drawMini() {
   const marks = M.dungeon ? [...(!S.dungeon?.key && G.W.isSeen(...G.W.keyPos) ? [[...G.W.keyPos, '#ffd04a']] : []), ...G.W.chests.filter(c => !c.open && G.W.isSeen(c.x, c.z)).map(c => [c.x, c.z, '#c98a4a']), ...(S.dungeon?.boss ? [[G.W.bossPos[0], G.W.bossPos[1] - 5, '#62d3b0']] : [])] : [...M.marks, ...(G.W.givers?.(G.hero) || []), ...(goalMarks = G.W.goals?.(G.hero) || [])]
   for (const m of marks) dot(m[0], m[1], m[2], 2)
   for (const m of G.mobs) if (!m.dead && Math.hypot(m.g.position.x - G.pos.x, m.g.position.z - G.pos.z) < (M.dungeon ? 9 : 17) && (!M.dungeon || G.W.isSeen(m.g.position.x, m.g.position.z))) dot(m.g.position.x, m.g.position.z, m.boss ? '#ff3f5f' : '#e2603f', m.boss || m.home?.elite ? 2 : 1.2)
-  G.peers.forEach(e => dot(e.g.position.x, e.g.position.z, '#7fc4e8', 1.4)); g.restore()
+  G.peers.forEach(e => dot(e.g.position.x, e.g.position.z, PT.isMate(e.p) ? '#8fff9a' : '#7fc4e8', PT.isMate(e.p) ? 2.2 : 1.4)); g.restore()
   // цель за краем карты — стрелка на рамке
   if (!M.dungeon) for (const m of [...M.marks, ...goalMarks.filter(m => m[3] || m[2] !== '#ffe08a' || m === near1(goalMarks))]) { const dx = (m[0] - G.pos.x) * kx * sc, dz = (m[1] - G.pos.z) * kx * sc, q = Math.max(Math.abs(dx), Math.abs(dz)) / (s / 2 - 5); if (q > 1) { g.fillStyle = '#0c080e'; g.fillRect(s / 2 + dx / q - 4, s / 2 + dz / q - 4, 8, 8); g.fillStyle = m[2]; g.fillRect(s / 2 + dx / q - 3, s / 2 + dz / q - 3, 6, 6) } }
   g.fillStyle = '#0c080e'; g.fillRect(s / 2 - 4, s / 2 - 4, 8, 8); g.fillStyle = '#fff6df'; g.fillRect(s / 2 - 3, s / 2 - 3, 6, 6)
@@ -451,5 +455,5 @@ export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m
 const busts = {}
 export function bust(h) { const k = wornKey(h); return (busts[k] ||= shoot3d(heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)), 64, 1)) }
 // то, чем пользуются арена и манекен
-export const E = { look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: m => battle(m), end: () => end() }
+export const E = { drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: m => battle(m), end: () => end() }
 export const dbg = { spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }

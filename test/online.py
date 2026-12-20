@@ -56,8 +56,14 @@ with sync_playwright() as p:
     for q in (a,d): q.evaluate("()=>{__game.travel('forest')}")
     for q in (a,d): q.wait_for_function("()=>__game.S.loc==='forest'&&!__game.S.fade",timeout=40000)
     a.evaluate("()=>{const g=__game.G;g.pos.x+=1.5;for(const m of g.mobs)m.calm=999}"); a.wait_for_function(near,arg='Друг',timeout=30000); print('в лесу видят друг друга: да, сообщений',sent[0])
+    # группа: позвать соседа, уйти в другое место и всё равно видеть друг друга, пережить обновление
+    d.evaluate("()=>{for(const m of __game.G.mobs)m.calm=999}"); a.click('.partybtn',timeout=20000); d.click('.pask .cta',timeout=20000)
+    for q in (a,d): q.wait_for_selector('.squad li:not(.away)',timeout=20000)
+    d.evaluate("()=>{__game.travel('town')}"); a.wait_for_selector('.squad li:not(.away) small:has-text("Город")',timeout=30000); a.wait_for_timeout(9000); print('в группе из разных мест:',a.inner_text('.squad').replace('\n',' '),'|',d.inner_text('.squad').replace('\n',' '))
+    d.evaluate("()=>__game.set({panel:{id:'party'}})"); d.click('text=К другу'); d.wait_for_function("()=>__game.S.loc==='forest'&&!__game.S.fade",timeout=40000); d.wait_for_function(near,arg='Павло',timeout=30000); print('прыгнул к другу: да')
     pos=a.evaluate("()=>[__game.G.pos.x,__game.G.pos.z,__game.G.hero.id]"); d.evaluate("()=>__game.set({panel:{id:'bag'}})"); build(); t=time.time()
     a.wait_for_function("()=>!window.__old&&window.__game?.S.screen==='game'&&__game.S.loc==='forest'&&!__game.S.fade",timeout=90000); a.wait_for_timeout(600); n=a.evaluate("()=>[__game.G.pos.x,__game.G.pos.z,__game.G.hero.id]"); print('обновился сам за',round(time.time()-t),'с; то же место и герой:',abs(n[0]-pos[0])+abs(n[1]-pos[1])<.5 and n[2]==pos[2])
+    a.wait_for_selector('.squad li:not(.away)',timeout=20000); print('после обновления группа на месте: да')
     print('друг с открытым рюкзаком не прерван:',d.evaluate('()=>!!window.__old')); d.evaluate("()=>__game.set({panel:null})"); d.wait_for_function("()=>!window.__old&&window.__game?.S.screen==='game'&&__game.S.loc==='forest'&&!__game.S.fade",timeout=90000); print('закрыл рюкзак и обновился: да')
     a.wait_for_function(near,arg='Друг',timeout=40000); print('после обновления снова вместе: да'); a.wait_for_timeout(8000); print('лишних перезапусков нет:',a.evaluate("()=>{const k=window.__once;window.__once=1;return performance.now()>8000}"))
     # регистрация без имени героя: игра подсказывает следующий шаг, герой потом сохраняется; выход не оставляет героев в браузере

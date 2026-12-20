@@ -3,7 +3,8 @@
 //  supabase — свой сайт + Telegram Mini App, единый аккаунт
 //  local    — только localStorage, если облака нет
 import { S, set, toast } from '../store.js'
-import { RACES, CLASSES, validHero, newer, uid } from '../game/rules.js'
+import { RACES, CLASSES, MOBS, validHero, newer, uid } from '../game/rules.js'
+import { DELVES } from '../game/delve.js'
 import { cleanLook } from '../game/looks.js'
 import { titleOf, stat } from '../game/journal.js'
 import { CLOAK } from '../game/loot.js'
@@ -30,11 +31,14 @@ export const cleanName = v => str(v, 16).trim()
 const seen = new Map(), said = new Map()
 function cleanPeer(id, p) {
   if (!p || typeof p !== 'object' || !Number.isFinite(p.x) || !Number.isFinite(p.z) || !Object.hasOwn(RACES, p.r) || !Object.hasOwn(CLASSES, p.c)) return null
-  const o = { id, n: str(p.n, 16) || 'Без имени', g: str(p.g, 5), r: p.r, c: p.c, v: Math.max(1, Math.min(99, p.v | 0)), l: p.l, x: Math.max(-120, Math.min(120, p.x)), z: Math.max(-120, Math.min(120, p.z)), d: [0, 1, 2, 3].includes(p.d) ? p.d : 0, b: p.b ? 1 : 0 }
+  const o = { id, t0: p, n: str(p.n, 16) || 'Без имени', g: str(p.g, 5), r: p.r, c: p.c, v: Math.max(1, Math.min(99, p.v | 0)), l: p.l, x: Math.max(-120, Math.min(120, p.x)), z: Math.max(-120, Math.min(120, p.z)), d: [0, 1, 2, 3].includes(p.d) ? p.d : 0, b: p.b ? 1 : 0 }
   const gi = (v, ok) => (Array.isArray(v) && ok.includes(v[0]) ? [v[0], Math.max(0, Math.min(4, v[1] | 0))] : null); if (p.e && typeof p.e === 'object') o.e = { w: gi(p.e.w, WEAPS), a: gi(p.e.a, BODIES), m: Number.isInteger(p.e.m) ? Math.max(0, Math.min(4, p.e.m)) : null }
   if (Array.isArray(p.lb) && typeof p.lb[0] === 'string') o.lb = [str(p.lb[0], 12), p.lb[1] ? 1 : 0, Number.isInteger(p.lb[2]) ? p.lb[2] : 0, Array.isArray(p.lb[3]) ? p.lb[3].slice(0, 6).map(x => str(x, 16)) : null]; if (typeof p.rn === 'string') { o.rn = str(p.rn, 20); o.dk = p.dk ? 1 : 0 }
   o.a = cleanLook(p.a); o.i = str(p.i, 16); o.f = p.f ? 1 : 0; if (typeof p.tt === 'string' && titleOf(p.tt)) o.tt = p.tt; if (p.du && typeof p.du === 'object' && !Array.isArray(p.du)) o.du = p.du; if (p.tr && typeof p.tr === 'object' && !Array.isArray(p.tr)) o.tr = p.tr; if (o.e && typeof p.e.c === 'string' && (Object.hasOwn(CLOAK, p.e.c) || WEAR[p.e.c]?.slot === 'cloak')) o.e.c = p.e.c; if (o.e && Array.isArray(p.e.t)) o.e.t = ['head', 'hands', 'legs', 'amulet'].map((s, i) => typeof p.e.t[i] === 'string' && Object.hasOwn(WEAR, p.e.t[i]) && WEAR[p.e.t[i]].slot === s ? p.e.t[i] : 0); if (Number.isFinite(p.vr)) o.vr = p.vr
   const m = p.m; if (Array.isArray(m) && Number.isFinite(m[0]) && m[1]) { const last = said.get(id); if (last?.ts !== m[0]) { said.set(id, { ts: m[0], text: str(m[1], 120), at: Date.now() }); if (last || Date.now() - m[0] < 30000) chat(o.n, str(m[1], 120)) } }
+  const id9 = v => (typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v) ? v : null), int = (v, a, b) => Math.max(a, Math.min(b, v | 0))
+  if (p.pi && typeof p.pi === 'object' && id9(p.pi.id)) o.pi = { to: str(p.pi.to, 16), id: p.pi.id }
+  if (p.pt && typeof p.pt === 'object' && id9(p.pt.id)) { const t = p.pt, q = t.q; o.pt = { id: t.id, mh: int(t.mh, 1, 99999), hp: int(t.hp, 0, 99999) }; if (Array.isArray(q) && ['forest', ...Object.keys(DELVES)].includes(q[0])) { o.pt.q = [q[0], int(q[1], 1, 1e9), int(q[2], 1, DELVES[q[0]]?.floors.length || 1)]; o.pt.kd = (Array.isArray(t.kd) ? t.kd : []).slice(0, 80).map(x => int(x, 0, 99)) } if (Array.isArray(t.ev)) o.pt.ev = t.ev.slice(-6).filter(e => Array.isArray(e) && Number.isInteger(e[0]) && typeof e[1] === 'string' && Object.hasOwn(MOBS, e[1])).map(e => [e[0], e[1], int(e[2], 1, 99), int(e[3], -200, 200), int(e[4], -200, 200)]) }
   const q = said.get(id); if (q && Date.now() - q.at < 7000) o.say = q.text
   return o
 }

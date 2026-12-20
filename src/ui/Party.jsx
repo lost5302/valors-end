@@ -1,0 +1,24 @@
+import React, { useState } from 'react'
+import { use, set, toast } from '../store.js'
+import * as P from '../game/party.js'
+import { CLASSES } from '../game/rules.js'
+import { DELVES } from '../game/delve.js'
+import { Panel, Face, Ico } from './bits.jsx'
+const PLACE = { town: 'Город', forest: 'Шепчущий лес', field: 'Поле Тысячи Знамён', in_tavern: 'Таверна', in_guild: 'Гильдия', in_smith: 'Оружейная лавка', in_alchemy: 'Зельевар', in_craft: 'Мастерская', in_arena: 'Арена' }
+const where = m => !m.on ? 'отошёл от игры' : m.l === 'dungeon' ? `${DELVES[m.d]?.name || 'Подземелье'}${m.fl > 1 ? `, ярус ${m.fl}` : ''}` : m.l.startsWith('vil_') ? 'Деревня' : PLACE[m.l] || 'В пути'
+// полоски друзей под плашкой героя
+export function Mates() {
+  const p = use(s => s.party), a = use(s => s.partyAsk), loc = use(s => s.loc)
+  return <>{p?.list.length > 0 && <ul className="squad">{p.list.map(m => <li key={m.i} className={m.on ? '' : 'away'}><button onClick={() => set({ panel: { id: 'party' } })} aria-label={`${m.n}, здоровье ${m.hp} из ${m.mh}`}><Face race={m.r} look={m.a} size={30} /><span><b>{m.n}</b><i><u style={{ width: Math.max(0, Math.min(100, m.hp / m.mh * 100)) + '%' }} /></i>{(m.l !== loc || !m.on || m.b > 0) && <small>{m.on && m.b && m.l === loc ? 'в бою' : where(m)}</small>}</span></button></li>)}</ul>}
+    {a && <div className="pask" role="alertdialog" aria-label="Приглашение в группу"><Face race={a.r} look={a.a} size={48} /><p><b>{a.n}</b>, ур. {a.v}, зовёт вас в группу</p><button className="cta" onClick={() => P.answer(true)}>Вступить</button><button onClick={() => P.answer(false)}>Нет</button></div>}</>
+}
+export function Party() {
+  const p = use(s => s.party), close = () => set({ panel: null }), [copied, setC] = useState(''), tg = window.Telegram?.WebApp
+  const copy = async () => { const l = P.webLink(); if (!l) return; try { await navigator.clipboard.writeText(l); setC('Ссылка скопирована. Отправьте её другу') } catch { setC(l) } }
+  const send = () => { const l = P.link(); if (!l) return; const u = `https://t.me/share/url?url=${encodeURIComponent(l)}&text=${encodeURIComponent('Пойдём со мной в Valor’s End! Открой ссылку, и ты сразу в моей группе.')}`; tg?.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, '_blank', 'noopener') }
+  return <Panel title="Группа" onClose={close}>
+    {!P.net() && <p className="danger2 p1"><b>Нужен вход</b><span>Без аккаунта друзья вас не увидят. Откройте «Герой» и войдите по почте или через Telegram.</span></p>}
+    {p?.list.length ? <ul className="list">{p.list.map(m => <li className="item" key={m.i}><Face race={m.r} look={m.a} size={48} /><div><b>{m.n}</b><small>{CLASSES[m.c]?.name}, ур. {m.v}, здоровье {m.hp}/{m.mh}</small><small>{where(m)}</small></div><div className="acts">{m.prep ? <button className="cta" onClick={() => P.gather(m.i)}>В поход</button> : P.reach(m) ? <button onClick={() => P.go(m.i)}>{m.l === 'dungeon' ? 'Войти к нему' : 'К другу'}</button> : null}</div></li>)}</ul> : <p>{p ? 'Вы пока одни. Отправьте другу ссылку: он откроет её и сразу попадёт в группу.' : 'Соберите до четырёх человек. Подойдите к игроку и нажмите «В группу» или отправьте ссылку.'}</p>}
+    <div className="row"><button className="cta" onClick={send}>Позвать в Telegram</button><button onClick={copy}>Скопировать ссылку</button>{p && <button className="danger" onClick={() => { P.leave(); close() }}>Выйти из группы</button>}</div>{copied && <p className="hint copied" role="status">{copied}</p>}
+    <h3>Что даёт группа</h3><ul className="perksl"><li><Ico id="sword" size={26} />Друг рядом бьёт вместе с вами в бою, если сам не дерётся.</li><li><Ico id="star" size={26} />За победу друга неподалёку вы получаете часть опыта и золота, и она идёт в ваши задания.</li><li><Ico id="key" size={26} />Подземелье одно на всех: общий ключ, общие враги и выход.</li><li><Ico id="chat" size={26} />Чат группы слышно из любого места.</li></ul></Panel>
+}

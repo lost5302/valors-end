@@ -7,8 +7,10 @@ const RECOVERY = /type=recovery/.test(location.hash), back = () => location.orig
 export async function makeSupabase({ seen, emitPeers, member }) {
   const sb = createClient(URL_, KEY, { auth: { storageKey: 'ashbones:auth' } }), tg = window.Telegram?.WebApp
   const viaTelegram = async body => { const r = must(await sb.functions.invoke('telegram-auth', { body })); must(await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'email' })); if (r.linked) A.note = 'Telegram привязан к аккаунту сайта' }
-  let ch, loc, pid = crypto.randomUUID(), stamp = new Map()
+  let ch, loc, pch, lastP = 0, pid = crypto.randomUUID(), stamp = new Map()
+  const hear = p => { if (typeof p?.id !== 'string' || p.id === pid) return; const k = p.id.slice(0, 40); seen.set(k, p); stamp.set(k, Date.now()); emitPeers() }
   const A = {
+    bot: BOT,
     mode: 'supabase', rate: .22, bot: BOT, // реже шлём положение: у бесплатного Supabase 100 сообщений в секунду на всех
     user: null, sb, recovery: RECOVERY,
     async signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); await A.me() },
@@ -31,9 +33,11 @@ export async function makeSupabase({ seen, emitPeers, member }) {
     async village(u) { const x = must(await sb.from('villages').select('data,owner_name').eq('user_id', u).maybeSingle()); return x && { o: x.owner_name, d: x.data } },
     setLoc(l) { // у каждой локации свой канал
       if (l === loc || !A.user) return; loc = l; if (ch) sb.removeChannel(ch); ch = null; seen.clear(); stamp.clear(); emitPeers(); if (l === 'dungeon') return
-      ch = sb.channel('world:' + l, { config: { broadcast: { self: false } } }).on('broadcast', { event: 's' }, ({ payload: p }) => { if (typeof p?.id !== 'string' || p.id === pid) return; seen.set(p.id.slice(0, 40), p); stamp.set(p.id.slice(0, 40), Date.now()); emitPeers() }).subscribe()
+      ch = sb.channel('world:' + l, { config: { broadcast: { self: false } } }).on('broadcast', { event: 's' }, ({ payload: p }) => hear(p)).subscribe()
     },
-    send(s) { if (ch?.state === 'joined') ch.send({ type: 'broadcast', event: 's', payload: { ...s, id: pid } }) },
+    // у группы свой канал: друзей слышно из любого места, но шлём туда реже
+    party(id) { if (pch) sb.removeChannel(pch); pch = null; lastP = 0; if (id && A.user) pch = sb.channel('party:' + id, { config: { broadcast: { self: false } } }).on('broadcast', { event: 's' }, ({ payload: p }) => hear(p)).subscribe() },
+    send(s) { const payload = { ...s, id: pid }, t = Date.now(); if (ch?.state === 'joined') ch.send({ type: 'broadcast', event: 's', payload }); if (pch?.state === 'joined' && t - lastP > 850) { lastP = t; pch.send({ type: 'broadcast', event: 's', payload }) } },
   }
   setInterval(() => { let ch2 = 0; for (const [id, t] of stamp) if (Date.now() - t > 7000) { stamp.delete(id); seen.delete(id); ch2 = 1 } if (ch2) emitPeers() }, 2000)
   await A.me()

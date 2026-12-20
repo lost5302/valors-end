@@ -1,3 +1,4 @@
+import { Party } from './Party.jsx'
 import React, { useEffect, useRef, useState } from 'react'
 import { use, set, toast, S } from '../store.js'
 import { G, commit, event, punch, gfx, setGfx, soft } from '../game/engine.js'
@@ -149,5 +150,5 @@ function GuildBase({ h, part }) {
       {!data ? <p className="hint">Спрашиваем писаря…</p> : data.clans.length ? <ul className="list">{data.clans.map(c => <li className="item" key={c.id}><div><b>«{c.name}» [{c.tag}]</b><small>Участников: {count(c.id)}</small></div><div className="acts"><button disabled={busy} onClick={() => joinTo(c)}>Вступить</button></div></li>)}</ul> : <p className="hint">{data.fail ? 'Список кланов не загрузился.' : 'Кланов ещё нет. Основайте первый.'}</p>}</>}
     {data?.members.length > 1 && <><h3>Зал славы</h3><ol className="roster">{data.members.slice(0, 20).map(m => <li key={m.uid}><span>{m.n}</span><span>{R.CLASSES[m.cls]?.name}, ур. {m.lvl}, боссов {m.bosses | 0}</span></li>)}</ol></>}{mode === 'local' && <p className="hint">Без облака кланы видны только на этом устройстве.</p>}</>}</Panel>
 }
-const P = { prep: Prep, leave: Leave, look: Look, way: Way, bag: Bag, hero: Hero, smith: Smith, alchemy: Alchemy, tavern: Tavern, hearth: Hearth, guild: Guild, clan: Clan, talk: Talk, map: Chart, stars: Stars, craft: Craft, journal: Journal, tackle: Tackle, beasts: Beasts, post: Post, hall: Hall, army: Army, dummy: Dummy }
+const P = { party: Party, prep: Prep, leave: Leave, look: Look, way: Way, bag: Bag, hero: Hero, smith: Smith, alchemy: Alchemy, tavern: Tavern, hearth: Hearth, guild: Guild, clan: Clan, talk: Talk, map: Chart, stars: Stars, craft: Craft, journal: Journal, tackle: Tackle, beasts: Beasts, post: Post, hall: Hall, army: Army, dummy: Dummy }
 export default function Panels() { const p = use(s => s.panel), h = use(s => s.hero), C = p && P[p.id]; return C && h ? <C key={p.f?.p.id || p.id} h={h} /> : null }
