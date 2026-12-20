@@ -1,0 +1,46 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { use, set, S } from '../store.js'
+import { G, setMini } from '../game/engine.js'
+import { derive, xpNeed } from '../game/rules.js'
+import { free } from '../game/perks.js'
+import { left } from '../game/stars.js'
+import { active, quest, full } from '../game/quests.js'
+import { running, goal as step } from '../game/tales.js'
+import { cloud } from '../net/cloud.js'
+import { own as mine, here } from '../game/steward.js'
+import { challenge } from '../game/arena.js'
+import { offer } from '../game/trade.js'
+import { begin } from '../game/angler.js'
+import { inspect } from '../game/expedition.js'
+import { WATERS } from '../game/fish.js'
+import { raidBy } from '../game/village.js'
+import { span } from './Village.jsx'
+import { Bar, Bust, Face, Gold, Ico } from './bits.jsx'
+export const touch = () => matchMedia('(pointer: coarse)').matches || /android|ios/.test(window.Telegram?.WebApp?.platform || '')
+function Pad() { // экранные стрелки: можно вести палец между ними, есть диагонали
+  const r = useRef(), [on, setOn] = useState({})
+  const mv = e => { const b = r.current.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5, l = Math.hypot(x, y); if (l < .07) return; const X = Math.abs(x) / l > .4 ? Math.sign(x) : 0, Z = Math.abs(y) / l > .4 ? Math.sign(y) : 0; G.pad.x = X; G.pad.z = Z; setOn(o => o.x === X && o.z === Z ? o : { x: X, z: Z }) }
+  const off = () => { G.pad.x = G.pad.z = 0; setOn({}) }; useEffect(() => off, [])
+  const A = ({ c, d, a, l }) => <span className={'ar ' + c + (a ? ' on' : '')} aria-label={l}><svg viewBox="0 0 7 7" aria-hidden="true"><path d={d} fill="currentColor" shapeRendering="crispEdges" /></svg></span>
+  return <div ref={r} className="pad" aria-label="Движение" onPointerDown={e => { try { r.current.setPointerCapture(e.pointerId) } catch { } mv(e) }} onPointerMove={e => (e.buttons || e.pointerType === 'touch') && (on.x || on.z) && mv(e)} onPointerUp={off} onPointerCancel={off} onLostPointerCapture={off} onContextMenu={e => e.preventDefault()}>
+    <A c="u" l="Вверх" a={on.z === -1} d="M3 1h1v1h1v1h1v1h1v1H0V4h1V3h1V2h1z" /><A c="l" l="Влево" a={on.x === -1} d="M1 3v1h1v1h1v1h1v1h1V0H4v1H3v1H2v1z" /><A c="r" l="Вправо" a={on.x === 1} d="M6 3v1H5v1H4v1H3v1H2V0h1v1h1v1h1v1z" /><A c="d" l="Вниз" a={on.z === 1} d="M3 6h1V5h1V4h1V3h1V2H0v1h1v1h1v1h1z" /></div>
+}
+const CLOUD = { idle: 'Сохранение на устройстве', guest: 'Сохранение на устройстве', ok: 'Сохранено в облаке', saving: 'Сохраняю в облако', offline: 'Нет связи, копия на устройстве' }
+function Chat() {
+  const list = use(s => s.chat), [t, setT] = useState(''), end = useRef(); useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [list.length])
+  return <form className="chat" onSubmit={e => { e.preventDefault(); cloud.say(t); setT('') }}><div className="msgs">{list.length ? list.map(m => <p key={m.id} className={m.me ? 'me' : ''}><b>{m.n}</b> {m.t}</p>) : <p className="hint">Пока тихо. Вас услышат все, кто сейчас в игре.</p>}<i ref={end} /></div><div><input id="chat-in" aria-label="Сообщение" maxLength={120} autoComplete="off" value={t} onChange={e => setT(e.target.value)} placeholder="Сказать вслух" /><button disabled={!t.trim()}>Сказать</button></div></form>
+}
+export default function Hud() {
+  const h = use(s => s.hero), loc = use(s => s.loc), near = use(s => s.near), vill = loc.startsWith('vil_'), rival = use(s => s.rival), water = use(s => s.water), eggy = use(s => s.look), wild = loc === 'forest' || loc === 'field', asked = use(s => s.duel || s.trade), city = loc === 'town' || vill || loc.startsWith('in_'), peers = use(s => s.peers), c = use(s => s.cloud), dg = use(s => s.dungeon), [chat, setChat] = useState(false), [pad] = useState(touch), unread = use(s => s.chat.length), [read, setRead] = useState(0), map = useRef()
+  useEffect(() => { setMini(map.current); return () => setMini(null) }, [loc]); useEffect(() => { if (chat) setRead(unread) }, [chat, unread])
+  const [now, setNow] = useState(Date.now()), away = (vill && here() || h.vil)?.raids || []; useEffect(() => { if (!away.length) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [away.length])
+  const tales = running(h), zn = use(s => s.zone), d = derive(h), q = active(h), goal = loc === 'dungeon' ? (dg?.boss ? (dg.delve && !dg.last ? 'Спускайтесь по лестнице' : 'Уйдите через зелёный портал') : dg?.door ? (dg.delve && !dg.last ? 'Победите старшего яруса' : 'Победите хозяина подземелья') : dg?.key ? 'Найдите запертую дверь' : 'Найдите ключ') : null
+  return <><div className="plate"><button className="me" onClick={() => set({ panel: { id: 'hero' } })} aria-label="Профиль героя"><Bust h={h} size={56} />{(h.pts > 0 || free(h) > 0) && <span className="uparrow"><Ico id="up" size={26} /></span>}</button><div className="vit"><p><b>{h.name}</b> <span>ур. {h.lvl}</span></p><Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" /><Bar v={h.mp} max={d.mp} kind="mp" label="Мана" /><Bar v={h.xp} max={xpNeed(h.lvl)} kind="xp" label="Опыт" /><p className="line"><Gold n={h.gold} /><span className={'cl ' + c.state} title={CLOUD[c.state]}>{c.state === 'saving' ? 'сохраняю' : c.state === 'ok' ? 'в облаке' : c.state === 'offline' ? 'нет связи' : 'на устройстве'}</span>{peers > 0 && <span>онлайн: {peers + 1}</span>}</p></div></div>
+    {!city && <div className="mini"><canvas ref={map} width={148} height={148} aria-label="Мини-карта" />{wild && <button className="mapbtn" onClick={() => set({ panel: { id: 'map' } })}>Карта края</button>}</div>}
+    <div className={'track' + (city ? ' top' : '') + (wild ? ' low' : '')}>{vill && <p className="goal">{G.vil.name}{!G.vil.own && `, хозяин ${G.vil.owner}`}</p>}{city && away.map(r => <p key={r.seed} className={r.end <= now ? 'full' : ''}>{raidBy(r.id).name}: <b>{r.end <= now ? 'отряд вернулся' : span(r.end - now)}</b></p>)}{loc === 'in_arena' && !rival && !asked && <p>{peers ? 'Подойдите к игроку, чтобы вызвать его' : 'Пока соперников нет. Позовите друга на арену'}</p>}{goal && <p className="goal">{dg?.key && !dg.door && <Ico id="key" size={20} />}{goal}</p>}{q.map(x => <p key={x.u} className={full(x) ? 'full' : ''}>{quest(x).name} <b>{x.k}/{x.n}</b></p>)}{(loc !== 'dungeon' || dg?.delve) && tales.map(t => { const s = step(h, t); return <p key={t.id} className={'tale' + (s.full ? ' full' : '')}>{s.text}{s.n > 1 && <b> {s.k}/{s.n}</b>}</p> })}{!goal && !q.length && !tales.length && !loc.startsWith('in_') && !vill && <p>{city ? 'Задания дают в гильдии' : 'Знак «!» на карте: кому-то нужна помощь'}</p>}</div>
+    {zn && (wild || loc === 'dungeon') && <div className="zone" key={zn.t}><h2>{zn.n}</h2><p>{zn.sub}</p></div>}
+    <div className="nearby">{eggy && <button className="talkbtn lookbtn" onClick={() => inspect(eggy)}><Ico id="eye" size={32} />{eggy.id === 'altar' ? 'Бросить кости' : 'Осмотреть'}: {eggy.name}</button>}{water && <button className="talkbtn fishbtn" onClick={begin}><Ico id="rod" size={32} />Закинуть удочку</button>}{near && <button className="talkbtn" onClick={() => set({ panel: { id: 'talk', f: near } })}><Face race={near.p.race} look={near.p.look} size={32} />Поговорить: {near.p.n}</button>}{rival && !asked && <button className="talkbtn tradebtn" onClick={() => offer(rival)}><Ico id="hands" size={32} />Обмен: {rival.n}, ур. {rival.v}</button>}{rival && !asked && loc === 'in_arena' && <button className="talkbtn duelbtn" onClick={() => challenge(rival)}><Ico id="sword" size={32} />Вызвать на бой</button>}</div>
+    {chat && <Chat />}{pad && <Pad />}
+    <nav className="tools">{vill && !!mine() && <button onClick={() => set({ build: { mode: 'menu' }, panel: null })}><Ico id="fist" size={40} />Стройка</button>}<button onClick={() => set({ panel: { id: 'bag' } })}><Ico id="pack" size={40} />Рюкзак</button><button onClick={() => set({ panel: { id: 'hero' } })}><Bust h={h} size={40} />Герой{h.pts + free(h) > 0 && <i className="dot">{h.pts + free(h)}</i>}</button><button onClick={() => set({ panel: { id: 'stars' } })}><Ico id="sky" size={40} />Звёзды{left(h) > 0 && <i className="dot nova">{left(h)}</i>}</button><button onClick={() => set({ panel: { id: 'journal' } })}><Ico id="book" size={40} />Летопись{h.log?.news > 0 && <i className="dot nova">{Math.min(99, h.log.news)}</i>}</button><button aria-pressed={chat} onClick={() => setChat(!chat)}><Ico id="chat" size={40} />Чат{!chat && unread > read ? <i className="dot">{Math.min(9, unread - read)}</i> : null}</button></nav>
+    {!pad && loc === 'town' && h.kills === 0 && !near && <p className="tip">Ходите клавишами W A S D. Чтобы войти, подойдите к двери или воротам</p>}</>
+}

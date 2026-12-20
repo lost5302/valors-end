@@ -1,0 +1,78 @@
+// Приёмы и заклинания. Каждый принадлежит одному классу: другой класс его ни выучить, ни применить не может.
+import { kindOf } from './arms.js'
+import { WEAR, fitsWear } from './wear.js'
+// tab: hit — варианты удара, art — умения и чары. dc — насколько трудно попасть сверх брони врага, mult — сила, mp — мана, cd — ходов перезарядки
+// fx: weak слабость, burn огонь, venom яд, bleed кровь, chill холод, stunN оглушение с шансом N%, sunder ломает броню, mark метка, drain лечит, manaN возвращает ману, execN сильнее по раненым
+// v: [движение, эффекты…], shot — цвета снаряда, self — приём на себя
+const A = (id, name, tab, dc, mult, mp, note, o) => ({ id, name, tab, dc, mult, mp, note, cd: 0, n: 1, fx: [], cat: tab === 'hit' ? 'hit' : 'skill', ...o })
+const FIRE = ['#ff8a2e', '#ffd65a'], ICE = ['#8fd8f5', '#ffffff'], VOLT = ['#b8a0ff', '#ffffff'], ARC = ['#c173e0', '#f0d0ff'], HOLY = ['#ffe9a0', '#ffffff'], ARROW = ['#e8dcc0', '#9ad0b8'], KNIFE = ['#d8e4ec', '#ffffff']
+export const SKILLS = {
+  warrior: [
+    A('hit', 'Прямой удар', 'hit', 0, 1, 0, 'надёжно', { base: 1, ico: 'sword', v: ['slash', 'arc #ffffff'] }),
+    A('spin', 'Кручёный удар', 'hit', 3, 1.45, 0, 'сильно, но труднее попасть', { base: 1, cd: 1, ico: 'spin', v: ['spin', 'arc #ffe9a0 x1.2', 'arc #ffffff @.12 m x1.2'] }),
+    A('feint', 'Финт', 'hit', -3, .7, 0, 'ставит метку: враг получает больше урона', { fx: ['mark'], cd: 2, ico: 'eye', v: ['doubleslash', 'cut #bfe0ff x.8'] }),
+    A('bash', 'Удар плечом', 'hit', 1, .8, 0, 'может оглушить', { fx: ['stun45'], cd: 2, ico: 'fist', v: ['bash', 'ring #ffffff x.8', 'rocks #8a8494 #c8c0d0'] }),
+    A('skill', 'Рассекающий удар', 'art', 1, 1.5, 5, 'ослабляет врага', { base: 1, fx: ['weak'], ico: 'cleave', v: ['chop', 'arc #ff9a6a x1.3', 'cut #ffd0a0 x1.1'] }),
+    A('cry', 'Боевой клич', 'art', 0, 0, 5, 'ваш урон +35% на 3 хода', { self: { rage: 3 }, cd: 4, ico: 'horn', v: ['warcry', 'ring #ff7a4a x1.6', 'ring #ffd08a @.15 x1.2'] }),
+    A('iron', 'Несокрушимый', 'art', 0, 0, 6, 'щит поглощает урон, броня +3', { self: { ward: 1.2, guard: 3 }, cd: 4, ico: 'shield', v: ['brace', 'ring #9ad0ff x1.1', 'bubble #bfe0ff x.9'] }),
+    A('quake', 'Раскол земли', 'art', 2, 1.8, 8, 'ломает броню врага', { fx: ['sunder'], cd: 2, ico: 'quake', v: ['slam', 'rocks #6a5a52 #a89080 #ff9a5a', 'ring #ffb070 x1.6', 'spikes #7a6a60 #5a4a44 x1.1'] }),
+    A('power', 'Казнь', 'art', 5, 2.9, 10, 'огромный урон, сильнее по раненым', { base: 1, cat: 'power', fx: ['exec30'], cd: 1, ico: 'axe', v: ['leapchop', 'arc #ff6a4a x1.5', 'cut #ffffff x1.3', 'ring #ff8a5a'] }),
+    A('whirl', 'Стальной вихрь', 'art', 3, .95, 13, 'три удара подряд, кровь', { n: 3, fx: ['bleed'], cd: 3, cat: 'power', ico: 'whirl', v: ['whirl', 'arc #ffffff x1.4', 'arc #ff9a7a @.14 m x1.5', 'arc #ffe9a0 @.28 x1.6', 'ring #ffd0a0 @.28 x1.5'] }),
+  ],
+  rogue: [
+    A('hit', 'Выпад', 'hit', 0, 1, 0, 'быстро и точно', { base: 1, ico: 'dagger', v: ['stab', 'cut #ffffff x.7'] }),
+    A('fan', 'Двойной порез', 'hit', 2, .68, 0, 'два удара', { base: 1, n: 2, cd: 1, ico: 'cleave', v: ['doubleslash', 'cut #d8ffe8 x.9', 'cut #9fe8b8 @.14 m x.9'] }),
+    A('sand', 'Песок в глаза', 'hit', -2, .45, 0, 'ослепляет: враг мажет', { fx: ['weak'], cd: 2, ico: 'sand', v: ['throw', 'cloud #d8c08a #b09a6c x.7'] }),
+    A('throw', 'Бросок ножа', 'hit', -1, .9, 0, 'издалека, пускает кровь', { fx: ['bleed'], cd: 2, shot: KNIFE, ico: 'knife', v: ['throw', 'cut #ffffff x.6'] }),
+    A('skill', 'Удар в спину', 'art', 2, 1.8, 5, 'крит на 18–20', { base: 1, crit: 18, ico: 'back', v: ['ambush', 'cut #d8ffe8 x.9', 'cut #9fe8b8 @.12 m x.9'] }),
+    A('viper', 'Гадючий яд', 'art', 1, 1.2, 6, 'травит на 4 хода', { fx: ['venom'], cd: 1, ico: 'venom', v: ['stab', 'splash #8be05a #c8ff9a x.8', 'cloud #7fd03a #b8ff5a x.6'] }),
+    A('vanish', 'Исчезнуть', 'art', 0, 0, 6, 'враг почти не попадает, следующий удар +70%', { self: { stealth: 2 }, cd: 4, ico: 'smoke', v: ['fade', 'cloud #4a4258 #7a6f88 #2c2536 x1.1'] }),
+    A('rupture', 'Вскрытие', 'art', 2, 1.45, 7, 'глубокая рана: кровь на 4 хода', { fx: ['bleed2'], cd: 2, ico: 'blood', v: ['thrust', 'cut #e2304a x1.4', 'splash #c8203a #e2304a #ff9ac0 x.8'] }),
+    A('power', 'Танец клинков', 'art', 5, 1.05, 10, 'три стремительных удара', { base: 1, cat: 'power', n: 3, cd: 1, ico: 'whirl', v: ['flurry', 'cut #ffffff', 'cut #9fe8b8 @.12 m', 'cut #d8ffe8 @.24 x1.3', 'arc #ffffff @.1 x1.2'] }),
+    A('death', 'Метка смерти', 'art', 4, 2, 12, 'вдвое сильнее, если враг при смерти', { fx: ['exec100', 'mark'], cd: 3, cat: 'power', ico: 'skull', v: ['ambush', 'cut #c173e0 x1.4', 'cut #ffffff @.12 m x1.5', 'swarm #2c2536 #c173e0 #7a3a9a @.1', 'bolt #c173e0 #ffffff @.2'] }),
+  ],
+  mage: [
+    A('hit', 'Искра', 'hit', 0, 1, 0, 'простая магия без маны', { base: 1, shot: FIRE, ico: 'spark', v: ['cast', 'splash #ffd65a #ff8a2e x.4'] }),
+    A('frost', 'Ледяной шип', 'hit', 1, .85, 1, 'холод: враг хуже попадает', { base: 1, fx: ['chill'], shot: ICE, ico: 'ice', v: ['cast', 'spikes #d8f4ff #8fd0f0 x.6'] }),
+    A('arc', 'Дуга молнии', 'hit', 3, 1.4, 2, 'крит на 18–20', { crit: 18, ico: 'bolt', cd: 1, far: 1, v: ['zapcast', 'bolt #b8a0ff #ffffff x.9'] }),
+    A('missile', 'Чародейские стрелы', 'hit', -4, .4, 3, 'три снаряда, почти не промахиваются', { n: 3, shot: ARC, shots: 3, cd: 1, ico: 'arcane', v: ['volleycast', 'splash #c173e0 #f0d0ff x.5'] }),
+    A('skill', 'Огненная стрела', 'art', 1, 1.6, 6, 'поджигает на 3 хода', { base: 1, fx: ['burn'], shot: FIRE, ico: 'fire', v: ['cast', 'pillar #ff8a2e #ffd65a x.6', 'splash #ff8a2e #ffd65a'] }),
+    A('cage', 'Ледяная клетка', 'art', 2, 1.2, 8, 'часто лишает врага хода', { fx: ['stun65', 'chill'], cd: 3, far: 1, ico: 'cage', v: ['summon', 'spikes #e8fbff #8fd0f0 #5ab8e8 x1.2', 'bubble #bfeaff @.1'] }),
+    A('icearmor', 'Ледяной доспех', 'art', 0, 0, 7, 'щит поглощает урон', { self: { ward: 1.6 }, cd: 4, ico: 'shield', v: ['pray', 'bubble #8fd8f5', 'ring #bfeaff x1.2'] }),
+    A('siphon', 'Похищение маны', 'art', 1, .9, 0, 'возвращает 12 маны', { fx: ['mana12'], cd: 3, far: 1, ico: 'siphon', v: ['summon', 'drain #4a7fcd #8fb8ff', 'swarm #4a7fcd #bfe0ff x.8'] }),
+    A('power', 'Метеор', 'art', 5, 3.4, 13, 'огромный урон', { base: 1, cat: 'power', cd: 1, shot: FIRE, big: 1, ico: 'meteor', v: ['meteor', 'pillar #ff5a1e #ff9a3a #ffe08a x1.2', 'ring #ff8a2e x1.6', 'rocks #3a2226 #ff8a2e'] }),
+    A('storm', 'Гроза', 'art', 3, 1.2, 16, 'три молнии с неба', { n: 3, cat: 'power', cd: 3, far: 1, crit: 19, ico: 'storm', v: ['summon', 'bolt #b8a0ff #ffffff x1.1', 'bolt #ffffff #b8a0ff @.16 x1.1', 'bolt #d8c8ff #ffffff @.32 x1.2', 'ring #b8a0ff @.32 x1.7'] }),
+  ],
+  priest: [
+    A('hit', 'Удар верой', 'hit', 0, 1, 0, 'надёжно', { base: 1, ico: 'mace', v: ['slash', 'arc #fff0c0'] }),
+    A('light', 'Искра света', 'hit', -2, .85, 0, 'издалека, легко попасть', { base: 1, shot: HOLY, ico: 'spark', v: ['cast', 'splash #ffe9a0 #ffffff x.5'] }),
+    A('heavy', 'Тяжёлый замах', 'hit', 4, 1.6, 0, 'может оглушить', { fx: ['stun30'], cd: 2, ico: 'quake', v: ['slam', 'ring #ffe9a0 x1.2', 'rocks #8a8494 #c8c0d0'] }),
+    A('piety', 'Благочестие', 'hit', 0, .8, 0, 'удар лечит вас', { fx: ['drain'], cd: 2, ico: 'hands', v: ['slash', 'arc #9fffd0', 'drain #9fffd0 #ffffff x.7'] }),
+    A('skill', 'Кара света', 'art', 1, 1.4, 6, 'лечит на половину урона', { base: 1, fx: ['drain'], shot: HOLY, ico: 'sun', v: ['cast', 'pillar #ffe9a0 #ffffff x.7'] }),
+    A('heal', 'Исцеление', 'art', 0, 0, 8, 'возвращает треть здоровья, снимает яд и огонь', { self: { heal: .34, clean: 1 }, cd: 2, ico: 'con', v: ['pray', 'pillar #9fffd0 #ffffff #ffe9a0 x.9', 'ring #9fffd0'] }),
+    A('faith', 'Щит веры', 'art', 0, 0, 7, 'щит поглощает урон, броня +2', { self: { ward: 1.3, guard: 2 }, cd: 4, ico: 'shield', v: ['pray', 'bubble #ffe9a0', 'ring #ffe9a0 x1.2'] }),
+    A('sunfire', 'Солнечный огонь', 'art', 1, 1.35, 7, 'жжёт 3 хода', { fx: ['burn'], cd: 1, far: 1, ico: 'fire', v: ['summon', 'rain #ffe08a #ffb04a', 'pillar #ffb04a #ffe9a0 @.1 x.7'] }),
+    A('judge', 'Приговор', 'art', 3, 1.9, 10, 'оглушает, ставит метку', { fx: ['stun45', 'mark'], cd: 3, far: 1, ico: 'judge', v: ['summon', 'bolt #ffe9a0 #ffffff x1.2', 'ring #ffe9a0 x1.4'] }),
+    A('power', 'Гнев небес', 'art', 5, 2.8, 12, 'огромный урон', { base: 1, cat: 'power', cd: 1, far: 1, ico: 'wrath', v: ['summon', 'pillar #ffe9a0 #ffffff #ffd65a x1.5', 'ring #ffffff x1.8', 'bolt #fff0b0 #ffffff @.12'] }),
+  ],
+  ranger: [
+    A('hit', 'Прямой выстрел', 'hit', 0, 1, 0, 'надёжно', { base: 1, need: 'bow', shot: ARROW, ico: 'bow', v: ['bow', 'cut #ffffff x.5'] }),
+    A('aimed', 'Точно в цель', 'hit', 3, 1.5, 0, 'долго целится, крит на 18–20', { base: 1, need: 'bow', crit: 18, cd: 1, shot: ARROW, ico: 'eye', v: ['aim', 'cut #ffe08a x1.1', 'ring #ffe08a x.7'] }),
+    A('quick', 'Беглый огонь', 'hit', 1, .62, 0, 'две быстрые стрелы', { need: 'bow', n: 2, shots: 2, cd: 1, shot: ARROW, ico: 'arrows', v: ['volley', 'cut #ffffff x.5', 'cut #ffffff @.15 m x.5'] }),
+    A('legs', 'Выстрел по ногам', 'hit', 0, .7, 0, 'враг хромает и мажет', { need: 'bow', fx: ['chill'], cd: 2, shot: ARROW, ico: 'boot', v: ['bow', 'splash #c8203a #ff9a8a x.5'] }),
+    A('knife', 'Удар клинком', 'hit', 0, 1.1, 0, 'если в руках не лук', { base: 1, need: '!bow', ico: 'dagger', v: ['stab', 'cut #ffffff x.7'] }),
+    A('skill', 'Двойной выстрел', 'art', 2, .9, 5, 'две стрелы разом', { base: 1, need: 'bow', n: 2, shots: 2, shot: ARROW, ico: 'arrows', v: ['volley', 'cut #9ad0b8 x.8', 'cut #ffffff @.15 m x.8'] }),
+    A('firearrow', 'Горящая стрела', 'art', 1, 1.3, 6, 'поджигает на 3 хода', { need: 'bow', fx: ['burn'], cd: 1, shot: FIRE, ico: 'fire', v: ['bow', 'pillar #ff8a2e #ffd65a x.6', 'splash #ff8a2e #ffd65a x.7'] }),
+    A('venomarrow', 'Ядовитая стрела', 'art', 1, 1.15, 6, 'травит на 4 хода', { need: 'bow', fx: ['venom'], cd: 1, shot: ['#8be05a', '#c8ff9a'], ico: 'venom', v: ['bow', 'cloud #7fd03a #b8ff5a x.7'] }),
+    A('hunt', 'Метка охотника', 'art', 0, 0, 4, 'враг получает +35% урона 4 хода', { self: { mark: 4 }, cd: 5, onFoe: 1, ico: 'judge', v: ['warcry', 'ring #ff6a5a x1.1', 'cut #ff6a5a x.7', 'cut #ff6a5a m x.7'] }),
+    A('camo', 'Слиться с лесом', 'art', 0, 0, 5, 'враг почти не попадает, следующий выстрел +70%', { self: { stealth: 2 }, cd: 4, ico: 'leaf', v: ['fade', 'cloud #4f8a48 #7fa84a #2f5a3a x1.1'] }),
+    A('power', 'Выстрел в сердце', 'art', 6, 3.1, 11, 'огромный урон', { base: 1, need: 'bow', cat: 'power', cd: 1, shot: ['#e8dcc0', '#ff9a8a'], ico: 'heart', v: ['aim', 'cut #ff5a6a x1.6', 'splash #c8203a #ff9ac0', 'ring #ff8a9a'] }),
+    A('rain', 'Град стрел', 'art', 2, .75, 14, 'четыре попадания с неба', { need: 'bow', n: 4, far: 1, cat: 'power', cd: 3, ico: 'storm', v: ['skyshot', 'rain #e8dcc0 #9ad0b8 x1.2', 'rain #d8cfb6 #9ad0b8 @.18 x1.1', 'ring #9ad0b8 @.2 x1.4'] }),
+  ],
+}
+export const byId = Object.fromEntries(Object.entries(SKILLS).map(([c, l]) => [c, Object.fromEntries(l.map(a => [a.id, a]))]))
+// что этот герой умеет: начальные приёмы и звёзды-умения своего класса
+export const known = (h, starSkill) => SKILLS[h.cls].filter(a => a.base || (h.tree || []).some(n => starSkill(n) === h.cls + ':' + a.id))
+// каким оружием владеет класс; катана послушна всем
+export const ARMS = { warrior: ['sword', 'axe', 'mace'], rogue: ['dagger', 'sword'], mage: ['staff'], priest: ['staff', 'mace'], ranger: ['bow', 'dagger'] }
+export const canUse = (cls, icon) => WEAR[icon] ? fitsWear(cls, icon) : icon === 'katana' || ARMS[cls].includes(kindOf(icon))

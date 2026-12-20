@@ -1,0 +1,103 @@
+-- Valor's End: схема Supabase. Выполните целиком в SQL Editor.
+create table if not exists public.characters (
+  user_id uuid primary key references auth.users on delete cascade,
+  data jsonb not null check (pg_column_size(data) < 500000),
+  rev int not null default 0,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.clans (
+  id text primary key check (char_length(id) <= 40),
+  name text not null unique check (char_length(name) between 3 and 20),
+  tag text not null unique check (char_length(tag) between 2 and 4),
+  owner uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.members (
+  user_id uuid primary key references auth.users on delete cascade,
+  name text not null check (char_length(name) between 1 and 16),
+  lvl int not null default 1 check (lvl between 1 and 99),
+  cls text not null, race text not null, bosses int not null default 0,
+  clan_id text references public.clans on delete set null
+);
+-- Деревни: хозяин пишет свою, гости видят только те, куда их позвали
+create table if not exists public.villages (
+  user_id uuid primary key references auth.users on delete cascade,
+  name text not null check (char_length(name) between 1 and 20),
+  owner_name text not null check (char_length(owner_name) between 1 and 16),
+  clan_id text references public.clans on delete set null,
+  clan_open boolean not null default true,
+  invited uuid[] not null default '{}' check (cardinality(invited) <= 60),
+  data jsonb not null check (pg_column_size(data) < 60000)
+);
+create index if not exists members_clan on public.members (clan_id);
+-- Служебные таблицы: доступны только серверной функции
+create table if not exists public.tg_links (telegram_id bigint primary key, user_id uuid not null unique references auth.users on delete cascade);
+create table if not exists public.link_codes (code text primary key, user_id uuid not null references auth.users on delete cascade, expires_at timestamptz not null);
+
+alter table public.characters enable row level security;
+alter table public.clans enable row level security;
+alter table public.members enable row level security;
+alter table public.villages enable row level security;
+alter table public.tg_links enable row level security;
+alter table public.link_codes enable row level security;
+
+drop policy if exists "own character" on public.characters;
+create policy "own character" on public.characters for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "clans read" on public.clans;
+create policy "clans read" on public.clans for select to authenticated using (true);
+drop policy if exists "clans create" on public.clans;
+create policy "clans create" on public.clans for insert to authenticated with check (owner = (select auth.uid()));
+drop policy if exists "members read" on public.members;
+create policy "members read" on public.members for select to authenticated using (true);
+drop policy if exists "members own" on public.members;
+create policy "members own" on public.members for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+drop policy if exists "villages own" on public.villages;
+create policy "villages own" on public.villages for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "villages guests" on public.villages;
+create policy "villages guests" on public.villages for select to authenticated using (
+  (select auth.uid()) = any (invited) or (clan_open and clan_id is not null and clan_id = (select m.clan_id from public.members m where m.user_id = (select auth.uid()))));
+
+-- Сохранение с проверкой ревизии. Возвращает null, если записано,
+-- или более новую копию героя, если её уже сохранило другое устройство.
+create or replace function public.save_character(p_data jsonb, p_rev int) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare cur public.characters;
+begin
+  select * into cur from public.characters where user_id = auth.uid() for update;
+  if found and cur.rev > p_rev then return cur.data; end if;
+  insert into public.characters (user_id, data, rev) values (auth.uid(), p_data, p_rev)
+  on conflict (user_id) do update set data = excluded.data, rev = excluded.rev, updated_at = now();
+  return null;
+end $$;
+
+-- Одноразовый код, который связывает аккаунт сайта с Telegram (живёт 10 минут)
+create or replace function public.create_link_code() returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare c text := replace(gen_random_uuid()::text, '-', '');
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from link_codes where user_id = auth.uid() or expires_at < now();
+  insert into link_codes values (c, auth.uid(), now() + interval '10 minutes');
+  return c;
+end $$;
+
+-- Пустые кланы удаляются сами
+create or replace function public.drop_empty_clan() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.clan_id is not null and not exists (select 1 from members where clan_id = old.clan_id) then delete from clans where id = old.clan_id; end if;
+  return null;
+end $$;
+drop trigger if exists members_left on public.members;
+create trigger members_left after update of clan_id or delete on public.members for each row execute function public.drop_empty_clan();
+
+revoke execute on function public.save_character(jsonb, int), public.create_link_code() from public, anon;
+grant execute on function public.save_character(jsonb, int), public.create_link_code() to authenticated;
+revoke execute on function public.drop_empty_clan() from public, anon, authenticated;
+
+-- Права таблиц: гостю без входа закрыто всё, вошедшему открыто только нужное, дальше решают правила выше
+revoke all on public.characters, public.clans, public.members, public.villages, public.tg_links, public.link_codes from anon, authenticated;
+grant select, insert, update, delete on public.characters, public.members, public.villages to authenticated;
+grant select, insert on public.clans to authenticated;
+grant all on public.characters, public.clans, public.members, public.villages, public.tg_links, public.link_codes to service_role;

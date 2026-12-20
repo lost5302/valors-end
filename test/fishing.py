@@ -1,0 +1,29 @@
+# Рыбалка во всех девяти водоёмах: подойти, забросить, дождаться, подсечь, вытащить. Бот ведёт луч. Картинки: python3 test/fishing.py <папка>
+import sys
+from playwright.sync_api import sync_playwright
+D=sys.argv[1] if len(sys.argv)>1 else None
+def snap(q,n):
+    if D: q.evaluate("()=>__game.dbg.draw()"); q.screenshot(path=f'{D}/{n}.png')
+GO='''async(w)=>{const g=__game,{G,S}=g,sl=ms=>new Promise(r=>setTimeout(r,ms||2)),Tk=n=>{for(let i=0;i<n;i++)g.dbg.tick(.04)},A=await import('/src/game/angler.js'),D=await import('/src/game/dungeon3d.js');
+ const go=async l=>{if(S.loc!==l){await g.travel(l);for(let i=0;i<300&&S.fade;i++){Tk(1);await sl()}}};
+ if(w==='town'){await go('town');G.pos.set(0,0,3.4)} else if(w==='pond'){G.road={uid:'demo',demo:1,name:'Пробный участок'};if(!S.loc.startsWith('vil_')){await g.travel('village')}const b=G.vil.data.b.find(b=>b[0]==='pond');G.pos.set(b[1],0,b[2]-2.3)}
+ else if(['river','lake','bog'].includes(w)){await go('forest');const c={river:[-20,70],lake:[-50,74.5],bog:[61,-28]}[w];let ok=0;for(let r=0;r<14&&!ok;r+=.4)for(let a=0;a<16&&!ok;a++){G.pos.set(c[0]+Math.cos(a*.393)*r,0,c[1]+Math.sin(a*.393)*r);if(!G.W.blocked(G.pos.x,G.pos.z)&&A.spot()?.w===w)ok=1}}
+ else {const th={lava:'forge',ice:'ice',temple:'temple',glow:'fungal'}[w];let ok=0;for(let t=0;t<9&&!ok;t++){if(S.loc==='dungeon')await go('forest');G.theme=th;await go('dungeon');const N=46,W=G.W;for(let i=0;i<N*N&&!ok;i++)if(W.D.g[i]===4){const x=(i%N+.5)*2-N,z=(Math.floor(i/N)+.5)*2-N;for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2]]){G.pos.set(x+a,0,z+b);if(!W.blocked(G.pos.x,G.pos.z)&&A.spot()?.w===w){ok=1;break}}}}G.theme=null}
+ for(const m of G.mobs)m.dead=999;Tk(30);await sl(60);return [S.loc,A.spot()?.w,S.water]}'''
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    for nm,vp in (('м',(390,800)),('к',(1200,740))):
+        pg=b.new_page(viewport={'width':vp[0],'height':vp[1]}); pg.on('pageerror',lambda e:print('ERR',e.stack[:700])); pg.on('console',lambda m:m.type=='error' and print('CON',m.text[:300])); pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Рыбак'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.evaluate("()=>{const g=__game;g.dbg.stop();g.G.hero.lvl=6;g.G.hero.hp=10;g.G.hero.rod=1}")
+        for w in (('river','lake','bog','town','pond','lava','ice','temple','glow') if nm=='м' else ('lake','lava')):
+            r=pg.evaluate(GO,w); pg.evaluate("()=>{clearInterval(window.__t);window.__t=setInterval(()=>__game.dbg.tick(.03),30)}")
+            if r[1]!=w: print(nm,w,'НЕ НАШЁЛ ВОДУ',r); continue
+            pg.wait_for_selector('.fishbtn',timeout=8000); snap(pg,f'{nm}{w}0') if w=='lake' else 0; pg.click('.fishbtn'); pg.wait_for_selector('.castbar'); snap(pg,f'{nm}{w}1') if w=='lake' else 0; pg.click('.rodbox .big'); pg.wait_for_function("()=>__game.S.fish?.st==='wait'",timeout=9000)
+            if w=='river': pg.locator('.rodbox .big').dispatch_event('pointerdown'); print(nm,'рано подсёк:',pg.evaluate("()=>__game.S.fish.st")); pg.wait_for_function("()=>__game.S.fish?.st==='wait'",timeout=9000)
+            snap(pg,f'{nm}{w}2') if w in('lake','town','lava') else 0; pg.wait_for_function("()=>__game.S.fish?.st==='bite'",timeout=20000); pg.locator('.rodbox .big').dispatch_event('pointerdown'); pg.wait_for_selector('.tank canvas')
+            pg.evaluate("()=>{const {g,o}=__pool;clearInterval(window.__b);window.__b=setInterval(()=>{if(g.over)return clearInterval(__b);o.to=g.x;if(g.leap&&Math.abs(g.leap.t)<.1)o.tap()},16)}"); pg.wait_for_timeout(2600); snap(pg,f'{nm}{w}3'); pg.wait_for_selector('.catch',timeout=60000); pg.wait_for_timeout(250); snap(pg,f'{nm}{w}4'); print(nm,w,pg.evaluate("()=>{const g=__game.S.fish;return g.got?[g.got.id,g.got.cm,g.got.first,g.got.xp]:['сорвалась',g.lost]}")); pg.click('.catch >> text=Хватит'); print('   удочка убрана, оружие на месте:',pg.evaluate("()=>{const h=__game.dbg.hero();return !__game.S.fish&&h.j.aR.children.every(c=>c.visible!==false)}"))
+        # съесть, бой с рыбой
+        pg.evaluate("async()=>{const g=__game,L=await import('/src/game/loot.js'),h=g.G.hero;for(const f of ['karas','ded','perec','shuka','luna'])L.add(h,'f_'+f,2);h.hp=12;g.dbg.commit();await g.travel('town')}"); pg.wait_for_timeout(700); pg.evaluate("()=>__game.set({panel:{id:'bag'}})"); pg.wait_for_selector('.bucket'); pg.locator('.bucket').scroll_into_view_if_needed(); snap(pg,f'{nm}bag'); pg.locator('.bucket button').first.click(); print(nm,'съел:',pg.evaluate("()=>__game.G.hero.hp")); pg.click('.panel .x')
+        pg.evaluate("()=>{const {G,dbg}=__game;G.fast=true;G.hero.hp=15;G.pos.set(-.8,0,7);dbg.battle(dbg.spawn('wolf',5,.8,7))}"); pg.wait_for_selector('.deck'); pg.click('.root.potion'); pg.wait_for_timeout(200); snap(pg,f'{nm}heal'); pg.click('.move:has-text("Дед Усач")'); pg.wait_for_function("()=>__game.S.battle?.phase==='player'&&!__game.S.roll",timeout=30000); print(nm,'в бою:',pg.evaluate("()=>[__game.G.hero.hp,__game.G.bs.ward,__game.G.hero.mats.f_ded]")); pg.evaluate("async()=>{const {S,G,act,set}=__game;for(let i=0;i<900&&!S.loot;i++){if(S.battle){G.hero.hp=60;if(S.battle.ref.st)S.battle.ref.st.hp=Math.min(1,S.battle.ref.st.hp);if(S.battle.phase==='player'&&!S.roll)act('hit')}await new Promise(r=>setTimeout(r,30))}set({loot:null})}")
+        pg.evaluate("async()=>{const L=await import('/src/game/loot.js'),h=__game.G.hero;h.slain={slime:60,wolf:12,orc:3};h.kills=75;h.log.ev.walk=12000;__game.dbg.commit()}"); pg.click('.tools >> text=Летопись'); pg.wait_for_selector('.tome'); snap(pg,f'{nm}j0')
+        for i in range(1,5): pg.locator('.marks button').nth(i).click(); pg.wait_for_timeout(250); snap(pg,f'{nm}j{i}')
+        print(nm,'летопись:',pg.inner_text('.plot')); pg.close()

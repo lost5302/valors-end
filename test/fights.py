@@ -1,0 +1,9 @@
+from playwright.sync_api import sync_playwright
+JS='''async()=>{const {G,S,dbg,act,travel}=__game,M=await import('/src/game/moves.js'),R=await import('/src/game/rules.js'),sl=()=>new Promise(r=>setTimeout(r)),h=G.hero,out=[];dbg.stop();G.fast=true;await travel('town');G.W.openExit=()=>{};const kinds=Object.keys(M.MOVES),C=Object.keys(R.CLASSES);h.st.con=60;
+ for(let n=0;n<kinds.length;n++){for(const m of G.mobs)dbg.scene().remove(m.g);G.mobs.length=0;h.cls=C[n%5];h.eq.weapon=n%6===5?R.makeUnique('katana',4,h.cls):R.makeItem(4,1,R.CLASSES[h.cls].weapon);h.lvl=4;dbg.commit();G.pos.set(-.8,0,7);const m=dbg.spawn(kinds[n],3,.8,7);m.calm=0;G.force=[];dbg.battle(m);let t=0,mine=0;const seq=[[2,2],[20,20],[10,15],[2,20],[20,2]];let i=0;
+  while(t++<2600&&!S.loot&&!S.dead){h.hp=Math.max(h.hp,400);h.mp=50;dbg.tick(.04);if(S.battle?.phase==='player'&&!S.roll){G.force=[...(seq[i++]||[19,2])];act(h.cls==='ranger'&&!/bow|sling/.test(h.eq.weapon.icon)?'knife':i%3===2?'skill':i%5===4?'power':'hit')}await sl()}
+  if(!S.loot)out.push(kinds[n]+' завис: '+S.battle?.phase);__game.set({loot:null});for(let q=0;q<10;q++)dbg.tick(.04);const r=dbg.hero().j.body;if(Math.abs(r.rotation.x)>.1||Math.abs(r.rotation.z)>.1||dbg.fx().list.length)out.push(kinds[n]+' поза/эффекты остались '+r.rotation.x.toFixed(2)+' '+dbg.fx().list.length)}
+ return [kinds.length+' боёв',out]}'''
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':500,'height':400}); pg.on('pageerror',lambda e:print('ERR',e.stack[:600]))
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); print(pg.evaluate(JS))

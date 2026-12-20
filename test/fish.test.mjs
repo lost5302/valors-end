@@ -1,0 +1,9 @@
+// Рыбалка: данные и честность борьбы. Бот ведёт луч с запаздыванием, как человек
+import assert from 'node:assert'
+import * as F from '../src/game/fish.js'
+const all = Object.values(F.FISH); assert.equal(new Set(all.map(f => f.name)).size, all.length); for (const w in F.WATERS) { const l = F.inWater(w); assert(l.length >= 8, w); assert.equal(l.filter(f => f.rar === 4).length, 1, w) } for (const f of all) { assert(F.MOVE[f.move], f.id + f.move); assert(!f.boon || F.BOON[f.boon], f.id); assert(f.a < f.b && f.text.length > 8 && /^#[0-9a-f]{6}$/.test(f.c + '') && /^#[0-9a-f]{6}$/.test(f.fin), f.id) }
+export function bot(f, h, skill, rnd = Math.random) { // skill: секунд запаздывания
+  const g = new F.Fight(f, h, rnd), q = []; let to = 0, jit = 0; while (!g.over && g.t < 90) { q.push(g.hid ? q.at(-1) ?? 0 : g.x); if (q.length > skill * 60) to = q.shift(); if (Math.random() < .03) jit = (Math.random() - .5) * .16; if (g.leap && Math.abs(g.leap.t) < .02 + Math.random() * .25 && Math.random() < .5) g.tap(); g.step(1 / 60, 0, to + jit) } return g }
+const H = (rod, n) => ({ rod, log: { fish: { karas: [n, 20] } } })
+if (process.argv[1].endsWith('fish.test.mjs')) for (const [nm, h] of [['прут, новичок', H(0, 0)], ['ореховая', H(1, 60)], ['эльфийская', H(3, 400)]]) for (const s of [.22, .36]) { const row = F.RAR.map((_, r) => { const l = all.filter(f => f.rar === r); let w = 0, t = 0; const n = 300; for (let i = 0; i < n; i++) { const g = bot(l[i % l.length], h, s); if (g.over === 'win') { w++; t += g.t } } return `${(w / n * 100) | 0}% ${(t / w).toFixed(0)}с` }); console.log(nm.padEnd(14), `задержка ${s}`, row.join(' | ')) }
+const c = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 20000; i++) { const b = F.bite('lake', H(0, 0), .6); b.junk ? c[5]++ : c[b.f.rar]++; if (b.f) assert(b.cm >= b.f.a && b.cm <= b.f.b) } console.log('видов', all.length, 'на простую удочку, %:', c.map(x => (x / 200).toFixed(1)).join(' '), '(последнее — хлам)'); assert(c[4] > 100)

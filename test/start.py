@@ -1,0 +1,13 @@
+# Стартовый экран: настройка, сохранение внешности и перка, возвращение, окна входа, старые герои.
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1200,'height':720}); pg.on('pageerror',lambda e:print('ERR',e.stack[:500]))
+    L='http://localhost:5173/'; pg.goto(L); pg.wait_for_selector('form.create',timeout=30000)
+    pg.click('.go .cta'); print('без имени:',pg.inner_text('.err')); pg.fill('#hero-name','Лиэль'); pg.click('text=Девушка'); pg.click('.races button:has-text("Эльф")'); print('эльф сам стал:',pg.inner_text('.turns span'))
+    pg.click('.steps >> text=Внешность'); pg.click('[aria-label="Причёска: дальше"]'); pg.click('[aria-label="Цвет волос 12"]'); pg.click('.steps >> text=Умения'); pg.click('.perks button:has-text("Капкан")')
+    pg.click('.go .tg'); pg.wait_for_selector('.panel'); print('Telegram без сервера:',pg.inner_text('.panel .body')[:120].replace('\n',' ')); pg.click('.panel .cta')
+    pg.click('.go .cta'); pg.wait_for_selector('.plate'); H="(()=>{const h=__game.G.hero;return [h.name,h.race,h.cls,h.eq.weapon.icon,h.perks.join(),JSON.stringify(h.look)].join(' ')})()"; print('в игре:',pg.evaluate(H)); pg.wait_for_timeout(600); pg.screenshot(path='/tmp/s/g1.png')
+    pg.click('.tools >> text=Герой'); pg.wait_for_timeout(500); pg.click('text=Изменить внешность'); pg.click('[aria-label="Цвет одежды 3"]'); pg.wait_for_timeout(600); pg.screenshot(path='/tmp/s/g2.png')
+    pg.wait_for_timeout(2000); pg.reload(); pg.wait_for_selector('.heroes',timeout=30000); pg.wait_for_timeout(2500); pg.screenshot(path='/tmp/s/g3.png'); print('возвращение:',pg.inner_text('.heroes').replace('\n',', ')); pg.click('.go .cta'); pg.wait_for_selector('.plate'); print('после перезагрузки:',pg.evaluate(H))
+    pg.evaluate("(()=>{const h=JSON.parse(localStorage['ashbones:hero']);delete h.look;delete h.perks;h.race='human';h.cls='mage';h.lvl=5;localStorage['ashbones:hero']=JSON.stringify(h);onpagehide=null})()"); st=pg.evaluate("localStorage['ashbones:hero']")
+    c=b.new_context(viewport={'width':1200,'height':720}); q=c.new_page(); q.on('pageerror',lambda e:print('ERR',e.stack[:500])); q.goto(L); q.evaluate("s=>localStorage['ashbones:hero']=s",st); q.goto(L); q.wait_for_selector('.heroes',timeout=30000); q.click('.go .cta'); q.wait_for_selector('.plate'); q.click('.tools >> text=Герой'); q.click('.perks .cta >> nth=0'); q.wait_for_timeout(300); print('старый герой взял перк:',q.evaluate('__game.G.hero.perks.join()')); q.screenshot(path='/tmp/s/g4.png')

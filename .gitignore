@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-single
+.env
+dist-site
+.env.local

@@ -1,0 +1,22 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { cloud } from '../net/cloud.js'
+import { use } from '../store.js'
+import { Panel } from './bits.jsx'
+// Вход по почте или через Telegram. Нужен сервер Supabase; без него честно говорим, где хранится герой.
+export const saveNote = mode => mode === 'claude' ? 'Герой сам сохраняется в облаке этой страницы, под вашим аккаунтом Claude.' : mode === 'supabase' ? 'Вы вошли. Герой сохраняется в облаке.' : 'Без входа герой хранится только в этом браузере.'
+export default function Auth({ way, onClose }) {
+  const A = cloud.auth, mode = use(s => s.cloud.mode), rec = A?.recovery, [tab, setTab] = useState(way === 'new' ? 'up' : way), [email, setE] = useState(''), [pw, setP] = useState(''), [msg, setM] = useState(null), [busy, setB] = useState(false), w = useRef()
+  const run = async f => { setB(true); setM(null); try { const r = await f(); if (typeof r === 'string') setM({ ok: 1, t: r }); else { onClose(); await cloud.signedIn() } } catch (e) { const m = e?.message || ''; setM({ t: /invalid login/i.test(m) ? 'Почта или пароль не подходят' : /not confirmed/i.test(m) ? 'Сначала подтвердите почту по ссылке в письме' : /already|registered/i.test(m) ? 'Эта почта уже зарегистрирована. Войдите с паролем' : /rate|seconds/i.test(m) ? 'Слишком часто. Подождите минуту' : /password/i.test(m) ? 'Пароль не подходит. Нужно хотя бы 8 символов' : 'Не получилось. Проверьте сеть и попробуйте ещё раз' }) } setB(false) }
+  useEffect(() => { if (tab !== 'tg' || !A?.bot || !w.current) return; window.onTgAuth = u => run(() => A.telegramWidget(u)); const s = document.createElement('script'); s.src = 'https://telegram.org/js/telegram-widget.js?22'; s.async = true; Object.entries({ 'telegram-login': A.bot, size: 'large', radius: '0', onauth: 'onTgAuth(user)' }).forEach(([k, v]) => s.setAttribute('data-' + k, v)); w.current.replaceChildren(s) }, [tab])
+  const up = tab === 'up', bad = msg && <p className={msg.ok ? 'fine' : 'err'} role="alert">{msg.t}</p>
+  if (!A) return <Panel title={way === 'tg' ? 'Вход через Telegram' : 'Вход по почте'} onClose={onClose}><p>{saveNote(mode)}</p><p>Вход через Telegram и по почте уже сделан, но для него нужен сервер игры. Он заработает на вашем собственном сайте, когда вы подключите Supabase. Шаги описаны в файле README.</p><button className="cta" onClick={onClose}>Понятно</button></Panel>
+  if (rec) return <Panel title="Новый пароль" onClose={onClose}><form className="auth" onSubmit={e => { e.preventDefault(); run(() => A.newPassword(pw)) }}><label className="field" htmlFor="pw">Новый пароль, от 8 символов<input id="pw" type="password" minLength={8} autoComplete="new-password" required value={pw} onChange={e => setP(e.target.value)} /></label>{bad}<button className="cta" disabled={busy}>Сохранить и войти</button></form></Panel>
+  return <Panel title={tab === 'tg' ? 'Вход через Telegram' : up ? 'Новый аккаунт' : 'Вход по почте'} onClose={onClose}><p className="hint">Один аккаунт для сайта и Telegram. Герой, вещи и задания будут на всех ваших устройствах.</p>
+    {tab === 'tg' ? <div className="auth">{A.bot ? <div ref={w} /> : <p>Бот Telegram ещё не подключён к сайту.</p>}{bad}<button type="button" className="ghost" onClick={() => setTab('up')}>Лучше по почте</button></div>
+      : <form className="auth" onSubmit={e => { e.preventDefault(); run(async () => up ? (await A.signUp(email, pw)) === 'confirm' ? 'Мы отправили письмо. Откройте ссылку из него, и игра продолжится с вашим героем.' : undefined : A.signIn(email, pw)) }}>
+        <div className="seg"><button type="button" aria-pressed={up} onClick={() => { setTab('up'); setM(null) }}>Регистрация</button><button type="button" aria-pressed={!up} onClick={() => { setTab('in'); setM(null) }}>Уже есть аккаунт</button></div>
+        <label className="field" htmlFor="em">Почта<input id="em" type="email" autoComplete="email" required value={email} onChange={e => setE(e.target.value)} /></label>
+        <label className="field" htmlFor="pw">Пароль, от 8 символов<input id="pw" type="password" minLength={8} autoComplete={up ? 'new-password' : 'current-password'} required value={pw} onChange={e => setP(e.target.value)} /></label>
+        {bad}<button className="cta" disabled={busy}>{up ? 'Создать аккаунт' : 'Войти'}</button>
+        {!up && <button type="button" className="ghost" disabled={busy || !email} onClick={() => run(async () => { await A.forgot(email); return 'Отправили письмо для смены пароля.' })}>Забыли пароль?</button>}</form>}</Panel>
+}
