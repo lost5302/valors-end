@@ -498,6 +498,8 @@ export const CREATURES = {
   hen: () => pet('hen'), cat: () => pet('cat'),
 }
 export const creature = kind => CREATURES[kind]()
+// новые виды из других файлов (мини-боссы поля): облик по образцу человека, зверя или паука
+export const addCreature = (kind, [type, L, size, hold, o]) => { CREATURES[kind] = type === 'H' ? H(L, size, hold, o) : type === 'quad' ? () => quad(L, size) : () => spider(L, size) }
 
 // ─── Частицы-кубики: искры, осколки, пыль, магия ───
 export class Sparks {

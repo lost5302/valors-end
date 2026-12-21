@@ -23,6 +23,8 @@ export const DECO = {
   twigs(a, r) { for (let i = 0; i < 2 + ((r() * 3) | 0); i++) a('trunk', (r() - .5) * 1.2, .03, (r() - .5) * .8, .05, .6 + r() * .6, .05, shade('#3e3028', .8 + r() * .3), 0, r() * 3, Math.PI / 2) },
   // древний камень-менгир с рунами
   menhir(a, r, h = 2.4, run) { const c = shade('#6f6878', .9 + r() * .2); a('slab', 0, h / 2 - .1, 0, 1.25, h, .95, c, (r() - .5) * .14, 0, (r() - .5) * .16); a('pad', 0, h - .05, 0, 1, .22, .8, MOSS[(r() * 4) | 0], 0, r() * 6); a('pad', .3, .25, .2, .6, .25, .5, MOSS[1], 0, 1); if (run) for (let i = 0; i < 3; i++) a('glow', 0, .7 + i * .45, .47, .16, .1, .02, '#7fd8c8') },
+  // кости павшего: череп, рёбра, ржавый клинок
+  bones(a, r) { a('solid', 0, .12, 0, .26, .24, .3, '#d8cfc0'); a('solid', 0, .1, .17, .16, .08, .06, '#2a2224'); for (let i = 0; i < 4; i++) a('solid', .45 + i * .14, .05, (r() - .5) * .2, .05, .06, .5, '#cfc6b4', 0, .2); a('solid', -.4, .04, .2, .7, .05, .06, '#d8cfc0', 0, r() * 3); if (r() < .6) a('solid', .2, .05, -.45, 1.1, .04, .1, '#6a6470', 0, r() * 3) },
   // старый пень с грибами
   stump(a, r) { a('trunk', 0, .3, 0, .7, .6, .7, shade(BARK, 1.05)); a('solid', 0, .6, 0, .52, .03, .52, '#c8a478'); for (let i = 0; i < 4; i++) { const q = i * 1.57 + r(); a('trunk', Math.cos(q) * .38, .12, Math.sin(q) * .38, .16, .5, .16, BARK, Math.sin(q) * 1.2, 0, -Math.cos(q) * 1.2) } if (r() < .6) a('solid', .36, .35, 0, .2, .05, .26, '#c89a5a') },
 }
@@ -128,4 +130,17 @@ export function atmosphere(W, f, zones) {
 export function waterMist(W, spots) {
   const mt = tex(cv(64, 64, g => { const q = rng(7); for (let i = 0; i < 70; i++) { const x = q() * 64, y = q() * 64, w = 6 + q() * 14; g.fillStyle = `rgba(255,255,255,${.25 + q() * .35})`; g.fillRect(x | 0, y | 0, w | 0, 2 + (q() * 3 | 0)) } }), [3, 3])
   for (const [x, z, s, y] of spots) for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s * .8), new THREE.MeshBasicMaterial({ map: mt.clone(), color: '#d6e6ea', transparent: true, opacity: .08, depthWrite: false })); m.material.map.repeat.set(2, 2); m.material.map.wrapS = m.material.map.wrapT = THREE.RepeatWrapping; m.rotation.x = -Math.PI / 2; m.position.set(x, (y || .28) + k * .35, z); W.group.add(m); W.anim.push((t, dt, h) => { m.visible = !!h && Math.abs(h.x - x) < s + 20 && Math.abs(h.z - z) < s + 18; if (!m.visible) return; m.material.map.offset.set(t * (.006 + k * .004), t * .003 * (k ? -1 : 1)); m.material.opacity = .06 + Math.sin(t * .3 + k * 2) * .025 }) }
+}
+
+// частицы своего места: у каждого места свой цвет и своя повадка (rise — вверх, fall — вниз, drift — кружат, blink — мерцают)
+export function motes(W, zoneAt, cfg) {
+  const N = 90, m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .85, depthWrite: false }), N), d = new THREE.Object3D(), c = new THREE.Color(), P = Array.from({ length: N }, (_, i) => ({ x: 0, y: 0, z: 0, l: 0, s: i * .77 })); m.frustumCulled = false; W.group.add(m); let last
+  W.anim.push((t, dt, h) => {
+    if (!h) return; const zn = zoneAt(h.x, h.z), Z = cfg[zn]; m.visible = !!Z; if (!Z) return; const fresh = zn !== last; last = zn
+    for (let i = 0; i < N; i++) { const p = P[i]; if (i >= Z.n) { d.scale.setScalar(0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); continue }
+      if (fresh || p.l <= 0) { p.x = h.x + (Math.random() - .5) * 26; p.z = h.z + (Math.random() - .6) * 20; p.y = Z.mode === 'fall' ? 3 + Math.random() * 4 : Z.mode === 'rise' ? Math.random() * .6 : .3 + Math.random() * 3; p.l = 3 + Math.random() * 4; m.setColorAt(i, c.set(Z.c[i % Z.c.length]).multiplyScalar(Z.glow || 1.3)) }
+      p.l -= dt; const k = Z.v || .5; if (Z.mode === 'rise') p.y += dt * k; else if (Z.mode === 'fall') { p.y -= dt * k; p.x += Math.sin(t + p.s) * dt * .4 } else { p.x += Math.sin(t * .7 + p.s) * dt * k; p.z += Math.cos(t * .6 + p.s * 1.3) * dt * k; p.y += Math.sin(t * 1.1 + p.s) * dt * .2 }
+      const a = Z.mode === 'blink' ? Math.max(0, Math.sin(t * 3 + p.s * 5)) : Math.min(1, p.l, 1); d.position.set(p.x, Math.max(.05, p.y), p.z); d.rotation.set(t + p.s, p.s, 0); d.scale.setScalar((Z.size || .07) * (.4 + a * .6) * (p.y < 0 ? 0 : 1)); d.updateMatrix(); m.setMatrixAt(i, d.matrix) }
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true
+  })
 }
