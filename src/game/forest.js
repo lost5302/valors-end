@@ -7,6 +7,7 @@ import { base, cv, tex, lam, px, rng, glow, flame, portal, boxM, wallMat, lanter
 import { shade, prop } from './voxel.js'
 import { makeFolk } from './folk.js'
 import * as TL from './tales.js'
+import { weepingCliff, scatter, atmosphere, waterMist, DECO } from './wilds.js'
 
 export const FOREST = { w: 176, h: 220 }
 const { w: SX, h: SZ } = FOREST, HX = SX / 2, HZ = SZ / 2
@@ -39,7 +40,7 @@ const ROADS = {
   web: [1.2, [[-6, 4], [-16, -6], [-30, -14], [-42, -24], [-52, -36], [-64, -46]]], war: [1.8, [[0, 2], [3, -10], [-3, -22], [0, -36], [0, -78], [-8, -86], [-22, -92], [-34, -92]]],
   side: [1.2, [[50, -32], [38, -42], [26, -54], [16, -57]]], front: [1.2, [[66, -62], [71, -72], [72, -82], [78, -84]]], secret: [.8, [[-64, -46], [-71, -58], [-70, -72], [-60, -82], [-48, -90], [-36, -92]]],
 }
-const RIVER = [[-95, 50], [-76, 55], [-60, 62], [-42, 65], [-24, 62], [-8, 64], [4, 63.5], [18, 62], [32, 60.5], [47, 61.5], [60, 58], [74, 52], [95, 47]], LAKE = [[-60, 61, 13], [-51, 65, 8.5], [-68, 57, 8]]
+const RIVER = [[-95, 50], [-76, 55], [-60, 62], [-42, 65], [-24, 62], [-8, 64], [4, 63.5], [18, 62], [32, 60.5], [47, 61.5], [60, 58], [74, 52], [95, 47]], LAKE = [[-70, 48.8, 3], [-60, 61, 13], [-51, 65, 8.5], [-68, 57, 8]]
 const POOLS = [[40, -30, 4], [61, -34, 5], [47, -48, 5.5], [72, -46, 5], [57, -62, 5], [74, -70, 5], [36, -22, 3], [58, -22, 4], [66, -78, 4.5], [52, -78, 5]]
 const CAMP = [0, -56, 18.5], PORTAL = [-36, -97], OAK = [0, 12], DEN = [69, 3], MILL = [24, 54.4], STONES = [[8, 97], [-27, -88]]
 export const segD = (P, x, z) => { let d = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], vx = P[i + 1][0] - ax, vz = P[i + 1][1] - az, k = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))), dx = x - ax - vx * k, dz = z - az - vz * k; d = Math.min(d, Math.sqrt(dx * dx + dz * dz)) } return d }
@@ -210,6 +211,12 @@ export function buildForest(hero) {
     for (let i = 0; i < 26; i++) { const q = r() * 6.28, R = 2 + r() * 9, X = x + Math.cos(q) * R, Z = z + 4 + Math.sin(q) * R * .8; add('glow', X, .02, Z, .5 + r() * .9, .03, .1, pick(['#ff6a3a', '#e2405f', '#8a2a3a']), 0, r() * 3) } for (const [X, Z] of [[-44, -90], [-27, -96], [-46, -97]]) { const a = at(X, Z, r() * 3, 1, false); for (let i = 0; i < 6; i++) a('solid', 0, .12 + Math.sin((i / 5) * 3.14) * .5, i * .28 - .7, 1.3 - Math.abs(i - 2.5) * .25, .1, .1, '#cfc6ad'); a('solid', 0, .3, 1.1, .5, .45, .5, '#d8cfb6'); circ(X, Z, .6) }
     W.anim.push((t, dt, h) => { if (W.emit && h && f.zone(h.x, h.z) === 'burnt' && Math.random() < dt * 9) W.emit(h.x + Math.random() * 18 - 9, .1, h.z + Math.random() * 14 - 8, ['#ff8a4a', '#ff5a5a', '#ffd08a'], 1, { v: .3, up: 1.1, g: -.35, size: .07, life: 2.6 }) }) }
 
+  // ── Плачущий утёс: базальт, водопад в озеро, грот за водой ──
+  const cliff = weepingCliff(W, C, f, H); for (const [x, z, q] of [[-77, 43.6, 4.6], [-71.5, 43.6, 4.4], [-66, 43.6, 4.2], [-62.5, 43.4, 3], [-66, 48.4, 2.2], [-61.5, 48.6, 2.6], [-58, 48.4, 2.4]]) clear(x, z, q)
+  { const q = rng(910); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + .3, x = -42 + Math.cos(a) * 3.3, z = 50 + Math.sin(a) * 2.7; if (i === 4) { DECO.fallen(at(x, z, a, .55, false), q, 2.4); continue } DECO.menhir(at(x, z, -a + 1.57, 1, false), q, 1.9 + q() * 1.1, i % 2 === 0); circ(x, z, .5) }
+    const o = at(-42, 50, .3, 1, false); o('slab', 0, .3, 0, 1.1, .6, .8, '#6a6474'); o('pad', 0, .62, 0, .9, .1, .6, '#4f7a3c'); for (let i = 0; i < 3; i++) { o('solid', -.3 + i * .3, .72, .1, .08, .2, .08, '#e8dcc0'); o('glow', -.3 + i * .3, .86, .1, .06, .08, .06, '#ffcf6a') } circ(-42, 50, .6); clear(-42, 50, 4.6)
+    W.lights.push({ x: -42, y: 1.2, z: 50, color: '#ffc46a', power: 8, dist: 7 }) }
+  scatter(C, f, rng(911), [-76, -36, 40, 84], { moss: 70, fallen: 12, mush: 46, twigs: 30, stump: 10, fern: 140, rock: '#77707c', circ, skip: (x, z) => cliff.blocked(x, z) || free.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] ** 2) || Math.abs(x + 50) < 3 && z > 68 })
   // ── деревья, с учётом троп, воды и полян ──
   const grid = new Map(), near = (x, z, q) => { const i = Math.floor(x / 5), j = Math.floor(z / 5); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (const t of grid.get((i + a) + ',' + (j + b)) || []) if ((t[0] - x) ** 2 + (t[1] - z) ** 2 < q * q) return true; return false }, list = []
   const PK = [...STONES, [12, -14]]; void PK
@@ -237,7 +244,7 @@ export function buildForest(hero) {
   ;[[44, -35], [56, -46], [71, -64], [49, -62], [61, -82]].forEach((p, i) => item('shroom', 'find:shroom', 's' + i, prop('blueshroom'), ...spot(...p), .05, { c: '#6ab0ff' }))
   ;[[-11, -58], [10.6, -56], [1.6, -67.5]].forEach((p, i) => { const g = new THREE.Group(), c = lam({ color: '#a51f30' }), po = boxM(.14, 3.6, .14, lam({ color: '#4a3328' })), cl = boxM(1.2, 1.9, .06, c), ba = boxM(1.4, .12, .12, lam({ color: '#4a3328' })), em = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .04), new THREE.MeshBasicMaterial({ color: '#f0c04a' })), e2 = new THREE.Mesh(new THREE.BoxGeometry(.2, .9, .04), em.material); po.position.y = 1.8; ba.position.set(0, 3.3, .1); cl.position.set(0, 2.3, .14); em.position.set(0, 2.5, .2); e2.position.set(0, 2.2, .2); g.add(po, ba, cl, em, e2); W.anim.push(t => { cl.rotation.x = Math.sin(t * 1.7 + i) * .06; cl.rotation.y = Math.sin(t * 1.1 + i) * .08 }); item('banner', 'find:banner', 'f' + i, g, ...spot(...p), 0, { always: 1, r: 1.2, c: '#ff5a6a' }); label(g.position.x, 4, g.position.z, 'Знамя Царя', 'npc', () => !TL.got(H(), 'banner', 'find:banner', 'f' + i)) })
   // спрятанные сундуки: наполняются снова через час
-  ;[[-72, 88, 'a'], [70, 84, 'b'], [-72, 4, 'c'], [73, -22, 'd'], [-30, -44, 'e'], [72, -90, 'f'], [12.4, -67, 'g']].forEach(([x0, z0, id]) => { const [x, z] = spot(x0, z0, .9), g = new THREE.Group(), w = lam({ color: '#7a4a2c', map: leafTex() }), m = lam({ color: '#d8a544' }), b = boxM(.95, .5, .65, w), l = new THREE.Group(), t1 = boxM(.97, .26, .67, w), lk = boxM(.16, .2, .06, m), b1 = boxM(.1, .52, .68, m), b2 = b1.clone(); b.position.y = .25; t1.position.set(0, .13, .33); lk.position.set(0, .02, .68); b1.position.set(-.34, .25, 0); b2.position.set(.34, .25, 0); l.position.set(0, .5, -.33); l.add(t1, lk); g.add(b, l, b1, b2); W.add(g, x, 0, z); W.box(x, z, .48, .34); const open = () => Date.now() < (H().woods?.[id] || 0); l.rotation.x = open() ? -1.9 : 0; W.chests.push({ id, x, z, get open() { return open() }, set open(v) { (H().woods ||= {})[id] = Date.now() + 36e5 }, lid() { let a = 0; W.anim.push((t, dt) => { if (a < 1.9) { a += dt * 5; l.rotation.x = -Math.min(1.9, a) } }) } }) })
+  ;[[-72, 88, 'a'], [70, 84, 'b'], [-72, 4, 'c'], [73, -22, 'd'], [-30, -44, 'e'], [72, -90, 'f'], [12.4, -67, 'g'], [-66, 42.6, 'h']].forEach(([x0, z0, id]) => { const [x, z] = spot(x0, z0, .9), g = new THREE.Group(), w = lam({ color: '#7a4a2c', map: leafTex() }), m = lam({ color: '#d8a544' }), b = boxM(.95, .5, .65, w), l = new THREE.Group(), t1 = boxM(.97, .26, .67, w), lk = boxM(.16, .2, .06, m), b1 = boxM(.1, .52, .68, m), b2 = b1.clone(); b.position.y = .25; t1.position.set(0, .13, .33); lk.position.set(0, .02, .68); b1.position.set(-.34, .25, 0); b2.position.set(.34, .25, 0); l.position.set(0, .5, -.33); l.add(t1, lk); g.add(b, l, b1, b2); W.add(g, x, 0, z); W.box(x, z, .48, .34); const open = () => Date.now() < (H().woods?.[id] || 0); l.rotation.x = open() ? -1.9 : 0; W.chests.push({ id, x, z, get open() { return open() }, set open(v) { (H().woods ||= {})[id] = Date.now() + 36e5 }, lid() { let a = 0; W.anim.push((t, dt) => { if (a < 1.9) { a += dt * 5; l.rotation.x = -Math.min(1.9, a) } }) } }) })
 
   // ── Жители ──
   const who = Object.fromEntries(TL.FORESTERS.map(p => [p.id, p])), put = (id, x, z, dir = 0) => { const [X, Z] = spot(x, z, .3); circ(X, Z, .35); return { p: who[id], x: X, z: Z, dir } }, road = ROADS
@@ -255,7 +262,7 @@ export function buildForest(hero) {
 
   // ── Мирная живность ──
   const pets = (kind, list, R0, sp, shy) => list.forEach(([x, z]) => roam(W, r, kind, 1, ...spot(x, z), R0, sp, shy))
-  pets('deer', [[-24, 92], [34, 90], [-66, 46], [-20, 24], [16, 28]], 5, 1.4, 5); pets('rabbit', [[10, 90], [-14, 100], [-52, 20], [-38, 34], [-62, 10], [20, 8], [52, 80], [-8, 30]], 3, 1.8, 3.2); pets('frog', [[-8, 68.5], [36, 65.6], [-38, 70.5], [46, -27], [64, -52], [56, -70]], 1.6, 1.1, 2)
+  pets('deer', [[-24, 92], [34, 90], [-56, 48], [-20, 24], [16, 28]], 5, 1.4, 5); pets('rabbit', [[10, 90], [-14, 100], [-52, 20], [-38, 34], [-62, 10], [20, 8], [52, 80], [-8, 30]], 3, 1.8, 3.2); pets('frog', [[-8, 68.5], [36, 65.6], [-38, 70.5], [46, -27], [64, -52], [56, -70]], 1.6, 1.1, 2)
   for (const [x, z, R] of [[-64, 60, 4], [-60, 63, 5], [-57, 58, 4], [-18, 62.6, 1.2]]) for (let i = 0; i < 2; i++) { const q = W.duck = roamWater(W, r, x, z, R, i) ; void q }
   // вороны взлетают, когда герой подходит
   for (const [x, z] of [[-30, -84], [-44, -86], [-14, -90], [10, -82], [-52, -78], [14, -32], [-10, -30]]) for (let i = 0; i < 3; i++) crow(W, r, ...spot(x + i * 1.1, z + (i % 2)))
@@ -270,6 +277,8 @@ export function buildForest(hero) {
   const home = k => W.spawns.find(s => s.kind === k), mid = { 'kill:slime': [14, 68], 'kill:wolf': [48, 22], 'kill:bigslime': 1, 'kill:alpha': 1, 'kill:spinner': 1, 'kill:warlord': 1 }
   W.goals = h => TL.running(h).filter(t => (t.loc || 'forest') === 'forest').flatMap(t => { const s = h.tales[t.id], q = t.steps[s.i]; if (!q) { const p = W.folk.all.find(x => x.p.id === t.who).pos; return [[p.x, p.z, '#7ff0c0', t.name]] } if (q.ev.startsWith('find:')) return W.finds.filter(x => x.ev === q.ev && !s.seen.includes(x.id)).map(x => [x.x, x.z, '#ffe08a']); const m = mid[q.ev]; return m === 1 ? [[home(q.ev.slice(5)).x, home(q.ev.slice(5)).z, '#ffe08a']] : [[...m, '#ffe08a']] })
   W.givers = h => W.folk.all.filter(x => TL.byWho[x.p.id] && TL.state(h, TL.byWho[x.p.id].id) === 'new').map(x => [x.pos.x, x.pos.z, '#ffd04a'])
+  atmosphere(W, f, { gate: { leaf: ['#a8843c', '#8a9a44', '#c08a3a'], beams: .5 }, river: { leaf: ['#9a9a44', '#b08a3a', '#7a8a3c'], beams: .45 }, meadow: { leaf: ['#ffb0cc', '#ffd8e4', '#ffc4d8'], beams: .3 }, oak: { leaf: ['#b8862c', '#9a7a30', '#c89a40'], beams: .55 }, wolf: { leaf: ['#3a5a40', '#4a5a3a'], beams: .22 }, spider: { leaf: null, beams: .1 }, swamp: { leaf: ['#6a6a3c'], beams: .14 }, camp: { leaf: null, beams: 0 }, burnt: { leaf: null, beams: 0 } })
+  waterMist(W, [[-66, 54, 14], [-70, 49, 7, .32], [55, -45, 30]])
   W.map = { canvas: mini, ox: HX, oz: HZ, marks: [[0, 107, '#eadfc8'], [PORTAL[0], PORTAL[1], '#ff6f92'], [75, -84, '#ffa04a']], legend: [['#eadfc8', 'город'], ['#ff6f92', 'портал'], ['#ffa04a', 'Поле битвы']], names: [['Опушка', 0, 92], ['Тихая река', 64, 68], ['Озеро', -62, 59], ['Мельница', 26, 48], ['Медовый луг', -48, 22], ['Дуб-прадед', 0, 6], ['Волчья чаща', 48, 18], ['Паутинная лощина', -50, -32], ['Гоблинские топи', 56, -46], ['Лагерь орков', 0, -58], ['Портал', -36, -88]] }
   W.treeList = list; return W
 }
