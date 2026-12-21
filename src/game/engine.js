@@ -19,6 +19,7 @@ import { DROPS } from './uniques.js'
 import { canUse } from './skills.js'
 import { left as starsLeft } from './stars.js'
 import { MOVES, HERO_DODGE, heroCrit, parseFx } from './moves.js'
+import { SIG, relicDrop } from './relics.js'
 import { Effects } from './fx.js'
 import * as QB from './quests.js'
 import { makeD20 } from './d20.js'
@@ -45,7 +46,7 @@ export function mount(canvas, labels) {
   ren = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false; post = new Post(); soft = (() => { try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render|software/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') } catch { return false } })(); const g0 = gfx; setGfx(soft && gfx === 'auto' && !/shot/.test(location.search) ? 'low' : gfx, true); gfx = g0; if (soft && g0 === 'auto' && !/shot/.test(location.search)) fast = true
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .05
-  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene); fx = new Effects(scene)
+  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); fx = new Effects(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = makeD20(); d20.mesh.visible = false; dScene.add(d20.mesh)
   addEventListener('resize', resize); resize()
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
@@ -175,6 +176,14 @@ function adapt(dt) {
   if (dt > .3) return; slow += dt; if (++frames < 90 && slow < 2.2) return; const avg = slow / frames; slow = frames = 0
   if (avg > .026 && quality > .5) { quality -= .25; post.level(false); if (quality <= .5) shadows(false); resize() }
 }
+// оружие живёт в руке: частицы поднимаются, капают или мерцают вокруг клинка
+const AURA_MODE = { rise: { v: .25, up: 1.3, g: -1.2, size: .055, life: .9 }, drip: { v: .1, up: 0, g: 5, size: .05, life: .7 }, twinkle: { v: .12, up: .2, g: .3, size: .045, life: .6 }, snow: { v: .2, up: .1, g: .8, size: .045, life: 1 }, orbit: { v: .6, up: .5, g: -.4, size: .05, life: .8 }, wisp: { v: .35, up: 1, g: -.8, size: .06, life: 1.1 }, rings: { v: .5, up: .6, g: -.2, size: .05, life: .9 }, zap: { v: 2.4, up: .8, g: 0, size: .035, life: .14 }, petal: { v: .3, up: .3, g: 1.4, size: .05, life: 1.3 } }
+const auraBox = new THREE.Box3()
+function aura(rig, icon, dt) {
+  const A = SIG[icon]?.aura, w = rig?.weapon; if (!A || !w || !w.visible || (w.__t = (w.__t || 0) - dt) > 0) return; w.__t = 1 / A.rate
+  auraBox.setFromObject(w); if (auraBox.isEmpty()) return; const { min: a, max: b } = auraBox, r = Math.random, o = AURA_MODE[A.mode] || AURA_MODE.rise
+  sparks.emit(a.x + (b.x - a.x) * r(), a.y + (b.y - a.y) * (.3 + .7 * r()), a.z + (b.z - a.z) * r(), A.c, A.mode === 'zap' ? 2 : 1, { ...o, spread: .05 })
+}
 export function tick(dt) {
   let fdt = G.fast ? dt * 6 : dt; if (stop3 > 0) { stop3 -= dt; fdt *= .07 } zoom = Math.max(0, zoom - dt * .9)
   const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish
@@ -189,6 +198,7 @@ export function tick(dt) {
     if ((stepT -= dt) < 0) { stepT = .24; const Q = S.loc === 'dungeon' ? G.W.Q.floor[3] : W.wild ? '#6a5a4a' : '#8a7f8a'; sparks.emit(G.pos.x, .08, G.pos.z, [Q], 2, { v: .5, up: .7, g: 2, size: .09, life: .45 }) }
   } else { stepT = 0; G.yaw = YAW[G.dir] }
   if (heroM) { if (!S.battle) { if (!S.cine?.ride) heroM.g.position.copy(G.pos); heroM.face(preview ? preview.turn : G.yaw); walked += preview ? 0 : Math.hypot(mx, mz) * 5.4 * dt } heroM.update(fdt, S.battle ? (G.runH || 0) : mx || mz ? 5 : 0) }
+  aura(heroM, G.hero?.eq?.weapon?.icon, dt); for (const e of G.peers.values()) aura(e.rig, e.p?.e?.w?.[0], dt)
   if (S.fish) AN.update(dt); sparks.update(dt); flyShots(fdt); fx.update(fdt)
   if (S.screen === 'game') { mobs(dt, free, fdt); if (free && !S.battle) touch() }
   if (W.folk) { W.folk.partner = S.panel?.id === 'talk' ? S.panel.f : null; W.folk.update(dt, G.pos, S.screen === 'game' ? G.hero : null); const n = free && !S.panel ? W.folk.near(G.pos) : null; if (S.near !== n) set({ near: n }) }
@@ -329,8 +339,8 @@ export async function act(id) {
   if (!mob.dummy) { const ev = []; if (v === 20) { ev.push('crit'); if (G.lastD === 20) J.stat(h, 'twins') } if (v === 1) { J.stat(h, 'fumble'); if (G.lastD === 1) J.stat(h, 'snake') } G.lastD = v; if (a.fish) J.stat(h, 'eat'); if (r.ok && ['guard', 'skill', 'power'].includes(a.cat)) ev.push(a.cat); if (id === 'potion') ev.push('potion'); if (r.fled) ev.push('run'); ev.forEach(e => note(QB.bump(h, e))) }
   if (a.mult) {
     // обычные удары на крите превращаются в коронный приём оружия, умения и чары просто становятся мощнее
-    const wp = h.eq.weapon?.icon, far = !!(a.far || a.shot), bigger = f => { const q = parseFx(f); return `${f.replace(/ x[\d.]+/, '')} x${(q.s * 1.3).toFixed(2)}` }, crown = r.crit && a.tab === 'hit' && !far, move = crown ? heroCrit(h.cls, wp, false) : r.crit ? [a.v[0], ...a.v.slice(1).map(bigger), 'ring #ffffff x1.5', 'cut #fff0b0 @.05 x1.4'] : a.v
-    await strike({ who: 'me', rig: heroM, from: G.bh, frig: m.rig, to: G.bm, move, dodges: MOVES[m.kind].d, fatal: mob.hp <= 0, far, shots: a.shots || 1, ranged: a.shot, big: a.big, outcome: r.crit ? 'crit' : r.ok ? 'hit' : 'miss', onHit() { if (r.ok) { if (r.crit) shake = .6; r.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx('hit'); pop([G.bm[0] + (i - (r.parts.length - 1) / 2) * .5, G.bm[1]], '−' + n, r.crit ? 'crit' : 'dmg'); if (i) m.rig.flash() }, i * (G.fast ? 1 : 150))) } else { sfx('miss'); pop(G.bm, 'мимо', 'miss') } } })
+    const wp = h.eq.weapon?.icon, far = !!(a.far || a.shot), bigger = f => { const q = parseFx(f); return `${f.replace(/ x[\d.]+/, '')} x${(q.s * 1.3).toFixed(2)}` }, crown = r.crit && a.tab === 'hit' && !far, sg = a.tab === 'hit' ? SIG[wp] : null, base = sg ? [far && !sg.shot ? a.v[0] : sg.anim, ...sg.hit] : a.v, move = crown ? heroCrit(h.cls, wp, false) : r.crit ? [base[0], ...base.slice(1).map(bigger), 'ring #ffffff x1.5', 'cut #fff0b0 @.05 x1.4'] : base
+    await strike({ who: 'me', rig: heroM, from: G.bh, frig: m.rig, to: G.bm, move, dodges: MOVES[m.kind].d, fatal: mob.hp <= 0, far, shots: a.shots || 1, ranged: (sg && sg.shot) || a.shot, big: a.big, outcome: r.crit ? 'crit' : r.ok ? 'hit' : 'miss', onHit() { if (r.ok) { if (r.crit) shake = .6; r.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx('hit'); pop([G.bm[0] + (i - (r.parts.length - 1) / 2) * .5, G.bm[1]], '−' + n, r.crit ? 'crit' : 'dmg'); if (i) m.rig.flash() }, i * (G.fast ? 1 : 150))) } else { sfx('miss'); pop(G.bm, 'мимо', 'miss') } } })
     if (r.stun) { pop(G.bm, 'оглушён', 'crit'); sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 14, { v: 1, up: .6, g: 0, size: .12, life: .9 }) }
   } else if (a.self) {
     const q = heroM.play(a.v[0]), at = a.onFoe ? G.bm : G.bh; await q.hit; sfx(a.self.heal ? 'heal' : 'warp'); if (a.self.rage || a.onFoe) shake = .3
@@ -383,6 +393,7 @@ async function win(m, shared) {
   const D = L.drop(m.kind, h.cls); got.mats = D.mats; for (const [id, n] of D.mats) L.add(h, id, n); (h.slain ||= {})[m.kind] = (h.slain[m.kind] || 0) + 1
   if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(mob.lvl, R.rollRarity(dg ? 10 : 0), R.garb(D.gear, h.cls)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
   const dr = DROPS[m.kind]; if (dr && Math.random() < dr[1]) { give(R.makeUnique(dr[0], h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
+  const rl = relicDrop(m.kind, R.where.land); if (rl) { give(R.makeUnique(rl, h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   if ((mob.boss || mob.elite) && !h.felled?.includes(m.kind)) { (h.felled ||= []).push(m.kind); got.star = 1 }
   got.quests = [...QB.onKill(h, mob, !G.hurt, G.W.theme), ...TL.bump(h, 'kill:' + m.kind), ...(mob.as && mob.as !== m.kind ? TL.bump(h, 'kill:' + mob.as) : [])]; const up = R.gainXp(h, mob.xp); if (up) { got.level = h.lvl; sfx('level'); buzz('good') } else sfx('coin')
   if (m.lord && !mob.boss) X.miniDown(m); if (mob.boss) { G.W.openExit(); set({ dungeon: { ...S.dungeon, boss: true } }) }

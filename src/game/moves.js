@@ -1,4 +1,5 @@
 // Чем и как бьёт каждый враг. a — обычный удар, c — критический, d — как уклоняется, x — как погибает.
+import { SIG } from './relics.js'
 import { kindOf } from './arms.js'
 // Первое слово — движение модели (voxel.js), дальше эффекты (fx.js): «имя цвета @задержка xразмер».
 const M = (a, c, d, x = 'die') => ({ a, c, d, x })
@@ -76,6 +77,7 @@ export const MOVES = {
 const L = { mage: '#ff8a2e #ffd65a #fff0b0', priest: '#ffe9a0 #ffffff #ffd65a', ranger: '#e8dcc0 #9ad0b8' }
 // Критические удары героя зависят от оружия, у магов и жрецов чары зависят от класса
 export function heroCrit(cls, weapon, spell) {
+  if (!spell && SIG[weapon]?.crit) return SIG[weapon].crit
   if (spell && cls === 'mage') return ['summon', `pillar ${L.mage} x1.3`, `rain ${L.mage} @.1`, 'ring #ff8a2e x1.4']
   if (spell && cls === 'priest') return ['summon', `pillar ${L.priest} x1.3`, 'bolt #fff0b0 #ffffff @.1', 'ring #ffe9a0 x1.4']
   return {

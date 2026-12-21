@@ -1,4 +1,5 @@
 // Летопись: всё, что герой нашёл, победил, выловил и натворил. Плюс подвиги и прозвища
+import { RELICS } from './relics.js'
 import * as R from './rules.js'
 import { MATS, RECIPES, LOOT, REGIONS } from './loot.js'
 import { FISH, JUNK, WATERS, inWater, angler } from './fish.js'
@@ -24,7 +25,7 @@ export const GEAR = (() => {
   for (const [m, n] of [[0, 'Для ближнего боя и стрельбы'], [1, 'Для чар']]) tab.weapon.push({ base: 'arms' + m, name: n, list: Object.keys(ARMS_LIST).filter(i => ARMS_LIST[i].mag === m).map(i => [R.weaponName(i), i, null]) })
   for (const s of Object.keys(tab)) for (const c in SHEET) { const l = Object.keys(WEAR).filter(k => WEAR[k].slot === s && WEAR[k].by === c && !WEAR[k].made); if (l.length) tab[s].push({ base: s + c, name: SHEET[c], list: l.map(i => [R.weaponName(i), i, null]) }) }
   for (const b of R.BASES) if (!KINDS.includes(b)) { const s = R.SLOT_OF(b), g = { base: b, name: R.weaponName(b), list: [] }; for (let r = 0; r < 4; r++) for (const n of R.namesOf(b, r)) g.list.push([n, b, r]); for (const o of [...bosses, 'Павшего короля']) g.list.push([`${R.weaponName(b)} ${o}`, b, 4]); tab[s].push(g) }
-  tab.weapon.push({ base: 'katana', name: 'Особые', list: [['Катана «Последний лепесток»', 'katana', 4]] }); for (const [s, n] of [['weapon', 'Своими руками'], ['armor', 'Своими руками'], ['amulet', 'Своими руками'], ['cloak', 'Сшитые плащи']]) tab[s].push({ base: 'made', name: n, list: RECIPES.filter(r => r.tab === s).map(r => [r.name, r.icon, r.rar]) }); return tab
+  tab.weapon.push({ base: 'katana', name: 'Особые', list: [['Катана «Последний лепесток»', 'katana', 4], ...Object.entries(RELICS).map(([k, q]) => [q.name, k, 4])] }); for (const [s, n] of [['weapon', 'Своими руками'], ['armor', 'Своими руками'], ['amulet', 'Своими руками'], ['cloak', 'Сшитые плащи']]) tab[s].push({ base: 'made', name: n, list: RECIPES.filter(r => r.tab === s).map(r => [r.name, r.icon, r.rar]) }); return tab
 })()
 export const GEAR_ALL = Object.values(GEAR).flat().reduce((a, g) => a + g.list.length, 0)
 const GEAR_SET = new Set(Object.values(GEAR).flat().flatMap(g => g.list.map(i => i[0]))), gearGot = h => Object.keys(h.log?.items || {}).filter(n => GEAR_SET.has(n)).length, kinds = Object.keys(LOOT), seen = h => kinds.filter(k => h.slain?.[k]).length, species = h => Object.keys(h.log?.fish || {}).filter(k => FISH[k]).length, junk = h => Object.keys(h.log?.fish || {}).filter(k => JUNK[k]).length, kill = (h, ...k) => k.reduce((a, q) => a + (h.slain?.[q] || 0), 0), fish = h => Object.entries(h.log?.fish || {}).reduce((a, [k, v]) => a + (FISH[k] ? v[0] : 0), 0), leg = h => Object.values(h.log?.items || {}).filter(i => i[3] === 4).length, has = (h, n) => h.log?.items?.[n] ? 1 : 0, water = w => h => inWater(w).filter(f => h.log?.fish?.[f.id]).length, matsN = Object.keys(MATS).filter(k => !MATS[k].fish).length

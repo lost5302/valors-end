@@ -15,5 +15,13 @@ with sync_playwright() as p:
       for(const s of W.folk.all)if(!near(s.pos.x,s.pos.z,2))miss.push('житель '+s.p.id)
       // залы: от входа до хозяина, сундука и выхода
       const halls=W.triggers.filter(t=>t.cave).map(t=>{const [x,z]=t.warp;return [!W.blocked(x,z,.38),!W.blocked(x,z+1.6,.38)]}).filter(v=>!v[0]||!v[1]).length
-      return {доступно_клеток:Q.length,недоступно:miss,залы_с_ошибкой:halls}}""")
+      // внутри каждой пещеры: от входа пешком до хозяина, свиты, сундука и выхода
+      const inner=[];W.triggers.filter(t=>t.cave).forEach(t=>{const [sx,sz]=t.warp,seen2=new Set(),Q2=[[sx,sz]],key=(x,z)=>Math.round(x*2)+','+Math.round(z*2);seen2.add(key(sx,sz))
+        for(let h=0;h<Q2.length&&h<20000;h++){const [x,z]=Q2[h];for(const [dx,dz] of [[S,0],[-S,0],[0,S],[0,-S]]){const X=x+dx,Z=z+dz,kk=key(X,Z);if(seen2.has(kk)||Math.abs(X-sx)>21||Math.abs(Z-sz+12)>18||W.blocked(X,Z,.38))continue;seen2.add(kk);Q2.push([X,Z])}}
+        const ok=(x,z,R)=>{for(let a=-R;a<=R;a+=S)for(let b=-R;b<=R;b+=S)if(seen2.has(key(x+a,z+b)))return true;return false}
+        const hx=sx,hz=sz-12;for(const m of W.spawns.filter(m=>Math.abs(m.x-hx)<20&&Math.abs(m.z-hz)<17))if(!ok(m.x,m.z,1.6))inner.push(t.cave+' враг '+m.kind)
+        for(const c of W.chests.filter(c=>Math.abs(c.x-hx)<20&&Math.abs(c.z-hz)<17))if(!ok(c.x,c.z,1.2))inner.push(t.cave+' сундук')
+        if(!ok(hx,hz+13.8,1))inner.push(t.cave+' выход');inner.push(t.cave+':'+Q2.length)})
+      miss.push(...inner.filter(s=>!s.includes(':')));
+      return {пещеры:inner.filter(s=>s.includes(':')).join(' '),доступно_клеток:Q.length,недоступно:miss,залы_с_ошибкой:halls}}""")
     print(r); assert not r['недоступно'] and not r['залы_с_ошибкой'], r

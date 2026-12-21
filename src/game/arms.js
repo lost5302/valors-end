@@ -1,3 +1,4 @@
+import { RELICS } from './relics.js'
 // Каталог оружия первой земли: вид (по нему считается урон и кто может носить), название, род, откуда чаще: 0 простое, 1 обычное, 2 хорошее
 const A = (kind, name, g, q = 1, mag = 0) => ({ kind, name, g, q, mag }), M = (name, g, q = 1) => A('staff', name, g, q, 1)
 export const ARMS_LIST = {
@@ -16,8 +17,8 @@ export const KINDS = ['sword', 'axe', 'dagger', 'staff', 'mace', 'bow']
 // главный рисунок вида: значки умений, вывески, оружие старых записей
 export const FACE = { sword: 'w_short', axe: 'w_axe', dagger: 'w_knife', staff: 'w_crook', mace: 'w_hammer', bow: 'w_bow' }
 // какого вида это оружие; у катаны и прочего вид совпадает с названием
-export const kindOf = icon => ARMS_LIST[icon]?.kind || icon
-export const isArm = icon => Object.hasOwn(ARMS_LIST, icon) || KINDS.includes(icon) || icon === 'katana'
+export const kindOf = icon => ARMS_LIST[icon]?.kind || RELICS[icon]?.kind || icon
+export const isArm = icon => Object.hasOwn(ARMS_LIST, icon) || Object.hasOwn(RELICS, icon) || KINDS.includes(icon) || icon === 'katana'
 const byKind = Object.fromEntries(KINDS.map(k => [k, Object.keys(ARMS_LIST).filter(i => ARMS_LIST[i].kind === k)]))
 const ODDS = [[5, 2, .6, .5, 1], [2.5, 3, 1.5, 1, 1], [.6, 2, 3.5, 4, 2]]
 // случайный предмет нужного вида: чем реже вещь, тем чаще попадаются красивые
@@ -28,4 +29,4 @@ export function modern(it, cls) {
   if (!it || !KINDS.includes(it.icon)) return false; if (/ржав/i.test(it.name) && it.icon === 'sword') { it.icon = 'w_rust'; return true }
   let n = 0; for (const c of String(it.id || it.name)) n = (n * 31 + c.charCodeAt(0)) >>> 0; const l = OLD[it.icon]; it.icon = cls === 'mage' && it.icon === 'dagger' ? 'w_kris' : l[n % l.length]; return true
 }
-export const WEAPS = [...Object.keys(ARMS_LIST), 'katana']
+export const WEAPS = [...Object.keys(ARMS_LIST), 'katana', ...Object.keys(RELICS)]

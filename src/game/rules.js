@@ -1,4 +1,5 @@
 // Чистые правила игры: без DOM и Three.js, поэтому легко тестировать.
+import { RELICS, PROC_NAME } from './relics.js'
 import { has, boost } from './perks.js'
 import { WEAR, START, pickWear } from './wear.js'
 import { known, canUse, ARMS } from './skills.js'
@@ -82,6 +83,7 @@ function makeWear(lvl, rar, id, bossName) {
 // особые вещи: [имя, кубик, шанс кровотечения]
 const UNIQUE = { katana: ['Катана «Последний лепесток»', [1, 10], .35] }
 export function makeUnique(id, lvl, cls) {
+  const RL = RELICS[id], main0 = CLASSES[cls]?.main || 'dex'; if (RL) return { id: uid(), slot: 'weapon', icon: id, rar: 4, lvl, name: RL.name, die: RL.die, dmg: Math.round(lvl * .65 + 6), hit: 3, proc: RL.proc, lore: RL.lore, st: { [main0]: 3, con: 1 }, price: Math.round((12 + lvl * 7) * 18) }
   const [name, die, bleed] = UNIQUE[id], main = CLASSES[cls]?.main || 'dex'
   return { id: uid(), slot: 'weapon', icon: id, rar: 4, lvl, name, die, dmg: Math.round(lvl * .6 + 5), hit: 3, bleed, st: main === 'dex' ? { dex: 3 } : { [main]: 2, dex: 2 }, price: Math.round((12 + lvl * 7) * 15) }
 }
@@ -90,6 +92,7 @@ export function itemLines(it) {
   const o = []
   if (it.die) o.push(`Урон ${it.die[0]}к${it.die[1]}${it.dmg ? '+' + it.dmg : ''}`)
   if (it.bleed) o.push(`Кровотечение ${Math.round(it.bleed * 100)}%`)
+  if (it.proc) o.push(`${PROC_NAME[it.proc[0]] || it.proc[0]} ${Math.round(it.proc[1] * 100)}%`)
   if (it.hit) o.push(`Попадание +${it.hit}`)
   if (it.ac) o.push(`Броня +${it.ac}`)
   if (it.hp) o.push(`Здоровье +${it.hp}`)
@@ -238,7 +241,7 @@ export function playerAct(h, mob, a, roll, st) {
       for (let i = 0; i < (a.n || 1); i++) { const p = Math.max(1, Math.round((dice(d.die[0] * n, d.die[1]) + d.flat) * a.mult * k)); r.parts.push(p); r.dmg += p }
       mob.hp = Math.max(0, mob.hp - r.dmg); st.struck = 1; st.stealth = 0
       r.text = `${a.name}: ${r.dmg} урона${r.crit ? ', критический удар' : ''}`
-      const fx = [...(a.fx || [])], cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)
+      const fx = [...(a.fx || [])], cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); const pr = h.eq.weapon?.proc; if (pr && a.cat === 'hit' && (r.crit || rand() < pr[1]) && !fx.includes(pr[0])) fx.push(pr[0]); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)
       for (const f of fx) {
         if (f === 'drain') { const g = cure(Math.ceil(r.dmg / 2 * mend)); if (g) r.text += `, +${g} здоровья` } else if (f.startsWith('mana')) { const g = Math.min(+f.slice(4), d.mp - h.mp); h.mp += g; r.mana = g }
         if (!alive) continue
