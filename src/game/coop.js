@@ -7,7 +7,7 @@
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import * as R from './rules.js'
-import { byId } from './skills.js'
+import { byId, anySkill } from './skills.js'
 import { MOVES, HERO_DODGE, heroCrit, parseFx } from './moves.js'
 import { G, E } from './engine.js'
 import * as X from './expedition.js'
@@ -179,7 +179,7 @@ function ready() { if (!S.battle || C.down || mem(ME)?.ac >= C.st.rd) return; C.
 function fall() { const c = C; if (!c) return; c.down = 1; E.hero().play('kneel', .9); sfx('fumble'); buzz('bad'); if (c.st.ros.some(m => m.i !== ME && !m.dn)) E.bset({ phase: 'down', say: 'Вы упали. Победят друзья — встанете вместе с ними' }) }
 // действие друга: то же движение и те же вспышки, что видит он сам
 async function show(w, e, mob) {
-  const a = byId[w.p.c]?.[e.a], from = spot(e.i) || [w.g.position.x, w.g.position.z], to = G.bm, m = C.m, icon = w.p.e?.w?.[0], fx = E.fx(); w.busy = 1
+  const a = byId[w.p.c]?.[e.a] || anySkill(e.a), from = spot(e.i) || [w.g.position.x, w.g.position.z], to = G.bm, m = C.m, icon = w.p.e?.w?.[0], fx = E.fx(); w.busy = 1
   if (a?.mult) {
     const far = !!(a.far || a.shot), big = f => { const q = parseFx(f); return `${f.replace(/ x[\d.]+/, '')} x${(q.s * 1.3).toFixed(2)}` }, move = e.c && a.tab === 'hit' && !far ? heroCrit(w.p.c, icon, false) : e.c ? [a.v[0], ...a.v.slice(1).map(big), 'ring #ffffff x1.5'] : a.v
     await E.strike({ who: 'ally', rig: w.rig, from, frig: m.rig, to, move, dodges: MOVES[m.kind].d, fatal: e.hp <= 0, far, shots: a.shots || 1, ranged: a.shot, big: a.big, speed: 1.15, run: v => { w.run = v }, outcome: e.c ? 'crit' : e.o ? 'hit' : 'miss', onHit() { if (e.o) e.p.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx('hit'); E.pop([to[0] + (i - (e.p.length - 1) / 2) * .5, to[1]], '−' + n, e.c ? 'crit' : 'ally') }, i * (G.fast ? 1 : 130))); else { sfx('miss'); E.pop(to, 'мимо', 'miss') } } }); if (e.u) E.stars(m)

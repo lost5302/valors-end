@@ -1,6 +1,7 @@
 // Звёздное небо прокачки: одна сеть на всех. Каждый класс начинает в своём созвездии, но может дойти до чужих.
-// Умения чужого класса закрыты навсегда, остальные звёзды доступны всем.
-import { byId as SK } from './skills.js'
+// Зажёг врата чужого созвездия — открыты и его приёмы: так растёт гибрид. Между соседями пять созвездий-пар со своими приёмами.
+// Набрав в чужом созвездии шесть звёзд, можно переродиться в этот класс, ничего не теряя.
+import { byId as SK, HYBRID, attuned } from './skills.js'
 export const MOD = { str: ['Сила', 1], dex: ['Ловкость', 1], con: ['Выносливость', 1], int: ['Интеллект', 1], wis: ['Мудрость', 1], cha: ['Харизма', 1], hp: ['Здоровье', 4], mp: ['Мана', 3], ac: ['Броня', 1], hit: ['Попадание', 1], dmg: ['Весь урон', 2, '%'], melee: ['Урон в ближнем бою', 3, '%'], spell: ['Урон чарами', 3, '%'], bow: ['Урон выстрелами', 3, '%'], critd: ['Урон критов', 7, '%'], crit: ['Порог крита', -1], heal: ['Лечение', 6, '%'], mpr: ['Мана каждый ход', 1], regen: ['Здоровье каждый ход', 1], ward: ['Щит в начале боя', 4], evade: ['Врагам труднее попасть на', 1], dot: ['Урон ядом, огнём и кровью', 8, '%'], stun: ['Шанс оглушить', 5, '%'], gold: ['Золото с врагов', 8, '%'], boss: ['Урон по боссам и вожакам', 5, '%'], low: ['Урон по раненым врагам', 6, '%'], first: ['Первый удар в бою', 10, '%'], cost: ['Приёмы дешевле на', 1] }
 export const modText = m => Object.entries(m).map(([k, v]) => { const [n, , u = ''] = MOD[k]; return k === 'evade' ? `Врагам ${v > 0 ? 'труднее' : 'легче'} попасть на ${Math.abs(v)}` : k === 'cost' ? `Приёмы дешевле на ${v} ${v > 1 ? 'маны' : 'ману'}` : k === 'crit' ? `Крит выпадает с ${20 - v} вместо 20` : `${n} ${v > 0 ? '+' : '−'}${Math.abs(v)}${u}` })
 const N = (x, y, name, mods, o) => ({ x, y, name, mods, kind: 'big', ...o }), AB = (x, y, id) => ({ x, y, kind: 'art', id }), KEY = (x, y, name, mods, text) => ({ x, y, name, mods, text, kind: 'key' })
@@ -37,18 +38,20 @@ export const ORDER = ['warrior', 'ranger', 'rogue', 'priest', 'mage']
 const U = 6.4, R0 = 330, nodes = new Map(), edges = new Map()
 const K = (x, y) => Math.round(x) + ',' + Math.round(y)
 export const angle = i => (-90 + i * 72) * Math.PI / 180
-const place = (i, x, y) => { const a = angle(i), r = R0 + y * U, s = x * U; return [Math.cos(a) * r - Math.sin(a) * s, Math.sin(a) * r + Math.cos(a) * s] }
+const placeA = (a, r0, x, y) => { const r = r0 + y * U, s = x * U; return [Math.cos(a) * r - Math.sin(a) * s, Math.sin(a) * r + Math.cos(a) * s] }, place = (i, x, y) => placeA(angle(i), R0, x, y)
+export const R1 = 930, hangle = i => angle(i) + 36 * Math.PI / 180
 const link = (a, b) => { const k = a < b ? a + '|' + b : b + '|' + a; if (a !== b) edges.set(k, [a, b]) }
 const add = (id, x, y, o) => { if (!nodes.has(id)) nodes.set(id, { id, x, y, ...o }); return id }
 const small = (k, n = 1) => ({ kind: 'small', name: 'Малая звезда', mods: { [k]: MOD[k][1] * n } })
 export const ART = []
-ORDER.forEach((c, i) => {
-  const S = SIGNS[c], at = (x, y) => place(i, x, y), id = (x, y) => c[0] + c[1] + K(x, y), big = new Map(S.big.map(b => [K(b.x, b.y), b])); let n = 0
-  const pt = ([x, y]) => { const q = id(x, y); if (nodes.has(q)) return q; const b = big.get(K(x, y)), P = at(x, y); return add(q, P[0], P[1], { cls: c, ...(x === 0 && y === 0 ? { kind: 'start', name: S.title, mods: {} } : b ? { kind: 'big', name: b.name, mods: b.mods } : small(S.small[n++ % S.small.length])) }) }
+const build = (c, S, at, pre, hy) => {
+  const id = (x, y) => pre + K(x, y), big = new Map(S.big.map(b => [K(b.x, b.y), b])); let n = 0
+  const pt = ([x, y]) => { const q = id(x, y); if (nodes.has(q)) return q; const b = big.get(K(x, y)), P = at(x, y); return add(q, P[0], P[1], { cls: c, ...(x === 0 && y === 0 && !hy ? { kind: 'start', name: S.title, mods: {} } : b ? { kind: 'big', name: b.name, mods: b.mods, text: b.text } : small(S.small[n++ % S.small.length])) }) }
   for (const l of S.lines) for (let j = 0; j < l.length; j++) { const q = pt(l[j]); if (j) link(pt(l[j - 1]), q) }
   for (const [from, o] of S.leaf) { const P = at(o.x, o.y), q = o.kind === 'art' ? 'a:' + c + ':' + o.id : 'k:' + c; add(q, P[0], P[1], o.kind === 'art' ? { kind: 'art', cls: c, skill: o.id, name: SK[c][o.id].name, mods: {} } : { kind: 'key', cls: c, name: o.name, mods: o.mods, text: o.text }); link(id(...from), q) }
-  ART.push({ cls: c, col: S.col, title: S.title, lines: S.art.map(l => l.map(([x, y]) => at(x, y))), label: at(0, 141) })
-})
+  ART.push({ cls: c, col: S.col, title: S.title, name: hy ? HYBRID[c].name : null, hy: !!hy, lines: S.art.map(l => l.map(([x, y]) => at(x, y))), label: at(0, hy ? 136 : 141), mid: at(0, 56) })
+}
+ORDER.forEach((c, i) => build(c, SIGNS[c], (x, y) => place(i, x, y), c[0] + c[1]))
 // мосты между созвездиями
 const BRIDGE = [['Вольный стрелок', { dmg: 8, hit: 1 }], ['Лесной разбойник', { evade: 1, critd: 12 }], ['Искупление', { heal: 12, dmg: 6 }], ['Звездочёт', { mpr: 1, spell: 8 }], ['Боевой маг', { dmg: 8, ward: 8 }]], MIX = ['hp', 'dmg', 'con', 'critd', 'mp', 'dmg']
 ORDER.forEach((c, i) => {
@@ -59,6 +62,36 @@ ORDER.forEach((c, i) => {
 const RING = ['hp', 'dmg', 'mp', 'con', 'dmg', 'ac', 'hp', 'critd', 'mp', 'con', 'dmg', 'hp', 'gold', 'dmg', 'mp']
 for (let i = 0; i < 15; i++) { const t = (-90 + i * 24) * Math.PI / 180; add('r' + i, Math.cos(t) * 178, Math.sin(t) * 178, i % 3 === 1 ? { kind: 'big', name: ['Скиталец', 'Везунчик', 'Выносливый', 'Мудрец дорог', 'Крепкий орешек'][(i - 1) / 3], mods: [{ dmg: 6, hp: 6 }, { gold: 30, critd: 8 }, { hp: 16 }, { mp: 8, mpr: 1 }, { ac: 1 }][(i - 1) / 3] } : RING[i] === 'ac' ? small('ward', 2) : small(RING[i])) } for (let i = 0; i < 15; i++) link('r' + i, 'r' + (i + 1) % 15)
 ORDER.forEach((c, i) => { const t = angle(i); add('i' + i, Math.cos(t) * 254, Math.sin(t) * 254, small('hp')); link('i' + i, c[0] + c[1] + '0,0'); link('i' + i, 'r' + i * 3); add('c' + i, Math.cos(t) * 92, Math.sin(t) * 92, small('dmg')); link('c' + i, 'r' + i * 3); link('c' + i, 'throne') })
+// ─── Созвездия пар ───  рисунок, яркие звёзды, приёмы пары и звезда судьбы
+const HYB = {
+  hy0: { small: ['str', 'bow', 'hp', 'first', 'melee', 'boss'], // Вепрь
+    lines: [[[0, 0], [0, 14], [0, 28]], ...m([[[0, 28], [14, 34], [24, 46], [22, 62], [12, 74], [0, 80]], [[24, 46], [36, 40], [44, 30]], [[12, 74], [18, 88], [10, 98]]]), [[0, 80], [0, 96], [0, 112]], [[-10, 98], [0, 112], [10, 98]]],
+    art: [[[0, 28], [24, 46], [22, 62], [0, 80], [-22, 62], [-24, 46], [0, 28]], [[24, 46], [44, 30]], [[-24, 46], [-44, 30]], [[12, 74], [10, 98], [0, 112], [-10, 98], [-12, 74]]],
+    big: [N(0, 0, 'Сердце Вепря', { dmg: 6, hp: 10 }), N(0, 28, 'Тропа зверя', { melee: 6, bow: 6 }), N(44, 30, 'Левый клык', { critd: 16 }), N(-44, 30, 'Правый клык', { boss: 14 }), N(24, 46, 'Шкура', { ac: 1, hp: 8 }), N(-24, 46, 'Нюх', { first: 25, hit: 1 }), N(0, 80, 'Рык', { stun: 5, str: 1 }), N(-22, 62, 'Загонщик', { low: 16 })],
+    leaf: [[[0, 14], AB(15, 10, 'hy_boar')], [[44, 30], AB(57, 22, 'hy_trap')], [[-18, 88], AB(-31, 95, 'hy_beast')], [[0, 112], KEY(0, 128, 'Вожак стаи', { dmg: 18, hp: 20, evade: -1 }, 'Вы ведёте охоту, а не прячетесь: сильнее и крепче, но заметнее.')]] },
+  hy1: { small: ['dex', 'bow', 'critd', 'evade', 'dot', 'gold'], // Сова
+    lines: [[[0, 0], [0, 12], [0, 24]], ...m([[[0, 24], [12, 22], [22, 28], [24, 40], [16, 48], [6, 44], [0, 36]], [[22, 28], [30, 16], [34, 4]], [[16, 48], [22, 62], [20, 78], [10, 90], [0, 94]]]), [[0, 36], [0, 52], [0, 70], [0, 94], [0, 110]]],
+    art: [[[0, 24], [12, 22], [22, 28], [24, 40], [16, 48], [6, 44], [0, 36], [-6, 44], [-16, 48], [-24, 40], [-22, 28], [-12, 22], [0, 24]], [[22, 28], [34, 4]], [[-22, 28], [-34, 4]], [[16, 48], [20, 78], [0, 96], [-20, 78], [-16, 48]]],
+    big: [N(0, 0, 'Сердце Совы', { dex: 1, critd: 10 }), N(24, 40, 'Левый глаз', { crit: 1 }), N(-24, 40, 'Правый глаз', { hit: 1, bow: 8 }), N(34, 4, 'Ухо ночи', { evade: 1 }), N(-34, 4, 'Тихое крыло', { first: 30 }), N(0, 52, 'Перо', { dot: 22 }), N(22, 62, 'Когти', { melee: 8, critd: 8 }), N(-22, 62, 'Ночной полёт', { evade: 1, dex: 1 }), N(0, 94, 'Добыча', { gold: 30, low: 12 })],
+    leaf: [[[0, 12], AB(14, 8, 'hy_shade')], [[-30, 16], AB(-44, 14, 'hy_net')], [[20, 78], AB(34, 84, 'hy_owl')], [[0, 110], KEY(0, 126, 'Ни звука', { first: 60, crit: 1, hp: -12 }, 'Первый удар из тьмы почти всегда решает бой, но вы хрупки на свету.')]] },
+  hy2: { small: ['wis', 'dex', 'heal', 'low', 'critd', 'ward'], // Весы
+    lines: [[[0, 0], [0, 14], [0, 28], [0, 44], [0, 60], [0, 76], [0, 92]], ...m([[[0, 28], [16, 28], [32, 28], [44, 26]], [[44, 26], [38, 42], [44, 52], [50, 42], [44, 26]], [[0, 92], [14, 100], [22, 110]]])],
+    art: [[[0, 0], [0, 92]], [[-44, 26], [44, 26]], [[44, 26], [38, 42], [44, 52], [50, 42], [44, 26]], [[-44, 26], [-38, 42], [-44, 52], [-50, 42], [-44, 26]], [[-22, 110], [0, 92], [22, 110]]],
+    big: [N(0, 0, 'Сердце Весов', { heal: 12, melee: 6 }), N(0, 28, 'Коромысло', { hit: 1, wis: 1 }), N(44, 52, 'Чаша грехов', { low: 20 }), N(-44, 52, 'Чаша милости', { heal: 20, regen: 1 }), N(0, 60, 'Свидетель', { critd: 14 }), N(22, 110, 'Цепь', { stun: 5, boss: 10 }), N(-22, 110, 'Покаяние', { ward: 12, hp: 8 }), N(0, 92, 'Подножие', { dmg: 6, con: 1 })],
+    leaf: [[[0, 14], AB(15, 10, 'hy_confess')], [[50, 42], AB(64, 40, 'hy_verdict')], [[-50, 42], AB(-64, 40, 'hy_veil')], [[0, 76], KEY(-18, 80, 'Равновесие', { heal: 40, dmg: 10, crit: -1 }, 'Каждый удар лечит, каждое лечение бьёт. Но криты редки: весы не любят крайностей.')]] },
+  hy3: { small: ['int', 'wis', 'spell', 'mp', 'ward', 'heal'], // Око
+    lines: [[[0, 0], [0, 14], [0, 28], [0, 44]], ...m([[[0, 28], [18, 56], [36, 84], [18, 86], [0, 86]], [[0, 44], [12, 50], [16, 58], [12, 66], [0, 70]]]), [[0, 70], [0, 86], [0, 104]]],
+    art: [[[0, 28], [36, 84], [-36, 84], [0, 28]], [[0, 44], [12, 50], [16, 58], [12, 66], [0, 70], [-12, 66], [-16, 58], [-12, 50], [0, 44]], [[0, 86], [0, 106]]],
+    big: [N(0, 0, 'Сердце Ока', { spell: 6, heal: 10 }), N(0, 28, 'Вершина', { mp: 8, mpr: 1 }), N(16, 58, 'Зрачок', { crit: 1 }), N(-16, 58, 'Отражение', { ward: 14 }), N(36, 84, 'Тень будущего', { evade: 1, spell: 6 }), N(-36, 84, 'Свет прошлого', { heal: 18, wis: 1 }), N(0, 70, 'Прозрение', { critd: 16, int: 1 }), N(0, 86, 'Основание', { hp: 12, cost: 1 })],
+    leaf: [[[0, 14], AB(14, 10, 'hy_star')], [[18, 86], AB(26, 100, 'hy_omen')], [[-18, 86], AB(-26, 100, 'hy_halo')], [[0, 104], KEY(0, 121, 'Всевидящий', { spell: 20, heal: 20, mp: 10, hp: -14 }, 'Вы видите всё, кроме того, что бьёт вас в спину.')]] },
+  hy4: { small: ['str', 'int', 'melee', 'spell', 'ac', 'con'], // Молот
+    lines: [[[0, 0], [0, 14], [0, 28], [0, 44], [0, 60], [0, 76]], ...m([[[0, 76], [14, 76], [28, 76], [30, 90], [14, 92], [0, 92]], [[0, 44], [12, 40], [20, 30]]]), [[0, 92], [0, 108]]],
+    art: [[[0, 0], [0, 76]], [[-28, 76], [28, 76], [30, 90], [-30, 90], [-28, 76]], [[20, 30], [12, 40], [0, 44], [-12, 40], [-20, 30]], [[0, 92], [0, 110]]],
+    big: [N(0, 0, 'Сердце Молота', { melee: 6, spell: 6 }), N(0, 28, 'Рукоять', { str: 1, int: 1 }), N(20, 30, 'Руна холода', { ward: 12 }), N(-20, 30, 'Руна огня', { dot: 22 }), N(0, 60, 'Кованая воля', { ac: 1, hp: 10 }), N(30, 90, 'Боёк', { boss: 14, stun: 5 }), N(-30, 90, 'Наковальня', { con: 2 }), N(0, 92, 'Гром', { critd: 18 })],
+    leaf: [[[0, 14], AB(15, 10, 'hy_rune')], [[28, 76], AB(42, 70, 'hy_thunder')], [[-28, 76], AB(-42, 70, 'hy_aegis')], [[0, 108], KEY(0, 124, 'Живая руна', { melee: 15, spell: 15, ac: 1, mp: -8 }, 'Клинок и слово стали одним. Мана уходит на то, чтобы руны не погасли.')]] },
+}
+// созвездия пар: между соседними классами, дальше от центра. Вход — с моста, вершина — звезда судьбы
+Object.keys(HYB).forEach((c, i) => { const S = { ...HYB[c], col: HYBRID[c].col, title: HYBRID[c].sign }, at = (x, y) => placeA(hangle(i), R1, x, y); build(c, S, at, c + ':', 1); link('b' + i + '3', c + ':0,0') })
 add('throne', 0, 0, { kind: 'key', name: 'Пустой трон', mods: { dmg: 12, hp: 15, mp: 8, hit: 1 }, text: 'Он ждёт того, кто дойдёт.' })
 export const NODES = nodes, EDGES = [...edges.values()], NEAR = new Map([...nodes.keys()].map(k => [k, []]))
 for (const [a, b] of EDGES) { NEAR.get(a).push(b); NEAR.get(b).push(a) }
@@ -68,12 +101,21 @@ export const starSkill = id => { const n = nodes.get(id); return n?.kind === 'ar
 export const total = h => 1 + (h.lvl - 1) * 2 + (h.felled?.length || 0)
 export const spent = h => (h.tree || []).filter(id => nodes.has(id)).length
 export const left = h => Math.max(0, total(h) - spent(h))
-export const lit = (h, id) => id === home(h.cls) || !!h.tree?.includes(id)
-export const foreign = (h, n) => n.kind === 'art' && n.cls !== h.cls
-export const open = (h, id) => { const n = nodes.get(id); return !!n && !lit(h, id) && n.kind !== 'start' && !foreign(h, n) && NEAR.get(id).some(q => lit(h, q)) }
+export const lit = (h, id) => id === home(h.cls) || !!h.tree?.includes(id) || !!h.gates?.includes(id)
+export const GATE_LVL = 5, REBIRTH = 6
+// приём закрыт, пока не открыто его созвездие (для пары — оба)
+export const foreign = (h, n) => { if (n.kind !== 'art' || n.cls === h.cls) return false; const A = attuned(h); return HYBRID[n.cls] ? !HYBRID[n.cls].pair.every(c => A.includes(c)) : !A.includes(n.cls) }
+const shut = (h, n) => foreign(h, n) || n.kind === 'start' && h.lvl < GATE_LVL
+export const open = (h, id) => { const n = nodes.get(id); return !!n && !lit(h, id) && !shut(h, n) && NEAR.get(id).some(q => lit(h, q)) }
+// сколько звёзд горит в созвездии класса
+export const inSign = (h, c) => [...nodes.values()].filter(n => n.cls === c && n.kind !== 'start' && lit(h, n.id)).length
+export const canReborn = (h, c) => c !== h.cls && !!CLS5[c] && lit(h, home(c)) && inSign(h, c) >= REBIRTH
+// переродиться: класс меняется, все звёзды остаются, прежнее созвездие остаётся открытым бесплатно
+export function reborn(h, c) { if (!canReborn(h, c)) return false; const was = home(h.cls); (h.gates ||= []).includes(was) || h.gates.push(was); h.tree = (h.tree || []).filter(q => q !== home(c)); h.gates = h.gates.filter(q => q !== home(c)); (h.past ||= []).includes(h.cls) || h.past.push(h.cls); h.cls = c; return true }
+const CLS5 = { warrior: 1, ranger: 1, rogue: 1, priest: 1, mage: 1 }
 export function light(h, id) { if (!left(h) || !open(h, id)) return false; (h.tree ||= []).push(id); return true }
 export const resetCost = h => 20 + h.lvl * 15
 // кратчайший путь до звезды: сколько ещё очков нужно
-export function path(h, id) { const n = nodes.get(id); if (!n || lit(h, id) || foreign(h, n) || n.kind === 'start') return []; const prev = new Map([[id, null]]), q = [id]; for (const k of q) for (const x of NEAR.get(k)) { if (prev.has(x)) continue; const N2 = nodes.get(x); if (lit(h, x)) { const r = []; for (let y = k; y !== null; y = prev.get(y)) r.push(y); return r } if (foreign(h, N2) || N2.kind === 'start') continue; prev.set(x, k); q.push(x) } return [] }
+export function path(h, id) { const n = nodes.get(id); if (!n || lit(h, id) || shut(h, n)) return []; const prev = new Map([[id, null]]), q = [id]; for (const k of q) for (const x of NEAR.get(k)) { if (prev.has(x)) continue; const N2 = nodes.get(x); if (lit(h, x)) { const r = []; for (let y = k; y !== null; y = prev.get(y)) r.push(y); return r } if (shut(h, N2) || N2.kind === 'start') continue; prev.set(x, k); q.push(x) } return [] }
 const cache = new WeakMap()
 export function mods(h) { const t = h.tree || [], c = cache.get(h); if (c && c.n === t.length && c.l === t[t.length - 1]) return c.m; const r = {}; for (const id of t) for (const [k, v] of Object.entries(nodes.get(id)?.mods || {})) r[k] = (r[k] || 0) + v; cache.set(h, { n: t.length, l: t[t.length - 1], m: r }); return r }

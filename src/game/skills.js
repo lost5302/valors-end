@@ -70,9 +70,50 @@ export const SKILLS = {
     A('rain', 'Град стрел', 'art', 2, .75, 14, 'четыре попадания с неба', { need: 'bow', n: 4, far: 1, cat: 'power', cd: 3, ico: 'storm', v: ['skyshot', 'rain #e8dcc0 #9ad0b8 x1.2', 'rain #d8cfb6 #9ad0b8 @.18 x1.1', 'ring #9ad0b8 @.2 x1.4'] }),
   ],
 }
+// ─── Приёмы двух созвездий: открываются, только когда у героя зажжены оба созвездия пары ───
+export const HYBRID = {
+  hy0: { name: 'Егерь', sign: 'Вепрь', pair: ['warrior', 'ranger'], col: '#e8c070', text: 'Сила воина и чутьё следопыта: капканы, рогатина, зов зверя.' },
+  hy1: { name: 'Сумеречный ловчий', sign: 'Сова', pair: ['ranger', 'rogue'], col: '#a8b8ff', text: 'Стрелы из темноты и сети: враг не видит, откуда смерть.' },
+  hy2: { name: 'Инквизитор', sign: 'Весы', pair: ['rogue', 'priest'], col: '#f0a0c8', text: 'Нож в одной руке, молитва в другой. Каждый удар — приговор.' },
+  hy3: { name: 'Оракул', sign: 'Око', pair: ['priest', 'mage'], col: '#c8e8ff', text: 'Видит ход врага наперёд. Звёзды падают, куда он укажет.' },
+  hy4: { name: 'Рунный рыцарь', sign: 'Молот', pair: ['mage', 'warrior'], col: '#b0a0ff', text: 'Руны на стали: клинок бьёт громом и холодом.' },
+}
+const RUNE = ['#a8b8ff', '#ffffff'], STARF = ['#fff6d0', '#c8e8ff']
+Object.assign(SKILLS, {
+  hy0: [
+    A('hy_boar', 'Рогатина', 'hit', 1, 1.25, 0, 'насквозь: кровь и шанс оглушить', { fx: ['bleed', 'stun25'], cd: 2, ico: 'axe', v: ['thrust', 'cut #ffd08a x1.3', 'splash #8a1424 #e2304a x.7', 'ring #e8c070 x.8'] }),
+    A('hy_trap', 'Капкан', 'art', -1, .8, 5, 'враг хромает и мажет, метка на 3 хода', { fx: ['chill', 'mark'], cd: 3, ico: 'boot', v: ['throw', 'spikes #8a8494 #c8c0d0 x.8', 'ring #e8c070 x.7'] }),
+    A('hy_beast', 'Зов вепря', 'art', 2, .85, 12, 'три удара как стадо, ломают броню', { n: 3, fx: ['sunder'], cd: 3, cat: 'power', ico: 'horn', v: ['leapchop', 'rocks #6a5440 #8a7a5a x1.2', 'arc #e8c070 @.12 x1.4', 'ring #ffd08a @.2 x1.6'] }),
+  ],
+  hy1: [
+    A('hy_shade', 'Теневая стрела', 'hit', 1, 1.15, 0, 'летит из темноты, крит на 17–20', { crit: 17, cd: 1, shot: ['#3a2a5a', '#a8b8ff'], ico: 'arrows', v: ['throw', 'swarm #2a1440 #a8b8ff x.6', 'cut #a8b8ff x.9'] }),
+    A('hy_net', 'Сеть ловчего', 'art', -2, .4, 5, 'опутывает: враг слабее и медленнее', { fx: ['weak', 'chill'], cd: 3, ico: 'cage', v: ['throw', 'web #e8e0f4 x1.1'] }),
+    A('hy_owl', 'Совиный налёт', 'art', 2, .7, 11, 'три удара из ночи, яд', { n: 3, fx: ['venom'], cd: 3, cat: 'power', ico: 'eye', v: ['ambush', 'petals #a8b8ff #e8e0f4 #ffffff x1.2', 'cut #a8b8ff @.1 x1.2', 'cut #ffffff @.2 m x1.3'] }),
+  ],
+  hy2: [
+    A('hy_confess', 'Исповедь клинком', 'hit', 1, 1.1, 0, 'ставит метку и лечит вас', { fx: ['mark', 'drain'], cd: 2, ico: 'judge', v: ['stab', 'cut #f0a0c8 x1.1', 'stars #ffe08a #ffffff x.6'] }),
+    A('hy_verdict', 'Приговор', 'art', 3, 2.2, 9, 'огромный урон по раненым', { fx: ['exec50'], cd: 2, cat: 'power', ico: 'wrath', v: ['leapchop', 'pillar #ffe08a #fff6d0 #ffffff', 'cut #f0a0c8 @.1 x1.5', 'ring #ffe08a @.15 x1.6'] }),
+    A('hy_veil', 'Святая тень', 'art', 0, 0, 6, 'враг почти не попадает, а вас бережёт щит', { self: { stealth: 2, ward: .7 }, cd: 4, ico: 'smoke', v: ['fade', 'cloud #4a3a58 #f0a0c8 #ffe08a x1.1'] }),
+  ],
+  hy3: [
+    A('hy_star', 'Падающая звезда', 'art', 1, 1.6, 7, 'поджигает и может оглушить', { fx: ['burn', 'stun30'], cd: 2, far: 1, ico: 'meteor', v: ['meteor', 'pillar #fff6d0 #c8e8ff #ffffff x1.1', 'stars #ffe08a #c8e8ff #ffffff @.1 x1.4', 'ring #c8e8ff @.15 x1.5'] }),
+    A('hy_omen', 'Знамение', 'art', 0, 0, 4, 'враг получает +35% урона 4 хода, вы целы', { self: { mark: 4, heal: .12 }, onFoe: 1, cd: 4, ico: 'eye', v: ['cast', 'voideye #c8e8ff #ffe08a #ffffff x1.2'] }),
+    A('hy_halo', 'Ореол', 'art', 0, 0, 7, 'щит света и ярость: урон +35%', { self: { ward: 1, rage: 2 }, cd: 5, ico: 'sun', v: ['pray', 'ring #fff6d0 x1.4', 'stars #ffe08a #ffffff @.1 x1.2', 'bubble #c8e8ff x.9'] }),
+  ],
+  hy4: [
+    A('hy_rune', 'Рунный удар', 'hit', 1, 1.2, 0, 'холод и раскол брони', { fx: ['chill', 'sunder'], cd: 2, ico: 'sword', v: ['slash', 'runes #a8b8ff #ffffff #b0a0ff', 'cut #b0a0ff x1.2'] }),
+    A('hy_thunder', 'Громовой молот', 'art', 2, 1.9, 9, 'гром оглушает, руны жгут', { fx: ['stun45', 'burn'], cd: 2, cat: 'power', ico: 'bolt', v: ['slam', 'chain #ffe85a #ffffff #b0a0ff x1.3', 'ring #b0a0ff @.1 x1.8', 'rocks #3a3448 #b0a0ff @.1'] }),
+    A('hy_aegis', 'Рунная эгида', 'art', 0, 0, 7, 'большой щит и броня +3', { self: { ward: 1.5, guard: 3 }, cd: 4, ico: 'shield', v: ['brace', 'runes #b0a0ff #ffffff #a8b8ff x1.3', 'bubble #b0a0ff x1'] }),
+  ],
+})
 export const byId = Object.fromEntries(Object.entries(SKILLS).map(([c, l]) => [c, Object.fromEntries(l.map(a => [a.id, a]))]))
 // что этот герой умеет: начальные приёмы и звёзды-умения своего класса
-export const known = (h, starSkill) => SKILLS[h.cls].filter(a => a.base || (h.tree || []).some(n => starSkill(n) === h.cls + ':' + a.id))
+// созвездия, которые у героя открыты: своё и все, чьи врата зажжены
+const HOME = c => c[0] + c[1] + '0,0', BASE5 = ['warrior', 'ranger', 'rogue', 'priest', 'mage']
+export const attuned = h => BASE5.filter(c => c === h.cls || (h.tree || []).includes(HOME(c)) || (h.gates || []).includes(HOME(c)))
+export const known = (h, starSkill) => { const t = h.tree || [], own = SKILLS[h.cls].filter(a => a.base || t.some(n => starSkill(n) === h.cls + ':' + a.id)), seen = new Set(own.map(a => a.id))
+  for (const n of t) { const q = starSkill(n); if (!q) continue; const [c, id] = q.split(':'), a = c !== h.cls && byId[c]?.[id]; if (a && !a.base && !seen.has(id)) { seen.add(id); own.push(a) } } return own }
+export const anySkill = id => { for (const c in byId) if (byId[c][id] && !byId[c][id].base) return byId[c][id] }
 // каким оружием владеет класс; катана послушна всем
 export const ARMS = { warrior: ['sword', 'axe', 'mace'], rogue: ['dagger', 'sword'], mage: ['staff'], priest: ['staff', 'mace'], ranger: ['bow', 'dagger'] }
-export const canUse = (cls, icon) => WEAR[icon] ? fitsWear(cls, icon) : icon === 'katana' || ARMS[cls].includes(kindOf(icon))
+export const canUse = (who, icon) => { const cls = typeof who === 'object' ? who.cls : who; if (WEAR[icon]) return fitsWear(cls, icon); if (icon === 'katana') return true; return (typeof who === 'object' ? attuned(who) : [cls]).some(c => ARMS[c].includes(kindOf(icon))) }

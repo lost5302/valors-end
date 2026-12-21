@@ -124,7 +124,7 @@ export const turnPreview = d => { if (preview) heroM.yawT = preview.turn += d }
 const STAND = [-1.2, 6.6]
 export function start(hero) {
   preview = null; G.hero = hero; if (heroM) scene.remove(heroM.g); QB.tickBoard(hero); heroM = null; dress()
-  R.modernHero(hero); if (hero.eq.weapon && !canUse(hero.cls, hero.eq.weapon.icon)) { const i = hero.inv.findIndex(x => x.slot === 'weapon' && canUse(hero.cls, x.icon)), nw = i >= 0 ? hero.inv.splice(i, 1)[0] : R.makeItem(hero.lvl, 1, R.CLASSES[hero.cls].weapon); hero.inv.push(hero.eq.weapon); hero.eq.weapon = nw }
+  R.modernHero(hero); if (hero.eq.weapon && !canUse(hero, hero.eq.weapon.icon)) { const i = hero.inv.findIndex(x => x.slot === 'weapon' && canUse(hero, x.icon)), nw = i >= 0 ? hero.inv.splice(i, 1)[0] : R.makeItem(hero.lvl, 1, R.CLASSES[hero.cls].weapon); hero.inv.push(hero.eq.weapon); hero.eq.weapon = nw }
   const d = R.derive(hero); hero.hp = clamp(hero.hp || 1, 1, d.hp); hero.mp = clamp(hero.mp || 0, 0, d.mp)
   load('town'); place(0, 4.6); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); beat = 0; if (hero.vil) ST.publish()
 }
