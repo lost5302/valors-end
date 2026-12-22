@@ -10,7 +10,10 @@ WALK = """async () => { const g = __game, G = g.G, S = .4, W = G.W, k = (x, z) =
 q.evaluate("async () => { const g = __game, G = g.G; g.dbg.stop(); G.hero.field = 1; G.fast = true; await g.travel('field') }")
 r1 = q.evaluate(WALK); print('по Полю', r1); assert r1['панель'] == 'gardenin'
 q.evaluate("() => __game.dbg.draw()"); q.screenshot(path='/tmp/gate.png'); q.click('text=Войти и не оглядываться')
-q.wait_for_function("() => __game.S.loc === 'garden' && !__game.S.fade && !__game.S.cine && __game.G.pos.x > -60", timeout=90000)
+q.evaluate("() => { window.__tk = setInterval(() => __game.dbg.tick(.03), 30) }")
+q.wait_for_function("() => __game.S.loc === 'in_wake' && !__game.S.fade && !__game.S.cine", timeout=120000); q.evaluate("() => __game.dbg.draw()"); q.screenshot(path='/tmp/wake.png')
+q.evaluate("() => { const t = __game.G.W.triggers.find(t => t.to === 'garden'); __game.G.pos.x = t.x; __game.G.pos.z = t.z - .2; __game.G.pad.z = 1; for (let i = 0; i < 20; i++) __game.dbg.tick(.03); __game.G.pad.z = 0 }")
+q.wait_for_function("() => __game.S.loc === 'garden' && !__game.S.fade && !__game.S.cine && __game.G.hero.seen?.includes('wakeout')", timeout=120000); print('проснулся в доме и вышел в Сад', q.evaluate("() => [__game.G.pos.x.toFixed(1), __game.G.pos.z.toFixed(1)]")); q.evaluate("() => clearInterval(window.__tk)")
 r2 = q.evaluate(WALK); print('к запертому выходу', r2, q.evaluate("() => __game.S.panel?.title")); assert q.evaluate("() => __game.S.loc") == 'garden' and r2['панель'] == 'look'
 q.evaluate("async () => { const g = __game; g.set({ panel: null }); g.G.hero.garden.end = 'spare'; await g.travel('garden') }")
 r3 = q.evaluate(WALK); q.wait_for_function("() => __game.S.loc === 'field' && !__game.S.fade", timeout=60000); p = q.evaluate("() => [__game.S.loc, __game.G.pos.x, __game.G.pos.z, __game.G.W.blocked(__game.G.pos.x, __game.G.pos.z)]"); print('после концовки', r3, p); assert not p[3] and not err; print('Дорога в Сад в порядке')
