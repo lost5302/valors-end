@@ -39,7 +39,7 @@ bye: Ушёл я. Аплодисменты не нужны.|Пока, {b}! Не 
 wow: Ха! Да ладно!|Ну ты выдал!|Держите меня!|Такое и захочешь, не придумаешь.`),
 }
 // Мужской и женский род: автор слов говорит за себя
-const FEM = new Set(['marta', 'aksinya', 'fekla', 'gunda', 'agata', 'zoya', 'vesna', 'una', 'iva', 'ella', 'nix', 'harda', 'selen', 'dara', 'grusha', 'ruta', 'yara', 'mirel', 'lukerya', 'mira', 'tia'])
+const FEM = new Set(['marta', 'aksinya', 'fekla', 'gunda', 'agata', 'zoya', 'vesna', 'una', 'iva', 'ella', 'nix', 'harda', 'selen', 'dara', 'grusha', 'ruta', 'yara', 'mirel', 'lukerya', 'mira', 'tia', 'yasna', 'vedana', 'ogneya', 'lada'])
 const fem = [['я побежал,', 'я побежала,'], ['я первый', 'я первая'], ['Ушёл я', 'Ушла я']]
 
 // Споры: вопрос | доводы первого (через /) | доводы второго | чем кончится

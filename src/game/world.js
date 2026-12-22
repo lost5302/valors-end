@@ -248,10 +248,30 @@ const WH_IN = 3
 export function buildInterior(name) {
   if (name === 'in_arena') return buildArena()
   const kind = name.slice(3), titles = { tavern: 'Таверна «Хромой грифон»', smith: 'Оружейная лавка', alchemy: 'Лавка зельевара', guild: 'Гильдия', craft: 'Мастерская' }, pal = { tavern: ['#4e3a2c', '#33231a'], smith: ['#6d5d5c', '#4a3a3a'], alchemy: ['#63705f', '#3f4a3c'], guild: ['#6b6474', '#463b35'], craft: ['#8a7358', '#5a4030'] }[kind]
-  const big = kind === 'tavern', W = base(name, titles[kind]), hw = big ? 8.5 : 6, hd = big ? 6 : 4.5, r = rng(kind.length * 13)
-  Object.assign(W, { inside: true, bounds: [-hw, hw, -hd, hd + .9], sky: '#120d14', fog: big ? [30, 62] : [40, 80], hemi: big ? ['#d0a27a', '#2a1810', .8] : ['#d8c0b0', '#4a3630', 1.15], sun: null, spawn: [0, hd - 1.3] })
+  const big = kind === 'tavern', SZ = { tavern: [8.5, 6], guild: [8, 5.6] }[kind] || [7, 5.2], W = base(name, titles[kind]), hw = SZ[0], hd = SZ[1], r = rng(kind.length * 13)
+  Object.assign(W, { inside: true, bounds: [-hw, hw, -hd, hd + .9], sky: '#120d14', fog: [30, 62], hemi: { tavern: ['#d0a27a', '#2a1810', .8], smith: ['#d49a78', '#22140e', .8], alchemy: ['#b4c4a4', '#1a2016', .74], guild: ['#c8ae90', '#1e1812', .8], craft: ['#d4aa82', '#2a1a10', .82] }[kind], sun: null, spawn: [0, hd - 1.3] })
   const wood = lam({ map: tex(cv(16, 16, g => { px(g, '#6b4a35', 0, 0, 16, 16); for (let i = 0; i < 16; i += 4) px(g, '#4d3325', i, 0, 1, 16); px(g, '#7d5a41', 1, 2, 2, 9) })) }), dark = lam({ color: '#3d2a25' }), stone = wallMat(2, 2), top = lam({ color: '#7d5a41' })
-  ground(W, hw * 2 + 1, hd * 2 + 2, 16, (g, w, h) => { if (big) { px(g, '#1c120d', 0, 0, w, h); for (let y = 0; y < h; y += 10) { const o = (y / 10 % 4) * 23; for (let x = -o; x < w; x += 64 + ((r() * 3) | 0) * 16) { const L = 62 + ((r() * 3) | 0) * 16, c = ['#3e2a1d', '#45301f', '#382619', '#4a3322', '#352418'][(r() * 5) | 0]; px(g, c, x, y, L, 9); for (let i = 0; i < 5; i++) px(g, r() < .5 ? '#00000022' : '#ffffff08', x + r() * L, y + 1 + r() * 7, 6 + r() * 18, 1); px(g, '#ffffff0a', x, y, L, 1); px(g, '#120a07', x, y + 9, L + 1, 1); px(g, '#120a07', x + L, y, 1, 10); px(g, '#2a1b12', x + 3, y + 4, 1, 1); px(g, '#2a1b12', x + L - 4, y + 4, 1, 1); if (r() < .35) { const kx = x + 8 + r() * (L - 16); px(g, '#2a1a10', kx, y + 3, 3, 3); px(g, '#4f3624', kx + 1, y + 4, 1, 1) } } }
+  // полы заведений: у каждого свой, с историей
+  const fat = (x, z) => [(x + hw + .5) * 16, (z + hd + 1) * 16]
+  const planks = (g, w, h, base, cols, ln = 10) => { px(g, base, 0, 0, w, h); for (let y = 0; y < h; y += ln) { const o = (y / ln % 4) * 23; for (let x = -o; x < w; x += 64 + ((r() * 3) | 0) * 16) { const L = 62 + ((r() * 3) | 0) * 16, c = cols[(r() * cols.length) | 0]; px(g, c, x, y, L, ln - 1); for (let i = 0; i < 5; i++) px(g, r() < .5 ? '#00000022' : '#ffffff08', x + r() * L, y + 1 + r() * (ln - 3), 6 + r() * 18, 1); px(g, '#ffffff0a', x, y, L, 1); px(g, '#120a07', x, y + ln - 1, L + 1, 1); px(g, '#120a07', x + L, y, 1, ln); px(g, '#00000044', x + 3, y + 4, 1, 1); px(g, '#00000044', x + L - 4, y + 4, 1, 1); if (r() < .35) { const kx = x + 8 + r() * (L - 16); px(g, '#00000033', kx, y + 3, 3, 3) } } } }
+  const flags = (g, w, h, base, cols, S = 8) => { px(g, base, 0, 0, w, h); for (let y = 0; y < h; y += S) { const o = (y / S % 3) * 5; for (let x = -o; x < w; x += 0) { const L = S + 2 + ((r() * 3) | 0) * 3; x += L; const c = cols[(r() * cols.length) | 0]; x -= L; px(g, c, x + 1, y + 1, L - 1, S - 1); px(g, c, x, y + 2, L + 1, S - 3); px(g, '#ffffff10', x + 2, y + 1, L - 3, 1); px(g, '#00000038', x + 2, y + S - 1, L - 3, 1); px(g, '#00000020', x + L - 1, y + 2, 1, S - 3); for (let i = 0; i < 2; i++) px(g, r() < .5 ? '#00000026' : '#ffffff0a', x + 2 + r() * (L - 4), y + 2 + r() * (S - 4), 1 + r() * 2, 1); if (r() < .12) px(g, '#4a5a3a55', x + r() * L, y + S - 1, 3, 1); x += L } } }
+  const splat = (g, x, y, R, c, n) => { for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R; px(g, c, x + Math.cos(a) * d * 1.3, y + Math.sin(a) * d, 2, 1) } }
+  const runner = (g, x, y0, y1, hw_, c, e) => { px(g, '#00000040', x - hw_ - 1, y0, hw_ * 2 + 2, y1 - y0); px(g, c, x - hw_, y0, hw_ * 2, y1 - y0); px(g, e, x - hw_ + 2, y0, 1, y1 - y0); px(g, e, x + hw_ - 3, y0, 1, y1 - y0); for (let y = y0 + 4; y < y1; y += 10) { px(g, e, x - 2, y, 4, 1); px(g, e, x - 1, y - 1, 2, 3) } for (let i = 0; i < 120; i++) px(g, '#ffffff08', x - hw_ + r() * hw_ * 2, y0 + r() * (y1 - y0), 2, 1) }
+  const FLOOR = {
+    smith: (g, w, h) => { flags(g, w, h, '#221c1c', ['#3a3436', '#433c3c', '#35302f', '#4a4242', '#3d3638']); const [fx, fy] = fat(-5.2, -4); splat(g, fx, fy, 56, '#08060633', 1500); splat(g, fx, fy, 40, '#2a1a1044', 300); for (let i = 0; i < 90; i++) px(g, r() < .3 ? '#ff7a2a55' : '#6a5a5a66', fx + (r() - .5) * 80, fy + r() * 40, 1, 1)
+      for (const ax of [-3.6, -5.6]) { const [cx, cy] = fat(ax, -1.5); splat(g, cx, cy, 18, '#8a8a90aa', 90); splat(g, cx, cy, 22, '#c0602a77', 50) } const [tx, ty] = fat(-6.25, 1.1); splat(g, tx, ty, 22, '#1a242a44', 220)
+      const [rx, ry] = fat(0, -2.4); runner(g, rx, ry, h, 16, '#4a2420', '#8a5a30'); for (let i = 0; i < 9; i++) { const x = r() * w, y = r() * h; px(g, '#08060622', x, y, 10 + r() * 14, 4 + r() * 6) } },
+    alchemy: (g, w, h) => { planks(g, w, h, '#120f0c', ['#2e2a24', '#35302a', '#2a2620', '#38322a', '#28241e']); const [cx, cy] = fat(-4.4, -1.4); splat(g, cx, cy, 30, '#3a8a5a33', 400); splat(g, cx + 20, cy + 14, 10, '#5ad08a44', 60)
+      for (let i = 0; i < 14; i++) { const x = r() * w, y = r() * h, c = ['#3a8a5a2a', '#6a3a8a2a', '#8a3a3a22', '#3a6a8a2a'][i % 4]; splat(g, x, y, 4 + r() * 6, c, 50) } for (let i = 0; i < 200; i++) px(g, ['#5a7a3aaa', '#7a6a3aaa', '#6a4a5a99'][i % 3], r() * w, r() * h, 2, 1)
+      const [ox, oy] = fat(3.6, 2.8); g.strokeStyle = '#d8d8c8aa'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(ox, oy, 19, 19, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(ox, oy, 14, 14, 0, 0, 7); g.stroke(); g.strokeRect(ox - 10, oy - 10, 20, 20); g.beginPath(); for (let i = 0; i <= 3; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 3; g.lineTo(ox + Math.cos(a) * 9, oy + Math.sin(a) * 9) } g.stroke(); g.beginPath(); g.ellipse(ox, oy + 1, 3.5, 3.5, 0, 0, 7); g.stroke()
+      const [rx, ry] = fat(0, -2.4); g.fillStyle = '#1e3a34'; g.beginPath(); g.ellipse(rx, ry + 34, 30, 22, 0, 0, 7); g.fill(); g.strokeStyle = '#8fd0c0'; g.lineWidth = 1; g.beginPath(); g.ellipse(rx, ry + 34, 26, 18, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(rx, ry + 34, 12, 8, 0, 0, 7); g.stroke() },
+    craft: (g, w, h) => { planks(g, w, h, '#1c130c', ['#4e3624', '#563c27', '#48311f', '#5a4029', '#45301e']); for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h; px(g, r() < .5 ? '#c8a070aa' : '#e0c090aa', x, y, 2 + r() * 3, 1) } const [cx, cy] = fat(-.6, -2.6); splat(g, cx, cy, 34, '#e0c090aa', 260)
+      for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h; px(g, ['#7a6450', '#e8e4dc', '#5a4a3a', '#a02a3a', '#2a5a8a'][i % 5], x, y, 3 + r() * 4, 1 + (r() < .5)) } const [tx, ty] = fat(-5.8, -.9); splat(g, tx, ty, 16, '#2a1a0a55', 200)
+      const [rx, ry] = fat(.2, 1.4); g.fillStyle = '#5a2a22'; g.fillRect(rx - 36, ry - 22, 72, 44); g.fillStyle = '#8a5a30'; g.fillRect(rx - 33, ry - 19, 66, 38); g.fillStyle = '#6a3026'; g.fillRect(rx - 30, ry - 16, 60, 32); for (let i = 0; i < 6; i++) { g.fillStyle = '#c8a050'; g.fillRect(rx - 26 + i * 10, ry - 2, 4, 4) } },
+    guild: (g, w, h) => { flags(g, w, h, '#1e1a20', ['#3a3640', '#423e48', '#36323c', '#48444e', '#3c3842'], 10); const [rx, ry] = fat(0, -1); runner(g, rx, ry, h, 18, '#5a1e24', '#c8a050'); const [cx, cy] = fat(-3.4, 1.2); g.fillStyle = '#2a3048'; g.beginPath(); g.ellipse(cx, cy, 34, 26, 0, 0, 7); g.fill(); g.strokeStyle = '#c8a050'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy, 31, 23, 0, 0, 7); g.stroke()
+      for (let i = 0; i < 9; i++) { const x = r() * w, y = r() * h; px(g, '#08060622', x, y, 10 + r() * 14, 4 + r() * 6) } const [fx, fy] = fat(-6.9, -4.5); splat(g, fx, fy, 22, '#08060633', 300) }
+  }
+  ground(W, hw * 2 + 1, hd * 2 + 2, 16, (g, w, h) => { if (FLOOR[kind]) return FLOOR[kind](g, w, h); if (big) { px(g, '#1c120d', 0, 0, w, h); for (let y = 0; y < h; y += 10) { const o = (y / 10 % 4) * 23; for (let x = -o; x < w; x += 64 + ((r() * 3) | 0) * 16) { const L = 62 + ((r() * 3) | 0) * 16, c = ['#3e2a1d', '#45301f', '#382619', '#4a3322', '#352418'][(r() * 5) | 0]; px(g, c, x, y, L, 9); for (let i = 0; i < 5; i++) px(g, r() < .5 ? '#00000022' : '#ffffff08', x + r() * L, y + 1 + r() * 7, 6 + r() * 18, 1); px(g, '#ffffff0a', x, y, L, 1); px(g, '#120a07', x, y + 9, L + 1, 1); px(g, '#120a07', x + L, y, 1, 10); px(g, '#2a1b12', x + 3, y + 4, 1, 1); px(g, '#2a1b12', x + L - 4, y + 4, 1, 1); if (r() < .35) { const kx = x + 8 + r() * (L - 16); px(g, '#2a1a10', kx, y + 3, 3, 3); px(g, '#4f3624', kx + 1, y + 4, 1, 1) } } }
       const cx = w / 2, cy = h / 2 + 10; for (let i = 0; i < 900; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 70; px(g, '#ffffff05', cx + Math.cos(a) * d * 1.4, cy + Math.sin(a) * d, 3, 1) }
       for (let i = 0; i < 9; i++) { const x = r() * w, y = r() * h, s = 3 + r() * 6; px(g, '#1a0e0a33', x, y, s * 2, s); px(g, '#1a0e0a22', x + 2, y - 1, s, s + 2) }
       for (let i = 0; i < 160; i++) { const x = r() < .5 ? r() * 70 : w - r() * 70, y = r() * h; px(g, r() < .5 ? '#a08848aa' : '#7a6838aa', x, y, 2 + r() * 4, 1) }
@@ -259,29 +279,48 @@ export function buildInterior(name) {
       const fx = w / 2 + 6, fy = h / 2 + 8; for (let yy = -26; yy < 26; yy++) { const ww = 40 * Math.sqrt(1 - (yy / 26) ** 2) + (r() * 4 - 2); px(g, yy % 3 ? '#6a4a34' : '#5a3e2c', fx - ww, fy + yy, ww * 2, 1); px(g, '#8a6a4e', fx - ww, fy + yy, 3, 1); px(g, '#8a6a4e', fx + ww - 3, fy + yy, 3, 1) } for (let i = 0; i < 300; i++) { const a = r() * 6.28, d = Math.sqrt(r()); px(g, r() < .5 ? '#7a5a42' : '#4a3426', fx + Math.cos(a) * d * 36, fy + Math.sin(a) * d * 22, 2, 1) } px(g, '#4a3326', fx - 52, fy - 8, 14, 14); px(g, '#2a1a12', fx - 48, fy - 4, 2, 2); px(g, '#2a1a12', fx - 44, fy - 4, 2, 2); return }
     const c = kind === 'smith' ? P.stone : null; if (c) paintStones(g, r, 0, 0, w, h, c, '#39323f'); else for (let y = 0; y < h; y += 8) { const o = (y / 8 % 3) * 17; for (let x = -o; x < w; x += 48) { px(g, ['#6a4a36', '#735240', '#624331', '#7a5844'][(r() * 4) | 0], x, y, 47, 7); px(g, '#3a261d', x, y + 7, 48, 1); px(g, '#3a261d', x + 47, y, 1, 8); px(g, '#ffffff0d', x, y, 47, 1); if (r() < .3) px(g, '#4a3022', x + r() * 40, y + 2 + r() * 3, 3, 1) } }
     const rug = { guild: ['#2f3f5e', '#d9c48a'], alchemy: ['#2f5a50', '#8fd0c0'] }[kind]; if (rug) { const k = big ? 1.5 : 1; px(g, rug[1], w / 2 - 34 * k, h / 2 - 6 * k, 68 * k, 62 * k); px(g, rug[0], w / 2 - 31 * k, h / 2 - 3 * k, 62 * k, 56 * k); for (let i = 0; i < 6; i++) px(g, rug[1], w / 2 - 22 * k + i * 8 * k, h / 2 + 4 * k, 3 * k, 42 * k) } })
-  const wallT = (w, win) => lam({ map: tex(cv(w * 16, WH_IN * 16, (g, a, b) => { if (big) { px(g, '#4a3e34', 0, 0, a, b); for (let i = 0; i < a * 3; i++) px(g, r() < .5 ? '#00000018' : '#ffffff08', r() * a, r() * b, 2 + r() * 6, 1 + (r() < .2)); for (let i = 0; i < a / 10; i++) { let x = r() * a, y = 8 + r() * 20; for (let k = 0; k < 6; k++) { px(g, '#2a2018', x, y, 1, 2); x += r() * 3 - 1.5; y += 2 } }
-      for (let x = 0; x < a; x += 48) { px(g, '#2a1a12', x, 0, 5, b); px(g, '#3a2618', x + 1, 0, 1, b) } px(g, '#2a1a12', 0, 22, a, 4); px(g, '#3a2618', 0, 22, a, 1)
-      for (let x = 0; x + 48 <= a; x += 96) for (let k = 0; k < 22; k++) { px(g, '#2a1a12', x + 5 + k * 2, 22 - k, 3, 2); px(g, '#2a1a12', x + 91 - k * 2, 22 - k, 3, 2) }
-      px(g, '#2a1a12', 0, b - 16, a, 16); for (let x = 0; x < a; x += 6) { px(g, ['#33221a', '#2e1e16', '#382519'][(r() * 3) | 0], x, b - 15, 5, 14); px(g, '#ffffff08', x, b - 15, 5, 1) } px(g, '#1a100b', 0, b - 18, a, 3); px(g, '#1a100b', 0, 0, a, 4)
-      if (win) for (const x of win) { px(g, '#1a100b', x - 2, 8, 20, 18); px(g, '#1c2840', x, 10, 16, 14); px(g, '#2c3c62', x + 1, 11, 6, 5); px(g, '#c8d0e8', x + 11, 12, 2, 2); px(g, '#2a1a12', x + 7, 10, 2, 14); px(g, '#2a1a12', x, 16, 16, 2); px(g, '#3a2618', x - 3, 25, 22, 2) } return }
+  const WS = { tavern: { pl: '#4a3e34', bm: '#2a1a12', bh: '#3a2618' }, alchemy: { pl: '#3a4034', bm: '#1e140c', bh: '#2e2016' }, craft: { pl: '#54463a', bm: '#2e1e14', bh: '#40291a' }, smith: { stone: ['#4a4446', '#524a4a', '#433d3f', '#5a5252', '#3e3839'] }, guild: { stone: ['#4a4652', '#544e5a', '#423e4a', '#5c5664', '#3e3a44'] } }[kind]
+  const wallT = (w, win) => lam({ map: tex(cv(w * 16, WH_IN * 16, (g, a, b) => { if (WS.stone) { px(g, '#1a1618', 0, 0, a, b); for (let y = 4; y < b; y += 8) { const o = ((y - 4) / 8 % 2) * 8; for (let x = -o; x < a; x += 16) { px(g, WS.stone[(r() * 5) | 0], x + 1, y + 1, 14 + ((r() * 2) | 0), 7); px(g, '#ffffff0a', x + 1, y + 1, 14, 1); px(g, '#00000030', x + 1, y + 7, 14, 1); if (r() < .3) px(g, '#00000022', x + 3 + r() * 8, y + 2 + r() * 4, 2 + r() * 3, 1) } }
+      for (let y = 0; y < 18; y++) px(g, `rgba(10,6,4,${(18 - y) / 30})`, 0, y, a, 1); for (let i = 0; i < a / 6; i++) px(g, '#0a080822', r() * a, r() * 20, 2 + r() * 6, 1)
+      px(g, '#2a1a12', 0, 0, a, 4); px(g, '#3a2618', 0, 3, a, 1); for (let x = 0; x < a; x += 64) px(g, '#2a1a12', x, 0, 4, 7); px(g, '#00000040', 0, b - 4, a, 4)
+      if (win) for (const x of win) { px(g, '#0e0a0c', x - 3, 8, 22, 19); px(g, '#1c2840', x, 12, 16, 14); px(g, '#1c2840', x + 2, 10, 12, 2); px(g, '#2c3c62', x + 1, 13, 6, 5); px(g, '#c8d0e8', x + 11, 14, 2, 2); for (const d of [5, 10]) px(g, '#2a2628', x + d, 10, 1, 16); px(g, '#2a2628', x, 18, 16, 1); px(g, '#5a5458', x - 3, 26, 22, 2) } return } if (WS.pl) { px(g, WS.pl, 0, 0, a, b); for (let i = 0; i < a * 3; i++) px(g, r() < .5 ? '#00000018' : '#ffffff08', r() * a, r() * b, 2 + r() * 6, 1 + (r() < .2)); for (let i = 0; i < a / 10; i++) { let x = r() * a, y = 8 + r() * 20; for (let k = 0; k < 6; k++) { px(g, '#2a2018', x, y, 1, 2); x += r() * 3 - 1.5; y += 2 } }
+      for (let x = 0; x < a; x += 48) { px(g, WS.bm, x, 0, 5, b); px(g, WS.bh, x + 1, 0, 1, b) } px(g, WS.bm, 0, 22, a, 4); px(g, WS.bh, 0, 22, a, 1)
+      for (let x = 0; x + 48 <= a; x += 96) for (let k = 0; k < 22; k++) { px(g, WS.bm, x + 5 + k * 2, 22 - k, 3, 2); px(g, WS.bm, x + 91 - k * 2, 22 - k, 3, 2) }
+      px(g, WS.bm, 0, b - 16, a, 16); for (let x = 0; x < a; x += 6) { px(g, ['#33221a', '#2e1e16', '#382519'][(r() * 3) | 0], x, b - 15, 5, 14); px(g, '#ffffff08', x, b - 15, 5, 1) } px(g, '#1a100b', 0, b - 18, a, 3); px(g, '#1a100b', 0, 0, a, 4)
+      if (win) for (const x of win) { px(g, '#1a100b', x - 2, 8, 20, 18); px(g, '#1c2840', x, 10, 16, 14); px(g, '#2c3c62', x + 1, 11, 6, 5); px(g, '#c8d0e8', x + 11, 12, 2, 2); px(g, WS.bm, x + 7, 10, 2, 14); px(g, WS.bm, x, 16, 16, 2); px(g, WS.bh, x - 3, 25, 22, 2) } return }
     px(g, pal[0], 0, 0, a, b); for (let i = 0; i < a * 2; i++) px(g, r() < .5 ? '#00000014' : '#ffffff0d', r() * a, r() * b, 2 + r() * 4, 1); px(g, pal[1], 0, b - 16, a, 16); for (let x = 0; x < a; x += 8) px(g, '#00000030', x, b - 16, 1, 16); px(g, '#3d2a25', 0, b - 18, a, 3); px(g, '#3d2a25', 0, 0, a, 4); for (let x = 0; x <= a - 4; x += 48) px(g, '#3d2a25', x, 0, 4, b - 16); if (win) for (const x of win) { px(g, '#241820', x - 1, 11, 18, 16); px(g, '#2c3a5c', x, 12, 16, 14); px(g, '#46598a', x + 2, 14, 5, 3); px(g, '#d8d0e8', x + 11, 14, 2, 2); px(g, '#3d2a25', x + 7, 12, 2, 14); px(g, '#3d2a25', x, 18, 16, 2) } })) })
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, WH_IN), wallT(hw * 2, kind === 'guild' ? [] : big ? [40, 216] : [8, 168])); W.add(back, 0, WH_IN / 2, -hd)
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, WH_IN), wallT(hw * 2, { tavern: [40, 216], guild: [], smith: [168], alchemy: [62, 146], craft: [46, 168] }[kind])); W.add(back, 0, WH_IN / 2, -hd)
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(hd * 2 + .9, WH_IN), wallT(Math.round(hd * 2 + 1))); m.rotation.y = -s * Math.PI / 2; W.add(m, s * hw, WH_IN / 2, .45); W.add(boxM(.5, .3, hd * 2 + 1.4, dark), s * (hw + .25), WH_IN, .45); W.add(boxM(hw - 1.1, .55, .4, stone), s * (1.1 + (hw - 1.1) / 2), .27, hd + .75); W.box(s * (1.1 + (hw - 1.1) / 2), hd + .75, (hw - 1.1) / 2, .2) }
   W.add(boxM(hw * 2 + 1, .3, .5, dark), 0, WH_IN, -hd - .25)
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), lam({ color: '#8a6a4a' })); mat.rotation.x = -Math.PI / 2; W.add(mat, 0, .03, hd + .3)
   W.triggers.push({ x: 0, z: hd + .55, r: .85, to: 'town', door: name }); W.labels.push({ x: 0, y: .9, z: hd + .9, text: 'На улицу', kind: 'gate' })
   const lamp = (x, y, z, p = 22) => { const l = new THREE.Mesh(new THREE.BoxGeometry(.26, .34, .26), new THREE.MeshBasicMaterial({ color: '#ffcf85' })); W.add(l, x, y, z); W.add(glow('#ff9a4a', 2.6, .45), x, y, z); W.lights.push({ x, y, z: z + .4, color: '#ffb070', power: p, dist: 11 }) }
-  if (!big) { lamp(-5.6, 2.3, -1.6); lamp(5.6, 2.3, -1.6); lamp(0, 2.7, -4.1, 26) }
   const counter = (x, z, w, label, panel) => { W.add(boxM(w, .95, .8, wood), x, .47, z); W.add(boxM(w + .2, .12, 1, top), x, 1, z); W.box(x, z, w / 2, .45); W.triggers.push({ x, z: z + 1.05, r: .95, panel }); W.labels.push({ x, y: 1.5, z: z + .5, text: label, kind: 'door', far: 1 }) }
   const shelf = (x, z, w, items) => { for (const y of [1.15, 1.95]) W.add(boxM(w, .09, .4, dark), x, y, z); items.forEach((it, i) => { const n = Math.ceil(items.length / 2), s = iconSprite(it[0], it[1], .5); W.add(s, x - w / 2 + (i % n + .5) * (w / n), (i < n ? 1.2 : 2) + .34, z + .24) }) }
   const barrel = (x, z) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(.42, .38, .95, 8), wood); W.add(b, x, .48, z); W.circle(x, z, .42) }, crate = (x, z, s = .8) => { const b = boxM(s, s, s, wood); b.rotation.y = x; W.add(b, x, s / 2, z); W.circle(x, z, s * .55) }
   const table = (x, z, mugs = 2) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(.75, .75, .12, 8), top); W.add(t, x, .8, z); W.add(boxM(.2, .8, .2, dark), x, .4, z); W.circle(x, z, .7); for (let i = 0; i < mugs; i++) { const mx = x - .3 + i * .4, mz = z + (i % 2) * .25 - .1; W.add(boxM(.17, .24, .17, lam({ color: i % 2 ? '#c79a48' : '#8a5a34' })), mx, .98, mz); W.add(boxM(.19, .07, .19, lam({ color: '#f3ead6', emissive: '#3a3020' })), mx, 1.12, mz) } const c = flame(.16); W.add(c, x + .05, 1.05, z - .25); for (const [a, b] of [[-1.15, .35], [1.15, .35]]) W.add(boxM(.42, .45, .42, dark), x + a, .22, z + b) }
   const fireplace = (x, z, w = 1.8) => { W.add(boxM(w, 2.2, .7, stone), x, 1.1, z); const hole = new THREE.Mesh(new THREE.PlaneGeometry(w * .62, 1.1), new THREE.MeshBasicMaterial({ color: '#1a0c0a' })); W.add(hole, x, .62, z + .36); const f = flame(.75), gl = glow('#ff8a3a', 4.4, .5); W.add(f, x, .62, z + .42); W.add(gl, x, .8, z + .6); W.add(boxM(w + .3, .16, .9, top), x, 2.25, z); W.box(x, z, w / 2, .5); W.lights.push({ x, y: 1.2, z: z + 1, color: '#ff8a3a', power: 34, dist: 11 }); W.anim.push(t => { const k = 1 + Math.sin(t * 11) * .12; f.scale.set(1 / k, k, 1); gl.material.opacity = .45 + Math.sin(t * 9) * .08 }) }
-  const spots = { tavern: [[2.2, -5.25, 0, 1], [-3.05, -.85, 3], [-7, -2.6, 0], [-5.35, -.85, 2], [4.15, .95, 3], [-1.6, -3.7, 0], [-3.35, 2.15, 2], [-1.05, 2.15, 3], [1.85, .95, 2], [5.4, -3.3, 1], [4.85, 3.35, 2], [6.5, -.6, 1]], smith: [[0, -3.75, 0, 1], [-3.9, .1, 1]], alchemy: [[0, -3.75, 0, 1], [3.9, 1.6, 3]], guild: [[2.9, -3.75, 0, 1], [-5, -1.7, 1], [-2.45, 1.85, 3]], craft: [[-.6, -3.75, 0, 1]] }[kind]
+  const spots = { tavern: [[2.2, -5.25, 0, 1], [-3.05, -.85, 3], [-7, -2.6, 0], [-5.35, -.85, 2], [4.15, .95, 3], [-1.6, -3.7, 0], [-3.35, 2.15, 2], [-1.05, 2.15, 3], [1.85, .95, 2], [5.4, -3.3, 1], [4.85, 3.35, 2], [6.5, -.6, 1]], smith: [[0, -4.2, 0, 1], [-3.6, -2.45, 0], [-5.6, -2.45, 0], [5.7, .2, 2]], alchemy: [[0, -4.2, 0, 1], [1.9, -1.7, 1], [-4.4, -2.45, 0], [4.3, -2.25, 0]], guild: [[3, -4.5, 0, 1], [-3.4, .05, 0], [3.25, 2.15, 2], [-5.9, -2.6, 2], [5.4, -.6, 2]], craft: [[-.6, -4.2, 0, 1], [-4.6, 1.5, 0], [-4.8, -.9, 3]] }[kind]
+  // ─── общие уютные мелочи для всех заведений ───
+  const soft = (x, y, z, s = 4, o = .06, c = '#ff9e5a') => W.add(glow(c, s, o), x, y, z)
+  const sconce = (x, z, c = '#ff9a55', p = 7) => { W.add(boxM(.12, .5, .12, dark), x, 2.05, z); W.add(boxM(.1, .16, .1, lam({ color: '#e8dcc0' })), x, 2.38, z); W.add(flame(.16), x, 2.52, z); soft(x, 2.5, z, 2.2, .14); W.lights.push({ x: x - Math.sign(x) * (Math.abs(x) > hw - 1 ? .5 : 0), y: 2.4, z: z + (z < -hd + 1 ? .5 : 0), color: c, power: p, dist: 9 }) }
+  const cand = (x, y, z) => { W.add(boxM(.08, .16, .08, lam({ color: '#e8dcc0' })), x, y + .08, z); W.add(flame(.11), x, y + .24, z); soft(x, y + .24, z, 1.2, .12) }
+  const M_ = c => typeof c === 'string' ? lam({ color: c }) : c, em = (c, e) => lam({ color: c, emissive: e || c })
+  const bx = (w, h, d, c, x, y, z, ry = 0) => { const m = boxM(w, h, d, M_(c)); m.rotation.y = ry; W.add(m, x, y, z); return m }
+  const cyl = (rt, rb, h, c, x, y, z, seg = 8) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), M_(c)); W.add(m, x, y, z); return m }
+  const plate = (x, z, c, y = .88) => { cyl(.18, .18, .03, '#c8c0b0', x, y, z, 10); bx(.16, .08, .12, c, x, y + .05, z) }
+  const herbs = (x0, z0, x1, z1, n, y = 2.75) => { for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : 0, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; bx(.03, .5, .03, '#3a2a1a', x, y, z); bx(.2, .36, .2, ['#5a6a3a', '#6a5a3a', '#4f5f34', '#6a4a5a', '#7a6a3a'][i % 5], x, y - .4, z, i) } }
+  const stool = (x, z) => { bx(.42, .45, .42, dark, x, .22, z) }
+  const dust = (n, cols, [x0, x1, y0, y1, z0, z1], rise = 0) => { const a = Array.from({ length: n }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .04), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: .5, fog: false })); W.group.add(m); return { m, x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0), z: z0 + Math.random() * (z1 - z0), p: Math.random() * 9 } })
+    W.anim.push(t => { for (const q of a) { if (rise) { const k = (t * rise * .3 + q.p) % 1; q.m.position.set(q.x + Math.sin(t + q.p * 3) * .15, y0 + k * (y1 - y0), q.z + Math.cos(t * .7 + q.p) * .12); q.m.material.opacity = .85 * (1 - k) } else q.m.position.set(q.x + Math.sin(t * .2 + q.p) * .5, q.y + Math.sin(t * .3 + q.p * 2) * .25, q.z + Math.cos(t * .17 + q.p) * .4) } }) }
+  const sideShield = (s, z, c, y = 1.9) => { const sh = new THREE.Mesh(new THREE.CircleGeometry(.48, 10), lam({ color: c, side: THREE.DoubleSide })); sh.rotation.y = -s * Math.PI / 2; W.add(sh, s * (hw - .05), y, z); const b = new THREE.Mesh(new THREE.CircleGeometry(.13, 8), lam({ color: '#a08a5a', side: THREE.DoubleSide })); b.rotation.y = -s * Math.PI / 2; W.add(b, s * (hw - .07), y, z) }
+  const banner = (x, y, z, c, e, w = .9, h = 1.9, ry = 0) => { const g_ = new THREE.Group(); const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ map: tex(cv(18, 38, g => { px(g, c, 0, 0, 18, 34); for (let i = 0; i < 9; i++) px(g, c, i * 2, 34, 1, 4 - (i % 2) * 3); px(g, '#00000030', 0, 0, 1, 34); px(g, '#00000030', 17, 0, 1, 34); px(g, '#d8b860', 0, 2, 18, 1); px(g, '#d8b860', 0, 31, 18, 1); for (let y = 0; y < 12; y++) { const ww = y < 7 ? 10 : 10 - (y - 6) * 2; px(g, e, 9 - ww / 2, 9 + y, ww, 1) } px(g, c, 7, 11, 4, 5); px(g, e, 8, 12, 2, 3) })), transparent: true, alphaTest: .5, side: THREE.DoubleSide })); g_.add(b); const rod = boxM(w + .2, .06, .06, lam({ color: '#6a4a2a' })); rod.position.y = h / 2; g_.add(rod); g_.rotation.y = ry; W.add(g_, x, y, z); return g_ }
+  const lantern = (x, z) => { bx(.22, .3, .22, '#2a2628', x, .15, z); bx(.16, .2, .16, '#ffd090', x, .16, z); soft(x, .3, z, 1.4, .14); W.lights.push({ x, y: .8, z: z - .3, color: '#ff9a55', power: 6, dist: 7 }) }
+  const cat = (x, y, z, c = '#3a3a40', ry = 0) => { const g_ = new THREE.Group(), a = (w, h, d, cc, px_, py, pz) => { const m = boxM(w, h, d, M_(cc)); m.position.set(px_, py, pz); g_.add(m) }; a(.36, .18, .2, c, 0, .09, 0); a(.16, .15, .16, c, -.2, .2, 0); a(.05, .07, .04, c, -.23, .3, -.05); a(.05, .07, .04, c, -.23, .3, .05); a(.24, .05, .05, c, .26, .05, .06); a(.02, .02, .02, em('#e0c040', '#806010'), -.285, .22, -.04); a(.02, .02, .02, em('#e0c040', '#806010'), -.285, .22, .04); g_.rotation.y = ry; W.add(g_, x, y, z); return g_ }
+  const flicker = () => { const fl = []; W.group.traverse(o => { if (o.material?.map === flameTex() && o.scale.x < 3) fl.push([o, Math.random() * 6]) }); W.anim.push(t => { for (const [o, p] of fl) { const k = 1 + Math.sin(t * 13 + p) * .1 + Math.sin(t * 7.3 + p * 2) * .06; o.scale.y = k; o.scale.x = 1 / k } }) }
+
   if (kind === 'tavern') {
     // мягкий тёплый свет: бра по стенам, люстра со свечами, большие слабые ореолы
-    const soft = (x, y, z, s = 4, o = .06) => W.add(glow('#ff9e5a', s, o), x, y, z)
-    const sconce = (x, z) => { W.add(boxM(.12, .5, .12, dark), x, 2.05, z); W.add(boxM(.1, .16, .1, lam({ color: '#e8dcc0' })), x, 2.38, z); W.add(flame(.16), x, 2.52, z); soft(x, 2.5, z, 2.2, .14); W.lights.push({ x, y: 2.4, z: z + .4, color: '#ff9a55', power: 7, dist: 9 }) }
     for (const [s, z] of [[-1, -3.2], [-1, 1.2], [1, -3.2], [1, .2]]) sconce(s * 8.2, z)
     for (const [x, z] of [[-3, .3], [3.4, .3]]) W.lights.push({ x, y: 2.6, z, color: '#ff9a55', power: 6, dist: 10 })
     // уют: травы под потолком, рога над очагом, щиты, сено, свечи
@@ -289,7 +328,6 @@ export function buildInterior(name) {
     for (const s of [-1, 1]) { W.add(boxM(.08, .5, .08, lam({ color: '#cfc2a2' })), -6 + s * .35, 3.05, -5.85); W.add(boxM(.5, .08, .08, lam({ color: '#cfc2a2' })), -6 + s * .7, 3.25, -5.85) } W.add(boxM(.5, .3, .1, dark), -6, 2.8, -5.88)
     for (const [s, z, c] of [[-1, -1, '#6a2a24'], [-1, 3, '#4a5a2a']]) { const sh = new THREE.Mesh(new THREE.CircleGeometry(.5, 10), lam({ color: c, side: THREE.DoubleSide })); sh.rotation.y = -s * Math.PI / 2; W.add(sh, s * 8.45, 1.9, z); const b = new THREE.Mesh(new THREE.CircleGeometry(.14, 8), lam({ color: '#a08a5a', side: THREE.DoubleSide })); b.rotation.y = -s * Math.PI / 2; W.add(b, s * 8.42, 1.9, z) }
     for (const [x, z] of [[-7.6, -.2], [-7.6, .8], [-7.2, 1.3]]) { W.add(boxM(.9, .5, .6, lam({ color: '#7a6234' })), x, .25, z); for (const dy of [.12, .3]) W.add(boxM(.92, .04, .62, lam({ color: '#5a4422' })), x, dy, z); W.circle(x, z, .5) }
-    const cand = (x, y, z) => { W.add(boxM(.08, .16, .08, lam({ color: '#e8dcc0' })), x, y + .08, z); W.add(flame(.11), x, y + .24, z); soft(x, y + .24, z, 1.2, .12) }
     cand(7.5, 1.78, -4.95); cand(7.3, 1.78, -4.8); cand(-3.6, .52, -5.4)
     counter(2.2, -4.4, 6.4, 'Стойка', 'tavern'); shelf(2.2, -5.75, 6.2, Array.from({ length: 14 }, (_, i) => [i % 3 === 1 ? 'mpot' : 'hpot', 0])); cand(-.6, 1.08, -4.2); cand(5, 1.08, -4.2); W.lights.push({ x: 2.2, y: 2, z: -3.8, color: '#ffa060', power: 7, dist: 9 })
     // пиво на стойке: два бочонка с краном и ряд кружек с пеной
@@ -305,7 +343,6 @@ export function buildInterior(name) {
     W.add(flame(.16), 5.6, 1.05, -1.4)
 
     // ── мелочи ──
-    const M_ = c => lam({ color: c }), bx = (w, h, d, c, x, y, z, ry = 0) => { const m = boxM(w, h, d, M_(c)); m.rotation.y = ry; W.add(m, x, y, z); return m }
     // дрова и котелок у очага
     for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .8, 6), M_(i % 2 ? '#6a4a30' : '#5a3e28')); l.rotation.z = Math.PI / 2; W.add(l, -7.65, .14 + Math.floor(i / 3) * .22, -5.3 + (i % 3) * .26 - (i > 5 ? .1 : 0)) } W.box(-7.65, -5, .45, .45)
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(.32, .24, .38, 10), M_('#2a2628')); W.add(pot, -6, .3, -5.15); const stew = new THREE.Mesh(new THREE.CircleGeometry(.28, 10), lam({ color: '#8a5a2a', emissive: '#3a1a08' })); stew.rotation.x = -Math.PI / 2; W.add(stew, -6, .5, -5.15)
@@ -322,7 +359,6 @@ export function buildInterior(name) {
     // доска объявлений
     { bx(.06, .9, 1.3, '#5a4030', -8.42, 1.7, 4.4); [[1.95, 4.1], [1.6, 4.55], [1.85, 4.8], [1.45, 4.1]].forEach(([y, z], i) => bx(.03, .3, .26, i % 2 ? '#d8cca8' : '#e8dcc0', -8.37, y, z)) }
     // еда и игра на столах
-    const plate = (x, z, c) => { const p_ = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .03, 10), M_('#c8c0b0')); W.add(p_, x, .88, z); bx(.16, .08, .12, c, x, .93, z) }
     plate(-4.5, -1.35, '#a8642a'); plate(-3.9, -.9, '#d8b060'); bx(.36, .14, .2, '#c08a40', -4.2, .93, -1.5)
     { const ch = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .14, 10), M_('#e0b84a')); W.add(ch, 3.3, .93, .35) } plate(2.7, .85, '#8a4a2a')
     for (let i = 0; i < 9; i++) bx(.12, .015, .17, i % 3 ? '#e8e0d0' : '#c84040', -2.2 + Math.cos(i) * .35, .875, 1.8 + Math.sin(i * 1.7) * .3, i * .7)
@@ -380,28 +416,204 @@ export function buildInterior(name) {
     barrel(7.5, -5.4); barrel(7.5, -4.5); barrel(6.6, -5.5); const tb = new THREE.Mesh(new THREE.CylinderGeometry(.38, .34, .8, 8), wood); W.add(tb, 7.5, 1.35, -4.95); crate(-7.4, 5); crate(-7.5, 4.1, .6)
   }
   if (kind === 'smith') {
-    counter(0, -2.6, 3.4, 'Прилавок', 'smith'); shelf(0, -4.25, 3, [['w_rust', 1], ['w_torch', 0], ['w_club', 2], ['w_sickle', 1], ['w_bow', 0], ['w_skull', 2], ['w_pan', 0], ['w_geode', 0], ['w_saw', 0], ['w_lantern', 0]]); fireplace(-4.4, -4.05, 2.1)
-    W.add(boxM(.5, .6, .5, dark), -3.9, .3, -.9); W.add(boxM(1.1, .35, .45, lam({ color: '#6a6672' })), -3.9, .78, -.9); W.circle(-3.9, -.9, .55)
-    for (const [x, k, q] of [[3.1, 'armor', 1], [4.1, 'armor', 2], [5.1, 'robe', 3]]) { W.add(boxM(.12, 1.2, .12, dark), x, .6, -3.7); W.add(iconSprite(k, q, .95), x, 1.45, -3.6); W.circle(x, -3.7, .35) }
-    crate(-5.3, 3.2); crate(-4.5, 3.6, .6); barrel(5.3, 3.2); const sw = [['w_short', 0], ['w_axe', 1], ['w_hammer', 0]]; sw.forEach(([k, q], i) => W.add(iconSprite(k, q, .7), 5.25 - i * .05, 1.4, -1.6 + i * 1.1))
+    // ═══ ОРУЖЕЙНАЯ ЛАВКА: каменные стены в копоти, горн, две наковальни, стойки с оружием ═══
+    counter(0, -3.3, 3.6, 'Прилавок', 'smith'); shelf(0, -4.95, 3.4, [['w_rust', 1], ['w_torch', 0], ['w_club', 2], ['w_sickle', 1], ['w_bow', 0], ['w_skull', 2], ['w_pan', 0], ['w_geode', 0], ['w_saw', 0], ['w_lantern', 0]])
+    for (let i = 0; i < 7; i++) bx(.06, .7, .03, '#2e1e14', -1.5 + i * .5, .45, -2.89); bx(3.4, .05, .05, '#6a6a72', 0, .22, -2.84)
+    // на прилавке: фартук, точильный брусок, миска гвоздей, молот, весы, свеча
+    bx(.55, .04, .4, '#6a4a2a', -1.1, 1.08, -3.3, .2); bx(.3, .06, .08, '#8a8a90', -1.05, 1.13, -3.35, .5)
+    { cyl(.15, .12, .07, '#6a4a30', .5, 1.1, -3.2, 10); for (let i = 0; i < 8; i++) bx(.02, .02, .12, '#a0a0a8', .42 + (i % 4) * .05, 1.15, -3.24 + (i > 3) * .07, i) }
+    W.add(iconSprite('w_hammer', 0, .55), 1.3, 1.4, -3.4); cand(-1.6, 1.08, -3.05); cand(1.65, 1.08, -3.1)
+    bx(.5, .03, .03, '#b08a40', -.3, 1.3, -3.45); cyl(.1, .1, .02, '#b08a40', -.55, 1.18, -3.45); cyl(.1, .1, .02, '#b08a40', -.05, 1.18, -3.45); bx(.03, .25, .03, '#b08a40', -.3, 1.16, -3.45)
+    // ГОРН: каменная чаша с живыми углями, колпак и труба, мехи, уголь
+    { const fx = -5.2, fz = -4.45; W.add(boxM(2.4, .9, 1.4, stone), fx, .45, fz); const coal = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .95), em('#ff6a1a', '#d84a0a')); coal.rotation.x = -Math.PI / 2; W.add(coal, fx, .91, fz + .05)
+      for (let i = 0; i < 16; i++) bx(.15, .07, .13, i % 3 ? '#2a2020' : em('#d0602a', '#7a2a08'), fx - .75 + (i % 8) * .21, .94, fz - .25 + ((i / 8) | 0) * .45, i)
+      W.add(flame(.55), fx - .3, 1.2, fz + .1); W.add(flame(.42), fx + .35, 1.12, fz - .1); W.add(flame(.3), fx + .05, 1.05, fz + .3); const gl = glow('#ff7a2a', 3.4, .3); W.add(gl, fx, 1.3, fz + .5)
+      W.add(boxM(2.7, .22, 1.7, dark), fx, 2.15, fz); W.add(boxM(2.1, .5, 1.3, stone), fx, 2.5, fz - .1); W.add(boxM(1.1, .5, .9, stone), fx, 2.95, fz - .3)
+      for (let i = 0; i < 5; i++) bx(.05, .05, .05, '#2a2628', fx - 1.2 + i * .6, 2.03, fz + .86)
+      W.box(fx, fz, 1.2, .72); W.lights.push({ x: fx + .5, y: 1.5, z: fz + 1.5, color: '#ff7a33', power: 22, dist: 10 })
+      W.anim.push(t => { gl.material.opacity = .26 + Math.sin(t * 7) * .05 + Math.sin(t * 19) * .02; coal.material.emissive.setRGB(.82 + Math.sin(t * 3) * .1, .27 + Math.sin(t * 2.3) * .05, .03) })
+      // мехи качаются
+      const bel = bx(.55, .25, .85, '#6a4a32', fx + 1.65, .85, fz); bx(.6, .06, .9, '#4a3020', fx + 1.65, .7, fz); bx(.06, .06, .6, '#3a2618', fx + 1.65, 1.05, fz + .6); W.box(fx + 1.65, fz, .35, .5)
+      for (const s of [-1, 1]) bx(.08, .6, .08, '#3a2618', fx + 1.65 + s * .25, .35, fz)
+      W.anim.push(t => { const k = .55 + Math.abs(Math.sin(t * 1.4)) * .45; bel.scale.y = k; bel.position.y = .74 + .125 * k }) }
+    // уголь в ящике
+    { bx(.75, .4, .95, '#3a2a20', -6.5, .2, -.4); for (let i = 0; i < 18; i++) bx(.12, .1, .12, i % 2 ? '#1a1616' : '#262222', -6.75 + (i % 3) * .2, .44 + (i > 11) * .06, -.75 + ((i / 3) | 0) * .14, i); W.box(-6.5, -.4, .4, .5); bx(.04, .7, .04, '#4a3a2a', -6, .4, -.1).rotation.z = .4 }
+    // НАКОВАЛЬНИ на пнях, на первой лежит раскалённый клинок
+    const anvil = (x, z) => { cyl(.32, .36, .55, '#4a3424', x, .28, z); bx(.42, .26, .3, '#3e3e46', x, .68, z); bx(.78, .12, .34, '#5a5a64', x, .87, z); bx(.26, .08, .16, '#5a5a64', x + .5, .87, z); bx(.78, .02, .34, '#7a7a84', x, .94, z); W.circle(x, z, .5) }
+    anvil(-3.6, -1.5); anvil(-5.6, -1.5)
+    { bx(.62, .03, .09, em('#ff7a2a', '#e05010'), -3.65, .965, -1.5); soft(-3.65, 1, -1.5, 1.3, .25, '#ff7a2a'); bx(.04, .03, .5, '#2a2628', -3.25, .97, -1.45, .3) }
+    { bx(.4, .05, .1, '#9a9aa2', -5.6, .97, -1.45, .2); bx(.06, .5, .06, '#4a3424', -5.05, .25, -1.95).rotation.x = .3 }
+    // цепи с потолка над наковальнями
+    for (const [x, z] of [[-3.1, -2.2], [-4.6, -2.3]]) for (let i = 0; i < 7; i++) bx(i % 2 ? .04 : .07, .12, i % 2 ? .07 : .04, '#3a3a40', x, 2.95 - i * .1, z)
+    // стена инструментов слева: клещи, молоты, подковы
+    { bx(.06, 1, 2.2, '#4a3424', -6.95, 1.75, -.6); for (let i = 0; i < 6; i++) { const z = -1.5 + i * .36; bx(.04, .55, .04, '#3a3a40', -6.88, 1.7, z); bx(.07, .11, i % 2 ? .2 : .1, '#4a4a54', -6.86, 1.4, z) } bx(.05, .05, 2, '#2a1a12', -6.9, 2.15, -.6)
+      for (const z of [.9, 1.35, 1.8]) { const h = new THREE.Mesh(new THREE.TorusGeometry(.12, .03, 4, 10, Math.PI), M_('#5a5a64')); h.rotation.y = Math.PI / 2; W.add(h, -6.92, 2.1, z) } }
+    // корыто для закалки с паром
+    { bx(.75, .55, 1.4, '#4a3424', -6.25, .28, 1.1); for (const d of [-.5, .5]) bx(.8, .06, .06, '#3a3a40', -6.25, .4, 1.1 + d); const w_ = new THREE.Mesh(new THREE.PlaneGeometry(.62, 1.26), lam({ color: '#2a4a5a', emissive: '#0a1a22' })); w_.rotation.x = -Math.PI / 2; W.add(w_, -6.25, .56, 1.1); W.box(-6.25, 1.1, .4, .72) }
+    dust(10, ['#c8d0d8', '#e0e4e8'], [-6.5, -6, .6, 1.8, .6, 1.6], .5)
+    // точило с крутящимся кругом
+    { const gx = -5.9, gz = 3.2; for (const s of [-1, 1]) bx(.08, .8, .08, '#4a3424', gx + s * .22, .4, gz); const wh = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .14, 12), M_('#7a7068')); wh.rotation.z = Math.PI / 2; W.add(wh, gx, .75, gz); bx(.6, .05, .05, '#3a3a40', gx, .75, gz); bx(.5, .2, .6, '#4a3424', gx, .1, gz); W.circle(gx, gz, .5); W.anim.push(t => wh.rotation.x = t * 1.6) }
+    // ДОСПЕХИ на стойках и слиток железа
+    for (const [x, k, q] of [[3.3, 'armor', 1], [4.4, 'armor', 2], [5.5, 'robe', 3]]) { W.add(boxM(.12, 1.2, .12, dark), x, .6, -4.5); bx(.5, .06, .5, '#3a2618', x, .03, -4.5); W.add(iconSprite(k, q, .95), x, 1.45, -4.4); W.circle(x, -4.5, .35) }
+    { for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) bx(k % 2 ? .12 : .34, .08, k % 2 ? .34 : .12, k === 2 ? '#b08a4a' : '#8a8a92', 2.3 + (k % 2 ? (i - 1) * .13 : 0), .04 + k * .08, -4.4 + (k % 2 ? 0 : (i - 1) * .13)); W.circle(2.3, -4.4, .3) }
+    // СТОЙКА ОРУЖИЯ на правой стене
+    { bx(.1, .08, 4.2, '#4a3424', 6.88, 1.15, -.2); bx(.1, .08, 4.2, '#4a3424', 6.88, 2.25, -.2); for (const z of [-2.2, -.2, 1.8]) bx(.1, 1.3, .1, '#3a2618', 6.9, 1.7, z)
+      ;[['w_short', 0], ['w_axe', 1], ['w_hammer', 0], ['w_rust', 1], ['w_club', 2], ['w_sickle', 1]].forEach(([k, q], i) => W.add(iconSprite(k, q, .72), 6.75, 1.7, -2 + i * .72)); W.box(6.8, -.2, .25, 2.1) }
+    // бочка с мечами, щиты у двери
+    { barrel(5.8, 3.1); [['w_short', 0], ['w_rust', 0], ['w_axe', 0]].forEach(([k, q], i) => W.add(iconSprite(k, q, .6), 5.65 + i * .15, 1.2, 3.1 + (i - 1) * .12)) }
+    sideShield(-1, 4.2, '#6a2a24'); sideShield(1, 4.4, '#2f3f5e'); sideShield(-1, 3.1, '#4a5a2a', 2.1)
+    // верстак с шлемом и напильником
+    { bx(1.6, .1, .8, '#5a3e28', 3.4, .8, 3.2); for (const [dx, dz] of [[-.7, -.3], [.7, -.3], [-.7, .3], [.7, .3]]) bx(.1, .8, .1, '#3a2618', 3.4 + dx, .4, 3.2 + dz); W.add(iconSprite('shield', 1, .55), 3.1, 1.15, 3.2); bx(.3, .02, .04, '#8a8a92', 3.8, .87, 3.1, .5); bx(.25, .02, .2, '#c8b088', 3.7, .86, 3.35, -.3); cand(4, .86, 3.4); W.box(3.4, 3.2, .85, .45) }
+    // кот греется у горна
+    cat(-3.9, 0, -3.6, '#6a4a32', .6)
+    // свет: бра и фонари, всё мягко
+    sconce(4.4, -5.05); sconce(-2.7, -5.05); sconce(6.85, 3.6); sconce(-6.85, 2.3)
+    lantern(-1.6, 4.8); lantern(4.8, 4.9); W.lights.push({ x: 0, y: 2.6, z: 0, color: '#ff9a55', power: 5, dist: 10 })
+    dust(22, ['#ff8a3a', '#ffb060', '#ff5a1a'], [-6, -4.4, 1, 2.9, -4.8, -4.1], 1.1); dust(24, ['#c8a080', '#e0b890'], [-6, 6, .5, 2.6, -4, 4])
+    flicker()
   }
+
   if (kind === 'alchemy') {
-    counter(0, -2.6, 3.4, 'Прилавок', 'alchemy'); const b = Array.from({ length: 12 }, (_, i) => [i % 3 === 1 ? 'mpot' : 'hpot', 0]); shelf(0, -4.25, 4, b); shelf(-4.2, -4.25, 2.6, b.slice(0, 8)); shelf(4.2, -4.25, 2.6, b.slice(0, 8))
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(.75, .55, .8, 10), lam({ color: '#2b2730' })), brew = new THREE.Mesh(new THREE.CircleGeometry(.64, 10), new THREE.MeshBasicMaterial({ color: '#5fd08a' })); brew.rotation.x = -Math.PI / 2; W.add(pot, -3.7, .55, .4); W.add(brew, -3.7, .96, .4); W.circle(-3.7, .4, .75); const gl = glow('#62d38a', 3.6, .45); W.add(gl, -3.7, 1.2, .5); W.lights.push({ x: -3.7, y: 1.6, z: 1, color: '#62d38a', power: 24, dist: 8 })
-    const bub = Array.from({ length: 7 }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.11, .11, .11), new THREE.MeshBasicMaterial({ color: '#b7f5c8' })); W.group.add(m); return m }); W.anim.push(t => bub.forEach((m, i) => { const q = (t * .6 + i / 7) % 1; m.position.set(-3.7 + Math.sin(i * 2.4) * .4, 1 + q * 1.1, .4 + Math.cos(i * 2.4) * .35); m.scale.setScalar(1 - q * .8) }))
-    crate(5.2, 3.3); barrel(-5.4, 3.4); table(4.9, .1, 0)
+    // ═══ ЛАВКА ЗЕЛЬЕВАРА: зелёный полумрак, котёл, склянки, травы, меловой круг ═══
+    counter(0, -3.3, 3.6, 'Прилавок', 'alchemy'); const b = Array.from({ length: 12 }, (_, i) => [i % 3 === 1 ? 'mpot' : 'hpot', 0]); shelf(0, -4.95, 4, b); shelf(-4.6, -4.95, 2.6, b.slice(0, 8)); shelf(4.6, -4.95, 2.6, b.slice(0, 8))
+    for (let i = 0; i < 7; i++) bx(.06, .7, .03, '#22170f', -1.5 + i * .5, .45, -2.89)
+    // светящиеся склянки на верхних полках
+    { const C = [['#5fd08a', '#1f6a3a'], ['#9a7ae0', '#3a2a70'], ['#e06a5a', '#6a1a10'], ['#6ac0e0', '#1a4a6a'], ['#e0c05a', '#6a5010']]; for (const [sx, sw] of [[0, 4], [-4.6, 2.6], [4.6, 2.6]]) { bx(sw, .09, .4, dark, sx, 2.72, -4.95); const n = Math.round(sw / .36); for (let i = 0; i < n; i++) { const c = C[Math.abs((i * 7 + sx * 3) | 0) % 5], x = sx - sw / 2 + (i + .5) * sw / n, h = .2 + (i % 3) * .07; cyl(.07, .09, h, em(c[0], c[1]), x, 2.77 + h / 2, -4.9, 6); bx(.04, .07, .04, '#8a6a3a', x, 2.8 + h, -4.9) } soft(sx, 2.95, -4.7, sw * .9, .05, '#9ae0b0') } }
+    // на прилавке: ступка, весы, раскрытая книга рецептов, штатив с пробирками, свечи
+    { cyl(.14, .1, .16, '#7a7068', -1.2, 1.14, -3.25, 10); bx(.04, .22, .04, '#a8a098', -1.15, 1.26, -3.25, 0).rotation.z = .4
+      bx(.5, .03, .03, '#b08a40', -.4, 1.3, -3.45); cyl(.1, .1, .02, '#b08a40', -.65, 1.18, -3.45); cyl(.1, .1, .02, '#b08a40', -.15, 1.18, -3.45); bx(.03, .25, .03, '#b08a40', -.4, 1.16, -3.45)
+      bx(.5, .04, .34, '#4a2a3a', .55, 1.08, -3.2, -.2); bx(.46, .03, .3, '#e8dcc0', .55, 1.11, -3.2, -.2); bx(.01, .02, .3, '#3a2a1a', .55, 1.12, -3.2, -.2)
+      bx(.4, .05, .12, '#5a3e28', 1.3, 1.1, -3.45); for (let i = 0; i < 4; i++) cyl(.03, .03, .2, em(['#5fd08a', '#9a7ae0', '#e06a5a', '#6ac0e0'][i], ['#1f6a3a', '#3a2a70', '#6a1a10', '#1a4a6a'][i]), 1.16 + i * .09, 1.22, -3.45, 6)
+      cand(-1.65, 1.08, -3.05); cand(1.7, 1.08, -3.1) }
+    // КОТЁЛ на огне в кольце камней
+    { const cx = -4.4, cz = -1.4; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; bx(.28, .2, .22, ['#4a4448', '#55504f', '#3e393d'][i % 3], cx + Math.cos(a) * .82, .1, cz + Math.sin(a) * .82, a) }
+      for (let i = 0; i < 3; i++) { const a = i / 3 * 6.28 + .5; bx(.06, 1.3, .06, '#2a2628', cx + Math.cos(a) * .7, .62, cz + Math.sin(a) * .7, 0).rotation.z = Math.cos(a) * -.18 }
+      W.add(flame(.42), cx - .15, .2, cz + .55); W.add(flame(.34), cx + .25, .17, cz + .5)
+      cyl(.75, .52, .75, '#2b2730', cx, .65, cz, 12); cyl(.8, .8, .08, '#3a3640', cx, 1.02, cz, 12)
+      const brew = new THREE.Mesh(new THREE.CircleGeometry(.68, 12), em('#5fd08a', '#2fa05a')); brew.rotation.x = -Math.PI / 2; W.add(brew, cx, .99, cz); W.circle(cx, cz, .9)
+      const gl = glow('#62d38a', 3.4, .32); W.add(gl, cx, 1.3, cz + .3); W.lights.push({ x: cx, y: 1.6, z: cz + .9, color: '#62d38a', power: 14, dist: 8 })
+      const bub = Array.from({ length: 9 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, .1), new THREE.MeshBasicMaterial({ color: '#b7f5c8', transparent: true, opacity: .8 })); W.group.add(m); return m })
+      W.anim.push(t => { bub.forEach((m, i) => { const q = (t * .55 + i / 9) % 1; m.position.set(cx + Math.sin(i * 2.4) * .4, 1.02 + q * 1.2, cz + Math.cos(i * 2.4) * .35); m.scale.setScalar(1 - q * .8); m.material.opacity = .8 * (1 - q) }); gl.material.opacity = .28 + Math.sin(t * 2.2) * .06; brew.material.emissive.setRGB(.18, .55 + Math.sin(t * 1.7) * .08, .3) })
+      dust(14, ['#8fe0a8', '#c8ffd8'], [cx - .5, cx + .5, 1.1, 2.9, cz - .4, cz + .4], .7) }
+    // ТРАВЫ под потолком вдоль стен, связки грибов и чеснока
+    herbs(-6.75, -3.6, -6.75, 3.4, 9); herbs(6.75, -3.6, 6.75, -.4, 5)
+    for (const z of [.6, 1.1]) for (let j = 0; j < 4; j++) { bx(.02, .3, .02, '#3a2a1a', 6.75, 2.95, z); bx(.1, .12, .1, j % 2 ? '#8a6a4a' : '#e8e0c8', 6.75, 2.72 - j * .16, z + (j % 2 ? .05 : -.05)) }
+    // СТОЛ АЛХИМИКА: перегонный куб, череп со свечой, книга, банки
+    { const tx = 4.3, tz = -1.3; bx(2.1, .1, 1, '#4a3424', tx, .8, tz); for (const [dx, dz] of [[-.95, -.4], [.95, -.4], [-.95, .4], [.95, .4]]) bx(.1, .8, .1, '#2a1a12', tx + dx, .4, tz + dz); W.box(tx, tz, 1.1, .55)
+      cyl(.17, .22, .34, em('#9a7ae0', '#3a2a70'), tx - .6, 1.02, tz - .15, 8); cyl(.05, .05, .25, '#c8d0d8', tx - .6, 1.3, tz - .15, 6); bx(.5, .03, .03, '#c8d0d8', tx - .35, 1.42, tz - .15, 0).rotation.z = -.3; cyl(.12, .14, .26, em('#5fd08a', '#1f6a3a'), tx - .05, .98, tz - .15, 8); W.add(flame(.12), tx - .6, .87, tz + .1); soft(tx - .6, 1.1, tz - .1, 1.4, .18, '#a07ae0')
+      bx(.22, .2, .24, '#e0d8c0', tx + .5, .95, tz - .2); bx(.05, .05, .02, '#1a1410', tx + .45, .97, tz - .07); bx(.05, .05, .02, '#1a1410', tx + .56, .97, tz - .07); bx(.14, .06, .16, '#d0c8b0', tx + .5, .85, tz - .12); cand(tx + .5, 1.05, tz - .2)
+      bx(.5, .04, .34, '#2a3a4a', tx + .2, .87, tz + .25, .3); bx(.46, .03, .3, '#e8dcc0', tx + .2, .9, tz + .25, .3)
+      for (let i = 0; i < 3; i++) cyl(.08, .08, .18, ['#6a5a3a', '#3a5a3a', '#5a3a4a'][i], tx + .75 + (i % 2) * .15, .94, tz + .2 - i * .12, 6) }
+    stool(4.3, -2.25)
+    // ПОЛКА С БАНКАМИ на левой стене: глаза, змеи, корни; чучело совы сверху
+    { for (const y of [1.35, 1.95]) bx(.4, .06, 2.4, dark, -6.75, y, -.8); const J = ['#6a8a4a', '#8a6a4a', '#4a6a7a', '#7a4a5a', '#8a8a5a']; for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) { const z = -1.8 + i * .4, y = [1.38, 1.98][k]; cyl(.11, .11, .28, lam({ color: J[(i + k * 2) % 5], transparent: true, opacity: .8 }), -6.7, y + .15, z, 8); bx(.05, .05, .05, k ? '#e0e0c8' : '#3a5a2a', -6.7, y + .15, z); cyl(.12, .12, .04, '#6a4a2a', -6.7, y + .31, z, 8) }
+      const ow = -6.7, oz = -.8; bx(.3, .4, .28, '#7a5a3a', ow, 2.25, oz); bx(.26, .2, .24, '#8a6a4a', ow, 2.55, oz); bx(.06, .06, .02, em('#f0b040', '#805010'), ow + .14, 2.58, oz - .06); bx(.06, .06, .02, em('#f0b040', '#805010'), ow + .14, 2.58, oz + .06); bx(.05, .08, .04, '#5a4a3a', ow, 2.7, oz - .08); bx(.05, .08, .04, '#5a4a3a', ow, 2.7, oz + .08) }
+    // КРИСТАЛЛЫ на постаменте светятся фиолетовым
+    { const kx = -6, kz = 3.4; bx(.6, .7, .6, '#3e393d', kx, .35, kz); for (let i = 0; i < 6; i++) { const m = bx(.12, .35 + (i % 3) * .15, .12, em('#b07ae0', '#5a2aa0'), kx + Math.cos(i) * .14, .85 + (i % 3) * .06, kz + Math.sin(i * 1.7) * .14, i); m.rotation.z = Math.cos(i * 2) * .3 } soft(kx, 1, kz, 2.2, .22, '#a06ae0'); W.lights.push({ x: kx + .6, y: 1.4, z: kz, color: '#a06ae0', power: 6, dist: 6 }); W.box(kx, kz, .32, .32) }
+    // МЕЛОВОЙ КРУГ со свечами и чашей
+    { const ox = 3.6, oz = 2.8; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 - Math.PI / 2; cand(ox + Math.cos(a) * 1.05, 0, oz + Math.sin(a) * 1.05) } cyl(.2, .14, .14, '#5a5048', ox, .07, oz, 10); const bw = new THREE.Mesh(new THREE.CircleGeometry(.16, 10), em('#6ac0e0', '#2a6a9a')); bw.rotation.x = -Math.PI / 2; W.add(bw, ox, .15, oz); soft(ox, .5, oz, 1.6, .2, '#6ac0e0') }
+    // цветы в горшках и мандрагора
+    for (const [x, z, c] of [[-6.2, 4.7, '#4a7a3a'], [6.3, 4.7, '#5a8a3a'], [-2.4, -4.6, '#3a6a4a']]) { cyl(.22, .16, .34, '#7a4a2a', x, .17, z, 8); for (let i = 0; i < 5; i++) { const m = bx(.08, .4, .2, c, x + Math.cos(i * 1.3) * .08, .5, z + Math.sin(i * 1.3) * .08, i * 1.3); m.rotation.z = Math.cos(i * 1.3) * .4 } W.circle(x, z, .25) }
+    { cyl(.2, .15, .3, '#6a4a3a', 2.4, .15, -4.6, 8); bx(.18, .2, .14, '#c8a878', 2.4, .38, -4.6); bx(.03, .03, .02, '#2a1a10', 2.36, .42, -4.53); bx(.03, .03, .02, '#2a1a10', 2.44, .42, -4.53); for (let i = 0; i < 3; i++) bx(.05, .25, .12, '#4a7a3a', 2.4 + (i - 1) * .06, .58, -4.6, i) }
+    // бочка с водой, мешки трав, стопка книг
+    barrel(-6.2, -3.7); bx(.5, .02, .5, '#2a3a4a', -6.2, .96, -3.7)
+    for (const [x, z] of [[6.3, 2.2], [5.9, 1.7]]) { bx(.46, .5, .4, '#8a7a5a', x, .25, z, x); W.circle(x, z, .3) }
+    { for (let i = 0; i < 5; i++) bx(.42 - i * .03, .08, .3, ['#4a2a3a', '#2a3a4a', '#5a4a2a', '#3a4a2a', '#5a2a2a'][i], -2.6, .04 + i * .08, 3.9, i * .3); W.circle(-2.6, 3.9, .3) }
+    // скамья для больных
+    { bx(1.4, .1, .4, '#4a3424', 5.6, .45, 3.6); for (const d of [-.6, .6]) bx(.1, .45, .35, '#2a1a12', 5.6 + d, .22, 3.6); W.box(5.6, 3.6, .7, .22) }
+    // чёрный кот на краю прилавка
+    cat(1.55, 1.07, -3.55, '#1e1e24', -.4)
+    sconce(-6.85, -3.2, '#ffa060'); sconce(6.85, -3.4, '#ffa060'); sconce(-6.85, 2, '#ffa060'); sconce(6.85, 2.4, '#ffa060'); lantern(-1.6, 4.8); lantern(1.8, 4.8)
+    W.lights.push({ x: 0, y: 2.6, z: .5, color: '#c8b080', power: 4, dist: 10 })
+    dust(34, ['#9ae0b0', '#d0f0a0', '#b8a0f0'], [-6, 6, .4, 2.6, -4, 4])
+    flicker()
   }
+
   if (kind === 'craft') {
-    counter(-.6, -2.6, 4.2, 'Верстак', 'craft'); W.add(iconSprite('w_knife', 1, .5), -1.9, 1.3, -2.6); W.add(iconSprite('wolfhide', 0, .6), .6, 1.35, -2.6); shelf(-.6, -4.25, 4.4, [['silk', 0], ['iron', 0], ['feather', 0], ['gel', 0], ['bone', 0], ['amber', 0], ['wolfhide', 0], ['tusk', 0], ['iceshard', 0], ['coal', 0]]); fireplace(-4.6, -4.05, 1.9)
-    // растянутые шкуры и манекены с плащами
-    for (const [x, id] of [[2.6, 'cloak_wolf'], [3.6, 'cloak_silk'], [4.6, 'cloak_ash']]) { W.add(boxM(.12, 1.2, .12, dark), x, .6, -3.8); W.add(iconSprite(id, 2, .95), x, 1.45, -3.7); W.circle(x, -3.8, .35) }
-    W.add(boxM(1.5, .1, 1, top), 4.2, 1.02, .4); W.add(boxM(.3, 1, .3, dark), 4.2, .5, .4); const bk = boxM(1, .12, .7, lam({ color: '#7a2f2b' })), pg = boxM(.9, .06, .6, lam({ color: '#f3ead2' })); W.add(bk, 4.2, 1.12, .4); W.add(pg, 4.2, 1.2, .4); W.box(4.2, .4, .75, .5); W.triggers.push({ x: 4.2, z: 1.5, r: .8, panel: 'beasts' }); W.labels.push({ x: 4.2, y: 1.9, z: .4, text: 'Книга зверей', kind: 'door', far: 1 })
-    table(-3.6, 1.6, 0); W.add(iconSprite('snowhide', 0, .7), -3.6, 1.3, 1.6); crate(-5.3, 3.4); crate(5.3, 3.5, .6); barrel(5.4, -2.2); barrel(-5.4, -1.8)
+    // ═══ МАСТЕРСКАЯ ФЁКЛЫ: тёплое дерево, шкуры на рамах, прялка, кожевенный чан ═══
+    counter(-.6, -3.3, 4.2, 'Верстак', 'craft'); W.add(iconSprite('w_knife', 1, .5), -1.9, 1.3, -3.3); W.add(iconSprite('wolfhide', 0, .6), .6, 1.35, -3.3)
+    shelf(-.6, -4.95, 4.4, [['silk', 0], ['iron', 0], ['feather', 0], ['gel', 0], ['bone', 0], ['amber', 0], ['wolfhide', 0], ['tusk', 0], ['iceshard', 0], ['coal', 0]])
+    for (let i = 0; i < 8; i++) bx(.06, .7, .03, '#2e1e14', -2.5 + i * .55, .45, -2.89)
+    // на верстаке: ножницы, катушки, мел, линейка, подушечка с иглами, свеча
+    { bx(.2, .02, .05, '#a0a0a8', -1.2, 1.08, -3.1, .4); bx(.2, .02, .05, '#a0a0a8', -1.2, 1.08, -3.1, -.4); for (let i = 0; i < 4; i++) cyl(.06, .06, .12, ['#a02a2a', '#2a5a8a', '#d8b060', '#3a6a3a'][i], -.2 + i * .16, 1.13, -3.45, 8)
+      bx(.6, .015, .06, '#c8b088', .2, 1.07, -3.05, .1); bx(.08, .03, .05, '#f0f0f0', 1.2, 1.08, -3.15); cyl(.09, .09, .07, '#8a2a3a', 1.5, 1.1, -3.4, 8); for (let i = 0; i < 4; i++) bx(.01, .1, .01, '#c8c8d0', 1.47 + (i % 2) * .06, 1.17, -3.42 + (i > 1) * .05); cand(-2.4, 1.08, -3.05); cand(1.3, 1.08, -3.5) }
+    // очаг: греет клей и сушит кожу, рога над ним, чайник
+    fireplace(-5.4, -4.85, 1.9); soft(-5.4, .9, -4, 4, .08)
+    for (const s of [-1, 1]) { bx(.08, .5, .08, '#cfc2a2', -5.4 + s * .35, 2.75, -5.1); bx(.5, .08, .08, '#cfc2a2', -5.4 + s * .7, 2.95, -5.1) } bx(.5, .3, .1, dark, -5.4, 2.5, -5.12)
+    { cyl(.18, .2, .26, '#3a3a40', -4.9, 2.47, -4.85, 8); bx(.12, .04, .04, '#3a3a40', -4.7, 2.52, -4.85) }
+    // РАМЫ С РАСТЯНУТЫМИ ШКУРАМИ на левой стене
+    for (const [z, c, w] of [[-2.2, '#7a6450', 1.1], [-.6, '#e8e4dc', .9], [1.1, '#5a4a3a', 1.2], [2.8, '#a07a50', 1]]) { const fr = '#4a3424'; bx(.08, 1.4, .07, fr, -6.9, 1.6, z - w / 2 - .1); bx(.08, 1.4, .07, fr, -6.9, 1.6, z + w / 2 + .1); bx(.08, .07, w + .3, fr, -6.9, 2.3, z); bx(.08, .07, w + .3, fr, -6.9, .9, z)
+      const hd_ = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.2), lam({ map: tex(cv(16, 18, g => { px(g, c, 2, 1, 12, 16); px(g, c, 0, 3, 16, 4); px(g, c, 1, 12, 14, 4); px(g, '#00000022', 6, 2, 4, 14); for (let i = 0; i < 8; i++) px(g, '#ffffff10', 3 + (i * 5) % 10, 2 + (i * 7) % 14, 2, 1) })), transparent: true, alphaTest: .5, side: THREE.DoubleSide })); hd_.rotation.y = Math.PI / 2; W.add(hd_, -6.86, 1.6, z)
+      for (const [dy, dz] of [[.6, -w / 2], [.6, w / 2], [-.6, -w / 2], [-.6, w / 2]]) bx(.02, .02, .14, '#c8b088', -6.86, 1.6 + dy * .95, z + dz * .95) }
+    // КОЖЕВЕННЫЙ ЧАН с бурой водой и свисающей шкурой
+    { barrel(-5.8, -.9); const lq = new THREE.Mesh(new THREE.CircleGeometry(.36, 10), lam({ color: '#4a3018', emissive: '#100800' })); lq.rotation.x = -Math.PI / 2; W.add(lq, -5.8, .97, -.9); bx(.5, .5, .04, '#7a6450', -5.5, .75, -.6, .4) }
+    // ПРЯЛКА: колесо крутится
+    { const px_ = -4.6, pz = 2.4; bx(1, .1, .3, '#5a3e28', px_, .35, pz); for (const [dx, h] of [[-.4, .45], [.4, .45]]) bx(.07, h, .07, '#3a2618', px_ + dx, h / 2, pz); bx(.06, .7, .06, '#3a2618', px_ - .25, .7, pz); const wh = new THREE.Mesh(new THREE.TorusGeometry(.38, .03, 4, 14), M_('#6a4a2a')); W.add(wh, px_ - .25, .95, pz + .02); wh.rotation.y = Math.PI / 2
+      for (let i = 0; i < 4; i++) { const sp = boxM(.02, .74, .02, M_('#5a3e28')); sp.rotation.x = i * Math.PI / 4; wh.add(sp) } bx(.08, .25, .08, '#e8dcc0', px_ + .35, .55, pz); W.circle(px_, pz, .5); W.anim.push(t => wh.rotation.x = t * 2.2) }
+    stool(-4.6, 1.5)
+    // МАНЕКЕНЫ с плащами
+    for (const [x, id] of [[2.6, 'cloak_wolf'], [3.7, 'cloak_silk'], [4.8, 'cloak_ash']]) { W.add(boxM(.12, 1.2, .12, dark), x, .6, -4.5); bx(.5, .06, .5, '#3a2618', x, .03, -4.5); bx(.4, .08, .12, '#3a2618', x, 1.22, -4.5); W.add(iconSprite(id, 2, .95), x, 1.45, -4.4); W.circle(x, -4.5, .35) }
+    // верёвка с крашеными отрезами над манекенами
+    { bx(4.6, .02, .02, '#c8b088', 3.9, 2.75, -3.6); for (let i = 0; i < 7; i++) { const cl = new THREE.Mesh(new THREE.PlaneGeometry(.42, .55 + (i % 3) * .15), lam({ color: ['#8a2a3a', '#2a5a7a', '#c8a040', '#3a6a3a', '#6a3a7a', '#a05a2a', '#e8e0d0'][i], side: THREE.DoubleSide })); W.add(cl, 1.95 + i * .62, 2.75 - (.55 + (i % 3) * .15) / 2, -3.6) } }
+    // КНИГА ЗВЕРЕЙ на кафедре
+    { const lx = 4.4, lz = .4; W.add(boxM(.35, 1, .35, dark), lx, .5, lz); bx(.9, .08, .7, '#5a3e28', lx, 1.02, lz); const bk = boxM(.85, .1, .62, lam({ color: '#7a2f2b' })), pg = boxM(.8, .05, .56, lam({ color: '#f3ead2' })); bk.rotation.x = pg.rotation.x = .25; W.add(bk, lx, 1.12, lz); W.add(pg, lx, 1.19, lz); bx(.02, .06, .5, '#7a2f2b', lx, 1.22, lz, 0).rotation.x = .25; cand(lx + .55, 1.06, lz - .25); bx(.06, .3, .06, '#c8b088', lx - .3, 1.32, lz - .2, 0).rotation.z = .5
+      W.box(lx, lz, .5, .4); W.triggers.push({ x: lx, z: lz + 1.1, r: .8, panel: 'beasts' }); W.labels.push({ x: lx, y: 1.9, z: lz, text: 'Книга зверей', kind: 'door', far: 1 }) }
+    // ШВЕЙНЫЙ СТОЛ с лампой и раскроем
+    { const sx = 2.7, sz = 2.1; bx(1.5, .1, .8, '#6a4a32', sx, .8, sz); for (const [dx, dz] of [[-.65, -.3], [.65, -.3], [-.65, .3], [.65, .3]]) bx(.1, .8, .1, '#3a2618', sx + dx, .4, sz + dz); W.box(sx, sz, .8, .45)
+      bx(.8, .02, .5, '#3a4a6a', sx - .1, .86, sz, .2); for (let i = 0; i < 5; i++) bx(.12, .005, .02, '#f0f0f0', sx - .3 + i * .1, .875, sz - .1); bx(.16, .2, .16, '#2a2628', sx + .55, .95, sz - .2); bx(.12, .14, .12, '#ffd090', sx + .55, .96, sz - .2); soft(sx + .55, 1, sz - .2, 1.3, .16); stool(sx, sz + .85) }
+    // меха кучей, корзины шерсти, катушки на стене, кот в корзине
+    { for (let i = 0; i < 6; i++) bx(.7 - i * .06, .14, .5, ['#7a6450', '#e8e4dc', '#5a4a3a', '#a07a50', '#8a8a8a', '#c8b898'][i], 5.5, .07 + i * .13, 3.4, i * .4); W.circle(5.5, 3.4, .45) }
+    for (const [x, z, c] of [[6.2, 2.3, '#e8e0d0'], [6.3, 4.5, '#c8a878']]) { cyl(.3, .24, .36, '#8a6a3a', x, .18, z, 10); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.13, 6, 4), M_(i % 2 ? c : '#a02a3a')); W.add(m, x + Math.cos(i * 1.6) * .12, .4, z + Math.sin(i * 1.6) * .12) } W.circle(x, z, .32) }
+    cat(6.3, .42, 4.5, '#d08a4a', 2.2)
+    { bx(.08, .06, 2.2, '#4a3424', 6.9, 1.6, -.6); for (let i = 0; i < 7; i++) { bx(.12, .04, .04, '#3a2618', 6.84, 1.6, -1.5 + i * .3); const sp = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .14, 8), M_(['#a02a2a', '#2a5a8a', '#d8b060', '#3a6a3a', '#6a3a7a', '#e8e0d0', '#a05a2a'][i])); sp.rotation.z = Math.PI / 2; W.add(sp, 6.75, 1.68, -1.5 + i * .3) } }
+    // стружка, ящики, бочка
+    crate(-6.2, 4.4); crate(-5.5, 4.6, .6); barrel(6.2, -2.4); bx(.6, .5, .4, '#a8946a', -3, .25, -4.6); W.circle(-3, -4.6, .35)
+    sconce(-6.85, -3.6); sconce(6.85, -3.2); sconce(-6.85, 4); sconce(6.85, 1.6); lantern(-1.8, 4.8); lantern(1.4, 4.9); W.lights.push({ x: 0, y: 2.6, z: .3, color: '#ff9a55', power: 5, dist: 10 })
+    herbs(-4.4, -4.85, -3.4, -4.85, 3)
+    dust(36, ['#e0b080', '#ffd8a0', '#f0e8d8'], [-6, 6, .5, 2.6, -4, 4])
+    flicker()
   }
+
   if (kind === 'guild') {
-    counter(2.9, -2.7, 3.2, 'Писарь: кланы', 'clan'); const bd = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.7), lam({ emissive: '#2a2420', map: tex(cv(48, 26, g => { px(g, '#3d2a25', 0, 0, 48, 26); px(g, '#8a6040', 2, 2, 44, 22); [[4, 4], [14, 5], [25, 3], [36, 5], [6, 14], [17, 15], [28, 13], [37, 15]].forEach(([x, y], i) => { px(g, i % 3 ? '#eee3cd' : '#d8c49a', x, y, 8, 8); px(g, '#7a6a5a', x + 1, y + 3, 6, 1); px(g, '#7a6a5a', x + 1, y + 5, 4, 1); px(g, '#cf3a3a', x + 3, y, 2, 2) }) })) })); W.add(bd, -3, 1.6, -4.4)
-    W.triggers.push({ x: -3, z: -3.4, r: 1.05, panel: 'guild' }); W.labels.push({ x: -3, y: 2.9, z: -4.2, text: 'Доска заданий', kind: 'door', far: 1 }); for (const x of [.75, 5.3]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.9), lam({ color: x > 1 ? '#8f2f2c' : '#2f4a7a', side: THREE.DoubleSide })); W.add(b, x, 1.85, -4.4) }
-    table(-3.6, 1.5, 3); table(3.4, 1.6, 2); crate(5.3, 3.5, .6)
+    // ═══ ГИЛЬДИЯ: каменный зал, знамёна кланов, череп дракона, военный стол, очаг ═══
+    counter(3, -3.6, 3.2, 'Писарь: кланы', 'clan'); for (let i = 0; i < 6; i++) bx(.06, .7, .03, '#2e1e14', 1.6 + i * .56, .45, -3.19)
+    { bx(.5, .04, .34, '#2a3a5a', 2.4, 1.08, -3.6, .2); bx(.46, .03, .3, '#e8dcc0', 2.4, 1.11, -3.6, .2); bx(.02, .2, .02, '#f0ece0', 2.7, 1.2, -3.45, .3); cyl(.06, .06, .08, '#1a1410', 2.75, 1.1, -3.4, 6); for (let i = 0; i < 4; i++) bx(.26, .04, .1, '#d8c49a', 3.6 + (i % 2) * .05, 1.08 + i * .04, -3.5, i * .2); cyl(.1, .1, .06, '#b08a40', 4.2, 1.09, -3.7, 10); cand(1.65, 1.08, -3.4); cand(4.35, 1.08, -3.45) }
+    // шкаф со свитками за писарем
+    { for (const y of [.9, 1.6, 2.3]) bx(3.2, .08, .45, dark, 3, y, -5.3); for (const x of [1.4, 4.6]) bx(.1, 2.5, .45, dark, x, 1.25, -5.3); for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const y = [.9, 1.6, 2.3][k]; if ((i + k) % 4 === 3) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .34, 6), M_('#e8dcc0')); s.rotation.z = Math.PI / 2; W.add(s, 1.75 + i * .32, y + .1, -5.25) } else bx(.12, .36 + (i % 3) * .06, .3, ['#5a2a2a', '#2a3a5a', '#3a4a2a', '#5a4a2a', '#4a2a4a'][(i + k) % 5], 1.7 + i * .32, y + .22 + (i % 3) * .03, -5.3) } }
+    // ДОСКА ЗАДАНИЙ в раме со свечами
+    { const bd = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.7), lam({ emissive: '#2a2420', map: tex(cv(48, 26, g => { px(g, '#3d2a25', 0, 0, 48, 26); px(g, '#8a6040', 2, 2, 44, 22); [[4, 4], [14, 5], [25, 3], [36, 5], [6, 14], [17, 15], [28, 13], [37, 15]].forEach(([x, y], i) => { px(g, i % 3 ? '#eee3cd' : '#d8c49a', x, y, 8, 8); px(g, '#7a6a5a', x + 1, y + 3, 6, 1); px(g, '#7a6a5a', x + 1, y + 5, 4, 1); px(g, '#cf3a3a', x + 3, y, 2, 2) }) })) })); W.add(bd, -3, 1.6, -5.5)
+      bx(3.4, .1, .1, '#3a2618', -3, 2.5, -5.48); bx(3.4, .1, .1, '#3a2618', -3, .7, -5.48); for (const x of [-4.7, -1.3]) bx(.1, 1.9, .1, '#3a2618', x, 1.6, -5.48)
+      W.triggers.push({ x: -3, z: -4.25, r: 1.05, panel: 'guild' }); W.labels.push({ x: -3, y: 2.9, z: -5.2, text: 'Доска заданий', kind: 'door', far: 1 }) }
+    // ЧЕРЕП ДРАКОНА над залом
+    { const sx = 0, sy = 2.2, sz = -5.35, B = '#d8d0b8', D = '#a8a088'; bx(.8, .5, .45, B, sx, sy, sz); bx(.46, .28, .8, B, sx, sy - .12, sz + .5); bx(.36, .1, .7, D, sx, sy - .34, sz + .5); for (let i = 0; i < 6; i++) { bx(.04, .13, .04, '#f0ece0', sx - .15 + (i % 2) * .3, sy - .3, sz + .25 + ((i / 2) | 0) * .2) } bx(.05, .05, .05, '#2a2018', sx - .1, sy - .03, sz + .9); bx(.05, .05, .05, '#2a2018', sx + .1, sy - .03, sz + .9); for (let i = 0; i < 4; i++) bx(.06, .14 - i * .02, .12, D, sx, sy + .3 - i * .02, sz - .1 + i * .18)
+      for (const s of [-1, 1]) { bx(.14, .1, .05, em('#c03020', '#701008'), sx + s * .22, sy + .05, sz + .21); const h = bx(.1, .55, .1, D, sx + s * .42, sy + .38, sz); h.rotation.z = -s * .6; const h2 = bx(.08, .3, .08, D, sx + s * .62, sy + .64, sz); h2.rotation.z = -s * 1.1 } soft(sx, sy, sz + .4, 1.4, .1, '#c03020') }
+    // ЗНАМЁНА кланов
+    banner(-5.3, 2.1, -5.45, '#2f4a7a', '#d8b860'); banner(5.6, 2.1, -5.45, '#3a5a2a', '#d8b860'); banner(7.2, 2.1, -5.45, '#8f2f2c', '#e8dcc0')
+    banner(-7.9, 2, -1.6, '#6a3a1a', '#e8dcc0', .9, 1.9, Math.PI / 2); banner(7.9, 2, -1.6, '#2a4a5a', '#d8b860', .9, 1.9, -Math.PI / 2); banner(-7.9, 2, 2.6, '#5a2a2a', '#d8b860', .9, 1.9, Math.PI / 2)
+    // ОЧАГ с трофейными щитами
+    fireplace(-6.9, -5.25, 1.8); soft(-6.9, .9, -4.4, 4, .08); { const m1 = new THREE.Mesh(new THREE.CircleGeometry(.36, 10), M_('#6a2a24')), m2 = new THREE.Mesh(new THREE.CircleGeometry(.36, 10), M_('#2f3f5e')); W.add(m1, -7.4, 2.75, -5.55); W.add(m2, -6.4, 2.75, -5.55); bx(.9, .06, .06, '#8a8a92', -6.9, 2.75, -5.5, 0).rotation.z = .7; bx(.9, .06, .06, '#8a8a92', -6.9, 2.75, -5.5, 0).rotation.z = -.7 }
+    { for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .8, 6), M_(i % 2 ? '#6a4a30' : '#5a3e28')); l.rotation.z = Math.PI / 2; W.add(l, -7.6, .14 + Math.floor(i / 3) * .22, -4.2 + (i % 3) * .26) } W.box(-7.6, -3.95, .45, .45) }
+    // ВОЕННЫЙ СТОЛ с картой и фигурками
+    { const tx = -3.4, tz = 1.2; bx(2.6, .12, 1.5, '#5a3e28', tx, .8, tz); for (const [dx, dz] of [[-1.15, -.6], [1.15, -.6], [-1.15, .6], [1.15, .6]]) bx(.14, .8, .14, '#3a2618', tx + dx, .4, tz + dz); W.box(tx, tz, 1.35, .8)
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.25), lam({ map: tex(cv(46, 25, g => { px(g, '#c8b088', 0, 0, 46, 25); px(g, '#a89068', 0, 0, 46, 1); px(g, '#a89068', 0, 24, 46, 1); for (let i = 0; i < 40; i++) px(g, '#5a7a4a', 4 + (i * 7) % 18, 3 + (i * 5) % 9, 2, 2); for (let i = 0; i < 12; i++) px(g, '#4a6a8a', 26 + (i * 3) % 14, 14 + (i % 4) * 2, 3, 1); for (let x = 6; x < 40; x += 2) px(g, '#8a3a2a', x, 12 + Math.round(Math.sin(x / 4) * 3), 1, 1); px(g, '#6a5a4a', 30, 4, 4, 4); px(g, '#6a5a4a', 10, 17, 3, 3) })) })); mp.rotation.x = -Math.PI / 2; W.add(mp, tx, .87, tz)
+      for (let i = 0; i < 7; i++) { const c = ['#8f2f2c', '#2f4a7a', '#3a5a2a'][i % 3]; bx(.07, .14, .07, c, tx - .8 + (i * .37) % 1.7, .94, tz - .4 + (i * .29) % .8); bx(.09, .04, .09, c, tx - .8 + (i * .37) % 1.7, .89, tz - .4 + (i * .29) % .8) }
+      cand(tx - 1.1, .86, tz - .55); cand(tx + 1.1, .86, tz + .5); bx(.04, .02, .5, '#3a2a1a', tx + .4, .89, tz + .2, .6); cyl(.08, .08, .04, '#b08a40', tx - .3, .89, tz + .45, 8) }
+    table(4.4, 1.8, 2)
+    // МАНЕКЕН для новобранцев
+    { const q = creature('dummy'); W.add(q.g, 6.6, 0, -.6); q.yaw = q.yawT = -Math.PI / 2; W.circle(6.6, -.6, .5); W.anim.push((t, dt) => q.update(dt, 0)) }
+    // доспех чемпиона, оружие на стене, сундук с золотом
+    { W.add(boxM(.12, 1.2, .12, dark), -6.8, .6, 4.3); bx(.5, .06, .5, '#3a2618', -6.8, .03, 4.3); W.add(iconSprite('armor', 3, 1), -6.8, 1.5, 4.4); W.circle(-6.8, 4.3, .35) }
+    { bx(.1, .08, 2.4, '#4a3424', -7.88, 1.3, .2); ;[['w_short', 2], ['w_axe', 2], ['w_hammer', 1]].forEach(([k, q], i) => W.add(iconSprite(k, q, .7), -7.75, 1.75, -.6 + i * .8)) }
+    { const cx = 6.7, cz = 4.3; bx(.9, .5, .6, '#5a3a24', cx, .25, cz); bx(.94, .08, .64, '#b08a40', cx, .5, cz); const lid = bx(.9, .1, .6, '#5a3a24', cx, .62, cz - .25); lid.rotation.x = -.9; lid.position.z = cz - .4; lid.position.y = .8; for (let i = 0; i < 9; i++) cyl(.06, .06, .03, em('#e0b84a', '#6a5010'), cx - .3 + (i % 5) * .15, .55 + (i > 4) * .03, cz - .1 + (i % 3) * .1, 8); soft(cx, .7, cz, 1.2, .15, '#e0b84a'); W.box(cx, cz, .48, .35) }
+    // книжные полки на правой стене
+    { for (const y of [.9, 1.6]) bx(.45, .08, 2.6, dark, 7.75, y, 2.9); for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) bx(.3, .34 + (i % 3) * .05, .12, ['#5a2a2a', '#2a3a5a', '#3a4a2a', '#5a4a2a', '#4a2a4a'][(i + k) % 5], 7.7, [.9, 1.6][k] + .21, 1.8 + i * .3, 0); W.box(7.75, 2.9, .25, 1.35) }
+    // высокие подсвечники и лавка у входа
+    for (const x of [-1.15, 1.15]) { bx(.1, 1.5, .1, '#2a2628', x, .75, -5); bx(.3, .05, .3, '#2a2628', x, 1.5, -5); cand(x, 1.52, -5); bx(.4, .05, .4, '#2a2628', x, .03, -5) }
+    { bx(2, .1, .4, '#4a3424', -4.8, .45, 4.8); for (const d of [-.85, .85]) bx(.1, .45, .35, '#2a1a12', -4.8 + d, .22, 4.8); W.box(-4.8, 4.8, 1, .22) }
+    sconce(-7.85, -2.6); sconce(7.85, -3.4); sconce(-7.85, 3.6); sconce(7.85, .8); lantern(-1.8, 5.3); lantern(1.8, 5.3)
+    W.lights.push({ x: -3.4, y: 2.4, z: 1.2, color: '#ffa060', power: 6, dist: 8 }); W.lights.push({ x: 3, y: 2.4, z: -2.6, color: '#ffa060', power: 6, dist: 8 })
+    dust(30, ['#c8a080', '#e0b890'], [-7, 7, .5, 2.6, -4.5, 4.5])
+    flicker()
   }
   W.folk = makeFolk(W, [], INSIDE[kind].map((p, i) => ({ p, x: spots[i][0], z: spots[i][1], dir: spots[i][2], spot: spots[i][3] }))); INSIDE[kind].forEach((p, i) => { if (i) W.circle(spots[i][0], spots[i][1], .3) })
   return W
