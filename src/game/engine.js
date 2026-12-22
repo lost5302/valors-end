@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { detailAll } from './detail.js'
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import * as R from './rules.js'
@@ -45,7 +46,7 @@ export function mount(canvas, labels) {
   root = canvas; labelRoot = labels
   ren = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false; post = new Post(); soft = (() => { try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render|software/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') } catch { return false } })(); const g0 = gfx; setGfx(soft && gfx === 'auto' && !/shot/.test(location.search) ? 'low' : gfx, true); gfx = g0; if (soft && g0 === 'auto' && !/shot/.test(location.search)) fast = true
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
-  hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .05
+  hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth > 900 ? 2048 : 1536, innerWidth > 900 ? 2048 : 1536); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .05
   lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); fx = new Effects(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = makeD20(); d20.mesh.visible = false; dScene.add(d20.mesh)
   addEventListener('resize', resize); resize()
@@ -56,7 +57,8 @@ export function mount(canvas, labels) {
 }
 function resize() {
   const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; if (!w || !h) return
-  ren.setPixelRatio(clamp(640 / Math.max(h, w * .55), .45, 1.15) * quality); ren.setSize(w, h, false); cam.aspect = dCam.aspect = w / h; cam.updateProjectionMatrix(); dCam.updateProjectionMatrix()
+  // экран в полную чёткость, а мир рисуется в своём пиксельном размере и аккуратно увеличивается: мельче пиксель, больше деталей, без ряби
+  const dpr = Math.min(devicePixelRatio || 1, 2), want = clamp(880 / Math.max(h, w * .55), .5, 1.5) * quality; ren.setPixelRatio(dpr); post.k = Math.min(1, want / dpr); ren.setSize(w, h, false); cam.aspect = dCam.aspect = w / h; cam.updateProjectionMatrix(); dCam.updateProjectionMatrix()
 }
 const CODES = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' }, CHARS = { ц: 'w', ф: 'a', ы: 's', і: 's', в: 'd', w: 'w', a: 'a', s: 's', d: 'd' }
 const key = down => e => {
@@ -73,7 +75,7 @@ export function load(name) {
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.land = name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_') ? buildInterior(name) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  W.group.traverse(o => hot(o.material)); scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.45
+  W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.45
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.6 }
   if (W.wild) W.spawns.forEach((s, k) => { spawn(s.kind, s.lvl, s.x, s.z, s).k = k })
   if (W.delve) {
@@ -215,7 +217,9 @@ export function tick(dt) {
   cam.position.set(target.x + (Math.random() - .5) * shake * .5, .9 + liftC + Math.sin(tiltC) * dist + (Math.random() - .5) * shake * .4, target.z + Math.cos(tiltC) * dist)
   // стартовый экран: низкая камера прямо перед героем; сдвигаем кадр, чтобы он стоял слева (на телефоне сверху)
   if (preview) { const w = root.clientWidth, h = root.clientHeight, p = w / h < .8; target.copy(G.pos); cam.rotation.x = -.1; const D = p ? 21 : w / h < 1.4 ? 13 : 9.4; cam.near = D - 2.4; cam.position.set(G.pos.x, p ? 2.9 : 2.2, G.pos.z + D); cam.setViewOffset(w, h, p ? 0 : w * (w > 1000 ? .3 : .26), p ? h * .11 : w / h < 1.4 ? -h * .07 : -h * .02, w, h); shot = true; for (const f of W.folk?.all || []) if (f.pos.z > G.pos.z - .8 || Math.abs(f.pos.x - G.pos.x) < 1.6 && f.pos.z > 3.5) f.g.visible = false } else if (shot) { shot = false; cam.near = 1; cam.clearViewOffset(); cam.rotation.x = -PITCH }
-  { const q = W.sunPos || [-9, 22, 8]; sun.position.set(target.x + q[0], q[1], target.z + q[2]) }; sun.target.position.set(target.x, 0, target.z - 2)
+  { // тень привязана к сетке своих пикселей: при ходьбе края теней не дрожат
+    const q = W.sunPos || [-9, 22, 8], ts = 40 / sun.shadow.mapSize.x, Z = sv1.set(q[0], q[1], q[2]).normalize(), X = sv2.set(0, 1, 0).cross(Z).normalize(), Y = sv3.copy(Z).cross(X), tx = target.x, tz = target.z - 2, a = tx * X.x + tz * X.z, b = tx * Y.x + tz * Y.z, da = Math.round(a / ts) * ts - a, db = Math.round(b / ts) * ts - b, ox = X.x * da + Y.x * db, oy = X.y * da + Y.y * db, oz = X.z * da + Y.z * db
+    sun.target.position.set(tx + ox, oy, tz + oz); sun.position.set(target.x + q[0] + ox, q[1] + oy, target.z + q[2] + oz) }
   // пять ближайших огней
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
   lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
@@ -424,6 +428,7 @@ export function setPeers(list) {
 function peers(dt, fdt) { for (const e of G.peers.values()) { e.g.visible = !S.battle?.duel; const cs = S.battle?.co && CO.spot(e.p.i); if (cs) { if (!e.busy) { e.g.position.set(cs[0], 0, cs[1]); e.rig.face(Math.atan2(G.bm[0] - cs[0], G.bm[1] - cs[1])) } e.rig.update(fdt, e.run || 0); continue } const q = e.g.position, dx = e.p.x - q.x, dz = e.p.z - q.z, d = Math.hypot(dx, dz); if (d > 7) q.set(e.p.x, 0, e.p.z); else { q.x += dx * Math.min(1, dt * 8); q.z += dz * Math.min(1, dt * 8) } if (d > .12) e.rig.face(Math.atan2(dx, dz)); else e.rig.dir(e.p.d); e.rig.update(dt, d > .06 ? 5 : 0) } }
 
 // ─── Подписи над головами ───
+const sv1 = new THREE.Vector3(), sv2 = new THREE.Vector3(), sv3 = new THREE.Vector3()
 const v3 = new THREE.Vector3(), project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x * .5 + .5) * root.clientWidth, (-v3.y * .5 + .5) * root.clientHeight, v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1] }
 function clearLabels() { labelEls.forEach(e => e.remove()); labelEls.clear() }
 function drawLabels() {

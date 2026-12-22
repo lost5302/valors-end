@@ -1,0 +1,73 @@
+// Мелкая пиксельная фактура поверх всего мира: камешки, трещины, травинки на земле, сколы и прожилки на стенах.
+// Ложится по мировым координатам (без растяжек), вблизи видна каждая крупинка, вдали плавно уходит, чтобы не рябило.
+import * as THREE from 'three'
+
+const N = 128, PPU = 16 // пикселей фактуры на единицу мира
+let T = null
+const rnd = s => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+
+function paint() {
+  const r = rnd(77), top = new Float32Array(N * N).fill(.5), side = new Float32Array(N * N).fill(.5)
+  const at = (A, x, y) => ((y + N * 8) % N) * N + ((x + N * 8) % N)
+  const set = (A, x, y, v) => { A[at(A, x | 0, y | 0)] = v }, add = (A, x, y, v) => { const i = at(A, x | 0, y | 0); A[i] = Math.max(0, Math.min(1, A[i] + v)) }
+  // крупные пятна в три ступени: земля не однотонная, но и не шумная
+  const lf = (x, y, s) => Math.sin(x * .049 * s + 1.3) * Math.cos(y * .061 * s - .7) + Math.sin((x + y) * .083 * s) * .6
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = lf(x, y, 1) + lf(y, x, 2) * .5; top[y * N + x] += Math.round(a * 1.2) * .035; side[y * N + x] += Math.round(lf(x * .5, y * 2, 1) * 1.4) * .03 }
+  // камешки: тёмный низ-право, светлый верх-лево, как нарисовано от руки
+  for (let i = 0; i < 70; i++) { const cx = r() * N, cy = r() * N, rx = 1.2 + r() * 2.6, ry = rx * (.55 + r() * .35), b = .5 + (r() - .5) * .16
+    for (let y = -4; y <= 4; y++) for (let x = -5; x <= 5; x++) { const q = (x / rx) ** 2 + (y / ry) ** 2; if (q > 1) continue; const edge = q > .55, lit = x + y < -rx * .4; set(top, cx + x, cy + y, edge ? (lit ? b + .2 : b - .22) : b + (lit ? .1 : -.02)) }
+    for (let x = -Math.ceil(rx); x <= rx; x++) add(top, cx + x + 1, cy + ry + 1, -.14) }
+  // трещинки и корешки
+  for (let i = 0; i < 16; i++) { let x = r() * N, y = r() * N, d = r() * 6.28; for (let k = 0; k < 9 + r() * 14; k++) { add(top, x, y, -.16); d += (r() - .5) * 1.1; x += Math.cos(d); y += Math.sin(d) } }
+  // травинки: два-три пикселя, светлый кончик
+  for (let i = 0; i < 260; i++) { const x = r() * N | 0, y = r() * N | 0, h = 2 + (r() * 2 | 0); for (let k = 0; k < h; k++) add(top, x + (k === h - 1 && r() < .5 ? 1 : 0), y - k, k === h - 1 ? .16 : .07) ; add(top, x + 1, y, -.08) }
+  // песчинки кучками, а не по одной: так зерно не мерцает
+  for (let i = 0; i < 90; i++) { const x = r() * N, y = r() * N, v = (r() < .5 ? -1 : 1) * (.07 + r() * .06); for (let k = 0; k < 3; k++) add(top, x + (r() * 3 | 0), y + (r() * 2 | 0), v) }
+  // стены: слои, сколы, вертикальные прожилки
+  for (let y = 0; y < N; y += 8 + (r() * 6 | 0)) for (let x = 0; x < N; x++) { if (r() < .9) add(side, x, y, -.12); if (r() < .5) add(side, x, y + 1, .06) }
+  for (let i = 0; i < 46; i++) { const x = r() * N, y = r() * N, w = 2 + r() * 5, h = 1 + r() * 3, b = r() < .5 ? .16 : -.16; for (let a = 0; a < h; a++) for (let c = 0; c < w; c++) add(side, x + c, y + a, a === 0 ? b : b * .45) ; for (let c = 0; c < w; c++) add(side, x + c, y + h, -.1) }
+  for (let i = 0; i < 24; i++) { let x = r() * N, y = r() * N; for (let k = 0; k < 8 + r() * 12; k++) { add(side, x, y, -.11); y += 1; x += (r() * 3 | 0) - 1 } }
+  for (let i = 0; i < 120; i++) add(side, r() * N, r() * N, (r() - .5) * .22)
+  for (const A of [top, side]) { let m = 0; for (const v of A) m += v; m /= A.length; for (let i = 0; i < A.length; i++) A[i] = Math.max(0, Math.min(1, A[i] - m + .5)) }
+  const img = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { img[i * 4] = top[i] * 255; img[i * 4 + 1] = side[i] * 255; img[i * 4 + 2] = 128; img[i * 4 + 3] = 255 }
+  return img
+}
+
+export function detailTex(aniso = 8) {
+  if (T) return T
+  T = new THREE.DataTexture(paint(), N, N, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.NearestFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = aniso; T.needsUpdate = true; return T
+}
+const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) } }
+export const DETAIL = U
+
+const VS = `#include <project_vertex>
+ { vec4 dW = vec4(transformed, 1.);
+ #ifdef USE_INSTANCING
+ dW = instanceMatrix * dW;
+ #endif
+ dW = modelMatrix * dW; vDW = dW.xyz; vec3 dN = objectNormal;
+ #ifdef USE_INSTANCING
+ dN = mat3(instanceMatrix) * dN;
+ #endif
+ vDN = mat3(modelMatrix) * dN; }`
+const FS = `#include <map_fragment>
+ { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW - cameraPosition));
+   vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
+   // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
+   float a0 = texture2D(uDT, A).r, b0 = texture2D(uDT, B).g, c0 = texture2D(uDT, C).g;
+   a0 += (a0 - texture2D(uDT, A - o).r) * .85; b0 += (b0 - texture2D(uDT, B + vec2(0., o.y)).g) * .7; c0 += (c0 - texture2D(uDT, C + vec2(0., o.y)).g) * .7;
+   float v = a0 * n.y + b0 * n.x + c0 * n.z;
+   diffuseColor.rgb *= 1. + (v - .5) * uDK * dd * (2. + n.y * .7); }`
+// навесить фактуру на материал мира (персонажей, стекло, свечение и воду не трогаем)
+export function detailize(m, k) {
+  if (!m || !m.isMeshLambertMaterial || m.userData.dt || m.userData.flash || m.userData.noDetail) return
+  if (m.transparent && !m.alphaTest) return
+  const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }
+    s.vertexShader = 'varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <project_vertex>', VS)
+    s.fragmentShader = 'uniform sampler2D uDT; uniform float uDS, uDK; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS) }
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K
+  m.needsUpdate = true
+}
+export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }
