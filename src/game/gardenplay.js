@@ -13,7 +13,7 @@ const s = (say, who = '', o = {}) => ({ say, who, ...o }), wait = ms => E.wait(m
 // пока история Сада не закончена, выйти нельзя
 export const locked = h => !!h?.garden && !h.garden.end
 // Сад и его дома: внутри лавок вы всё ещё в Саду
-export const inGarden = l => l === 'garden' || !!l?.startsWith?.('in_g_')
+export const inGarden = l => l === 'garden' || l === 'in_wake' || !!l?.startsWith?.('in_g_')
 export const homeOf = h => (locked(h) ? 'garden' : 'town')
 export function gate(t) {
   const h = G.hero; if (t.garden === 'in') return set({ panel: { id: 'gardenin', door: true } })
@@ -22,14 +22,22 @@ export function gate(t) {
 }
 export async function enter() { const h = G.hero; set({ panel: null }); if (h.garden) return E.travel('garden'); h.garden = { at: Date.now() }; await E.travel('garden'); await intro() }
 async function intro() {
-  const p = (x, z) => ({ x, z }), W = G.W; E.place(-62, 95.6); await wait(350)
-  await X.scene([{ at: p(-68, 98), d: 26, p: 34, t: 0, title: 'Сад Сброшенных Кож', sub: 'Кто-то вырос и ушёл. Далеко ли?' }, s('Вы идёте внутри чужой кожи. Она тёплая. Сквозь чешую пробивается зелёный свет.', '', { at: p(-56, 92), d: 22, p: 36, t: 2200 }), s('За спиной что-то мягко сомкнулось.', '', { at: p(-78, 102), d: 20, p: 34, t: 1500, quake: 1 }), s('Вы закрыли глаза всего на миг.', '', { at: p(-54, 84), d: 18, p: 40, t: 1500 })]); set({ fade: true }); sfx('warp'); await wait(700); E.place(...W.roomSpawn); E.look({ x: -55, z: 76, d: 15, t: 0, p: 44 }); await wait(500); set({ fade: false })
-  await X.scene([s('…и проснулись в своей комнате. Та же кровать. Та же свеча. Вы помните Царя Еревана, пыльную улицу и дальше ничего.', '', { at: p(-55, 76), d: 14, p: 42, t: 0 }), s('Только за дверью не Старый Бор.', '', { at: p(-49, 79), d: 22, p: 32, t: 1800 }), s('Там, где должна быть улица, светится вода.', '', { at: p(-6, 60), d: 40, p: 24, h: 2, t: 2800 }), s('А далеко на севере холм медленно поднимается и опускается. Это не холм.', '', { at: p(0, -82), d: 40, p: 21, h: 2.5, t: 3200 }), s('Проснулся? Хорошо. В прошлый раз ты спал дольше.', 'Голос за дверью', { at: p(-45, 84), d: 15, p: 36, t: 1600 })]); toast('Сад не отпустит вас, пока вы не дойдёте до его Матери. Поговорите с Иршей у комнаты', 'good', 'star'); E.commit()
+  const p = (x, z) => ({ x, z }); E.place(-62, 95.6); await wait(350)
+  await X.scene([{ at: p(-68, 98), d: 26, p: 34, t: 0, title: 'Сад Сброшенных Кож', sub: 'Кто-то вырос и ушёл. Далеко ли?' }, s('Вы идёте внутри чужой кожи. Она тёплая. Сквозь чешую пробивается зелёный свет.', '', { at: p(-56, 92), d: 22, p: 36, t: 2200 }), s('За спиной что-то мягко сомкнулось.', '', { at: p(-78, 102), d: 20, p: 34, t: 1500, quake: 1 }), s('Вы закрыли глаза всего на миг.', '', { at: p(-54, 84), d: 18, p: 40, t: 1500 })])
+  G.hero.garden.wake = 1; await E.travel('in_wake', { at: [-3.1, -2.4] }); await wait(400)
+  await X.scene([s('…и проснулись в своей комнате. То же лоскутное одеяло. Та же свеча на тумбочке. Вы помните Царя Еревана, пыльную улицу и дальше ничего.', '', { at: p(-4.4, -3), d: 9, p: 46, t: 0 }), s('Только сквозь щели в полу проросли лианы. А за окном вместо улицы светится что-то бирюзовое.', '', { at: p(0, -4.4), d: 9, p: 30, t: 1800 }), s('Проснулся? Хорошо. В прошлый раз ты спал дольше. Выходи, я жду за дверью.', 'Голос за дверью', { at: p(0, 4.4), d: 10, p: 40, t: 1600 })])
+  toast('Осмотрите комнату: кровать, дневник, сундук и зеркало. Потом выходите за дверь', 'good', 'star'); E.commit()
+}
+// первый выход из комнаты: что стало за дверью
+async function outside() {
+  const p = (x, z) => ({ x, z }); await X.scene([s('Там, где должна быть улица Старого Бора, светится вода.', '', { at: p(-6, 60), d: 40, p: 24, h: 2, t: 2800 }), s('А далеко на севере холм медленно поднимается и опускается. Это не холм.', '', { at: p(0, -82), d: 40, p: 21, h: 2.5, t: 3200 }), s('Ну наконец. Я Ирша. Сад не отпустит тебя, пока ты не дойдёшь до его Матери. Пойдём, покажу дорогу.', 'Ирша', { at: p(-45, 84), d: 15, p: 36, t: 1600 })])
+  toast('Сад не отпустит вас, пока вы не дойдёте до его Матери. Поговорите с Иршей у дома', 'good', 'star'); E.commit()
 }
 // ─── Каждые полсекунды ───
 let warned = 0
 export function watch() {
   SK.watch(); if (S.loc !== 'garden' || !E.free()) return; const h = G.hero, { x, z } = G.pos
+  if (h.garden?.wake && !h.garden.end && !h.seen?.includes('wakeout') && Math.hypot(x + 55, z - 80) < 6) { seen('wakeout'); return void outside() }
   if (TL.wants(h, 'g_mother', 'fate') && Math.hypot(x, z + 80) < 13) return void fate()
   const m = G.mobs.find(q => q.kind === 'ssaera' && !q.dead); if (m && Math.hypot(x - m.g.position.x, z - m.g.position.z) < 12.5 && z < -68 && !h.seen?.includes('meet:ssaera')) { seen('meet:ssaera'); m.calm = 4; const at = { x: 0, z: -82 }; void X.scene([s('Холм поворачивает голову.', '', { at, d: 30, p: 26, t: 1600, quake: 1 }), s('Мальчик из бедной деревни. Опять. Сколько же раз ты будешь засыпать в моей старой коже?', 'Ссаэра, Мать Кож', { at, d: 24, p: 24, h: 1.6 }), s('Однажды я подарила её другому мальчику. Он хотел стать храбрым. Он стал Царём и оставил храбрость здесь. Вот она стоит. С моим вопросом на лице.', 'Ссаэра, Мать Кож', { at, d: 20, p: 24, h: 1.8 }), s('Я не могу отпустить пустое. Покажи, что внутри кто-то есть.', 'Ссаэра, Мать Кож', { at, d: 17, p: 26, h: 2, roar: 1 })], { mob: null }).then(() => { m.rig.play('roar'); m.calm = 1 }) }
   const wb = G.mobs.find(q => q.home?.world); if (wb && !wb.dead && Date.now() > warned && Math.hypot(x - wb.g.position.x, z - wb.g.position.z) < 15) { warned = Date.now() + 9e5; toast('Старая Кожа перед вами. Она бьёт сильно, но рана на ней останется для всех', 'warn') }

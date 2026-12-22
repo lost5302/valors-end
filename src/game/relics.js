@@ -3,6 +3,7 @@
 // Реликвии выпадают только на Поле Тысячи Знамён: у своих хозяев чаще, у прочих врагов изредка.
 
 import { SNAKE_RELICS, SNAKE_SIG } from './serpents.js'
+import { ARMS3 } from './arms3_list.js'
 // ─── Реликвии ───  kind — вид (кто носит и как считается урон), die — кубик, proc — [что вешает, шанс], from — у кого чаще
 export const RELICS = {
   u_emberbow: { name: 'Лук Тлеющей Зари', kind: 'bow', die: [2, 6], proc: ['burn', .3], from: ['charred'], lore: 'Тетива из жилы погорельца. Стрела ещё горит, когда долетает.' },
@@ -61,6 +62,10 @@ export const SIG = {
   w_mirror: R('cast', ['sparks #ffffff #e8f0ff', 'cut #ffffff x.6'], null, null, ['#e8f0ff', '#ffffff']), w_censer: R('spin', ['cloud #e8dcc0 #ffffff x.7', 'embers #ffcf6a #fff0b0 x.5'], null, { c: ['#d8d0c0'], mode: 'rise', rate: 3 }, ['#ffcf6a', '#ffffff']), w_kris: R('stab', ['cut #c890ff x.9', 'swarm #2a1440 #b06af0 x.5'], null, null, ['#c890ff', '#ffffff']),
 }
 Object.assign(SIG, SNAKE_SIG)
+// почерк оружия Сада: движение по роду, вспышка по стихии, свечение и частицы в руке
+{ const ANIM = { sword: 'slash', axe: 'chop', dagger: 'stab', staff: 'cast', mace: 'bash', bow: 'bow' }, CRIT = { sword: 'leapchop', axe: 'spin', dagger: 'ambush', staff: 'summon', mace: 'slam', bow: 'volley' }
+  for (const [id, a] of Object.entries(ARMS3)) { const c = a.gc, x = a.q === 2 ? 1.25 : a.q ? 1.05 : .9; SIG[id] = R(ANIM[a.kind], [`${a.hit} x${(.8 * x).toFixed(2)}`, `ring ${c} x${(.7 * x).toFixed(2)}`], [CRIT[a.kind], `${a.hit} x${(1.6 * x).toFixed(2)}`, `ring ${c} @.15 x${(1.8 * x).toFixed(2)}`, `sparks ${c} #ffffff @.2 x${(1.3 * x).toFixed(2)}`], { c: [c, '#ffffff'], mode: a.mode, rate: 4 + a.q * 3 }, a.kind === 'bow' || a.kind === 'staff' ? [c, '#ffffff'] : undefined) } }
+
 export const relic = id => RELICS[id]
 export const sigOf = id => SIG[id]
 // у какого врага может выпасть реликвия: у своих хозяев 18%, у любого врага второй земли 0,6%

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { use, set, S } from '../store.js'
 import { G, commit } from '../game/engine.js'
 import * as A from '../game/angler.js'
+import * as CO from '../game/coil.js'
 import * as F from '../game/fish.js'
 import * as L from '../game/loot.js'
 import * as R from '../game/rules.js'
@@ -46,6 +47,13 @@ function Pool({ g, w }) {
     <p className="fstat"><span>{g.f ? F.MOVE[g.move][0].toUpperCase() + F.MOVE[g.move].slice(1) : 'Что-то тяжёлое'}</span><b>{left > 0 ? `осталось ${left} м` : 'почти у берега'}</b></p><button className={'leapbtn' + (g.leap ? ' cta' : '')} disabled={!g.leap} onPointerDown={e => { e.preventDefault(); st.current.tap?.() }}>{g.leap ? 'Рыба прыгает! Подсекай, когда кольцо сойдётся' : 'Держите рыбу в луче'}</button></>
 }
 const mix = (a, b) => { const p = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), q = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return `rgb(${p.map((v, i) => (v + q[i]) >> 1)})` }
+// ─── «Змеиные кольца»: подсечка, когда голова змеи в золотом фонарике ───
+function Coil({ c }) {
+  useEffect(() => { const k = e => { if ((e.code === 'Space' || e.code === 'KeyW') && !e.repeat) { e.preventDefault(); CO.tap() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
+  const fresh = !!c.at && Date.now() - c.at < 900
+  return <div className="coilui"><p className="fstat"><span>Подсечки</span><b className="coilhits">{Array.from({ length: c.need || 0 }, (_, i) => <i key={i} className={i < c.hits ? 'on' : ''} />)}</b></p><p className="fstat"><span>Леска</span><b className="coilmiss">{Array.from({ length: c.max || 3 }, (_, i) => <i key={i} className={i < (c.max - c.miss) ? 'on' : ''} />)}</b></p><div className="coiltime"><i style={{ width: Math.round((c.left ?? 1) * 100) + '%' }} /></div>
+    {fresh && <p className={'coilmsg ' + (c.good ? 'g' : 'b')}>{c.msg}</p>}<button className="cta big bang" onPointerDown={e => { e.preventDefault(); CO.tap() }}>Подсечь!</button><p className="hint">Змея кружит под водой. Жмите, когда её голова проходит через <b style={{ color: '#ffe08a' }}>золотой фонарик</b>.</p></div>
+}
 function Cast() { // бегунок: чем ближе к середине, тем лучше рыба
   const [x, setX] = useState(0), r = useRef(0); useEffect(() => { let raf; const t0 = performance.now(), f = n => { r.current = Math.sin((n - t0) / 520); setX(r.current); raf = requestAnimationFrame(f) }; raf = requestAnimationFrame(f); const k = e => { if ((e.code === 'Space' || e.code === 'KeyW') && !e.repeat) { e.preventDefault(); go() } }; addEventListener('keydown', k); return () => { cancelAnimationFrame(raf); removeEventListener('keydown', k) } }, [])
   const go = () => A.cast(Math.max(0, 1 - Math.abs(r.current) * 1.25))
@@ -60,7 +68,7 @@ export default function Fishing() {
       <p className="gain">{f && <span>+{R.fishHeal(h, f)} здоровья{f.boon && f.boon !== 'gold' ? `, ${F.BOON[f.boon]}` : ''}</span>}{g.xp > 0 && <span>+{g.xp} опыта</span>}{g.gold > 0 && <Gold n={'+' + g.gold} />}</p>{g.level && <p className="lvl">Новый уровень: {g.level}!</p>}{g.chest && <p className="gain chest2"><b>Сундук со дна:</b><Gold n={'+' + g.chest.gold} /><span><Ico id={g.chest.mat[0]} size={26} />×{g.chest.mat[1]}</span>{g.chest.it && <span style={{ color: RARITY_COLOR[g.chest.it.rar] }}><Ico id={g.chest.it.icon} rar={g.chest.it.rar} size={26} />{g.chest.it.name}</span>}</p>}
       <div className="row"><button className="cta" onClick={A.again}>Ещё раз</button>{f && h.hp < R.derive(h).hp && L.count(h, 'f_' + g.id) > 0 && <button onClick={() => A.eat(g.id)}>Съесть сейчас</button>}<button onClick={A.stop}>Хватит</button></div></section>
   }
-  return <section className={'rodbox st-' + st}><header><b>{F.WATERS[s.w].name}</b><button className="x" aria-label="Закончить рыбалку" onClick={A.stop}>×</button></header>{st === 'aim' ? <Cast /> : st === 'fight' ? <Pool g={s.fight} w={s.w} /> : <><button className={'big' + (st === 'bite' ? ' cta bang' : '')} onPointerDown={e => { e.preventDefault(); A.strike() }}>{st === 'bite' ? 'Тяни!' : 'Подсечь'}</button><p className="hint" role="status">{{ fly: 'Летит…', wait: 'Ждём. Не подсекайте, пока поплавок не уйдёт под воду.', bite: 'Клюёт!', late: 'Поздно, ушла. Придёт другая.', spook: 'Рано! Рыба испугалась и уплыла.' }[st]}</p></>}</section>
+  return <section className={'rodbox st-' + st}><header><b>{F.WATERS[s.w].name}</b><button className="x" aria-label="Закончить рыбалку" onClick={A.stop}>×</button></header>{st === 'aim' ? <Cast /> : st === 'fight' ? (s.coil ? <Coil c={s.coil} /> : <Pool g={s.fight} w={s.w} />) : <><button className={'big' + (st === 'bite' ? ' cta bang' : '')} onPointerDown={e => { e.preventDefault(); A.strike() }}>{st === 'bite' ? 'Тяни!' : 'Подсечь'}</button><p className="hint" role="status">{{ fly: 'Летит…', wait: 'Ждём. Не подсекайте, пока поплавок не уйдёт под воду.', bite: 'Клюёт!', late: 'Поздно, ушла. Придёт другая.', spook: 'Рано! Рыба испугалась и уплыла.' }[st]}</p></>}</section>
 }
 // ─── Снасти: удочки и продажа рыбы ───
 export function Tackle({ h }) {

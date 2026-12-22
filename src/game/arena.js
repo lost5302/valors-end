@@ -113,7 +113,7 @@ export const pitPrize = (h, i) => Math.round((40 + h.lvl * 18) * PIT[i].k)
 export function pitFight(i) {
   const h = G.hero, P = PIT[i]; if (!P || i > (h.pit || 0) || S.battle) return
   const lvl = Math.max(1, h.lvl + P.d), base = R.makeMob(P.kind, lvl), m = E.spawn(P.kind, lvl, 1.75, 0)
-  m.st = { ...base, name: P.name, pit: i + 1, boss: false, elite: !!P.elite, gold: Math.round(base.gold * 1.5) }; if (P.soft) m.st.hp = m.st.max = Math.round(base.hp * P.soft)
+  const again = i < (h.pit || 0); m.st = { ...base, name: P.name, pit: i + 1, boss: false, elite: !!P.elite && !again, gold: Math.round(base.gold * (again ? .5 : 1.5)), xp: Math.round(base.xp * (again ? .5 : 1)) }; if (P.soft) m.st.hp = m.st.max = Math.round(base.hp * P.soft)
   m.spot = { c: [0, 0], dx: 1.75, dz: 0, dir: 2 }; G.pos.set(-1.75, 0, 0); if (G.W) { G.W.hot = 1; G.W.cheer?.() } set({ panel: null }); sfx('crit'); E.battle(m)
 }
 export function pitWon(m, got) {

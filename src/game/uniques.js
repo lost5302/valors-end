@@ -6,12 +6,13 @@ import { PEND_ART } from './pend_art.js'
 import { RELIC_ART } from './relics_art.js'
 import { SNAKE_ART } from './serpents_art.js'
 import { SNAKE_GEAR_ART, SNAKE_PEND_ART } from './serpents_gear_art.js'
+import { ARMS3_ART } from './arms3_art.js'
 const parse = (a, o) => ({ ...a, arm: 1, rows: a.rows.split('|'), pal: Object.fromEntries(a.pal.match(/.{6}/g).map((c, i) => [String.fromCharCode(97 + i), '#' + c])), ...o })
 export const PEND = Object.fromEntries(Object.entries({ ...PEND_ART, ...SNAKE_PEND_ART }).map(([k, a]) => [k, parse(a, {})]))
 export const ART = {
   ...Object.fromEntries(Object.entries({ ...WEAR_ART, ...MORE_ART }).map(([k, a]) => [k, parse(a, { wear: 1, up: 1, grip: [a.w >> 1, a.h >> 1], d: 8, gl: '' })])),
   ...Object.fromEntries(Object.entries(SNAKE_GEAR_ART).map(([k, a]) => [k, parse(a, { wear: 1, up: 1, grip: [a.w >> 1, a.h >> 1], d: 8 })])),
-  ...Object.fromEntries(Object.entries({ ...ARMS_ART, ...RELIC_ART, ...SNAKE_ART }).map(([k, a]) => [k, { ...a, arm: 1, rows: a.rows.split('|'), pal: Object.fromEntries(a.pal.match(/.{6}/g).map((c, i) => [String.fromCharCode(97 + i), '#' + c])) }])),
+  ...Object.fromEntries(Object.entries({ ...ARMS_ART, ...RELIC_ART, ...SNAKE_ART, ...ARMS3_ART }).map(([k, a]) => [k, { ...a, arm: 1, rows: a.rows.split('|'), pal: Object.fromEntries(a.pal.match(/.{6}/g).map((c, i) => [String.fromCharCode(97 + i), '#' + c])) }])),
   katana: { w: 60, h: 112, grip: [40, 92], pal: {'a': '#fdfcff', 'b': '#f8feff', 'c': '#fcdef0', 'd': '#dbe2f2', 'e': '#bdc5dc', 'f': '#e2accc', 'g': '#cd97b7', 'h': '#f7a3c3', 'i': '#ea94b9', 'j': '#9ea5bf', 'k': '#867b94', 'l': '#c15484', 'm': '#665265', 'n': '#5e3248', 'o': '#3a2e3c', 'p': '#3f0719', 'q': '#252231', 'r': '#1e1925', 's': '#1d1521', 't': '#0f0712', 'u': '#06040f', 'v': '#270111', 'w': '#17020e', 'x': '#020208'}, rows: [
     '............................................................',
     '.................................................ass........',

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import { use } from '../store.js'
 import { thumb, bust, setStage } from '../game/engine.js'
 import { portrait, icon, iconURL, lively, RARITY_COLOR } from '../game/sprites.js'
 import { ART } from '../game/uniques.js'
@@ -19,8 +20,10 @@ export const Gold = ({ n }) => <span className="gold"><i />{n}</span>
 export function ItemRow({ it, children, cmp }) {
   return <li className="item"><Ico id={it.icon} rar={it.rar} size={40} /><div><b style={{ color: RARITY_COLOR[it.rar] }}>{it.name}</b><small>{RARITY[it.rar]}, ур. {it.lvl}. {itemLines(it).join(', ')}</small>{cmp}</div><div className="acts">{children}</div></li>
 }
+// окно одевается под край, где стоит герой: город, лес, поле, Сад, подземелье, арена, деревня
+export const regionOf = loc => !loc ? 'town' : loc === 'garden' || loc === 'in_wake' || loc.startsWith('in_g_') ? 'garden' : loc === 'in_arena' ? 'arena' : loc.startsWith('vil_') ? 'village' : ['forest', 'field', 'dungeon'].includes(loc) ? loc : 'town'
 export function Panel({ title, onClose, children, skin = '' }) {
-  const r = useRef(); useEffect(() => { r.current?.focus() }, [title])
-  return <div className="veil" onPointerDown={e => e.target === e.currentTarget && onClose?.()}><section ref={r} tabIndex={-1} className={'panel ' + skin} role="dialog" aria-label={title}><header><h2>{title}</h2>{onClose && <button className="x" onClick={onClose} aria-label="Закрыть">×</button>}</header><div className="body">{children}</div></section></div>
+  const r = useRef(), loc = use(s => s.loc); useEffect(() => { r.current?.focus() }, [title])
+  return <div className="veil" onPointerDown={e => e.target === e.currentTarget && onClose?.()}><section ref={r} tabIndex={-1} className={'panel reg-' + regionOf(loc) + ' ' + skin} role="dialog" aria-label={title}><i className="pcorner tl" /><i className="pcorner tr" /><i className="pcorner bl" /><i className="pcorner br" /><header><h2>{title}</h2>{onClose && <button className="x" onClick={onClose} aria-label="Закрыть">×</button>}</header><div className="body">{children}</div></section></div>
 }
 export const Stat = ({ children }) => <dl className="stats">{children.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

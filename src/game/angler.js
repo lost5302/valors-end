@@ -8,12 +8,14 @@ import * as L from './loot.js'
 import * as R from './rules.js'
 import { prop } from './voxel.js'
 import { G, E, commit } from './engine.js'
+import * as C from './coil.js'
 const DW = { forge: 'lava', ice: 'ice', temple: 'temple', fungal: 'glow' }
 // ближайшее место, куда долетит поплавок
 export function spot() {
   if (S.loc === 'town') { for (const [x, z, r, q] of [[0, 0, 4.4, 1.6], [0, 35, 3.6, .95]]) { const d = Math.hypot(G.pos.x - x, G.pos.z - z); if (d < r) return { w: 'town', x: x + (G.pos.x - x) / d * q, z: z + (G.pos.z - z) / d * q, y: q > 1 ? .72 : .5 } } return null }
   if (S.loc.startsWith('vil_')) { for (const b of (G.vil?.own ? (G.vil.demo ? G.vil.data : G.hero.vil) : G.vil?.data)?.b || []) if (b[0] === 'pond' || b[0] === 'fountain') { const d = Math.hypot(G.pos.x - b[1], G.pos.z - b[2]); if (d < 3.4) return { w: b[0] === 'pond' ? 'pond' : 'town', x: b[1] + (G.pos.x - b[1]) / d * .6, z: b[2] + (G.pos.z - b[2]) / d * .5, y: b[0] === 'pond' ? .14 : .5 } } return null }
   const look = (ok, r0, r1) => { for (let r = r0; r <= r1; r += .4) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + .2, x = G.pos.x + Math.cos(a) * r, z = G.pos.z + Math.sin(a) * r; if (ok(x, z)) return [x, z] } return null }
+  if (S.loc === 'garden') { const f = G.W.water; if (!f || f(G.pos.x, G.pos.z) > 3.4) return null; const p = look((x, z) => f(x, z) < -1.1 && !G.W.lilies?.some(l => Math.hypot(l.x - x, l.z - z) < 2.6), 1.6, 3.8); return p && { w: 'garden', x: p[0], z: p[1], y: .05 } }
   if (S.loc === 'forest') { const f = G.W.water; if (!f || f(G.pos.x, G.pos.z) > 3.2) return null; const p = look((x, z) => f(x, z) < -.75 && Math.abs(x) < 78, 1.4, 3.8); return p && { w: p[1] < 30 ? 'bog' : Math.hypot(p[0] + 58, (p[1] - 63) * 1.1) < 17 ? 'lake' : 'river', x: p[0], z: p[1], y: .08 } }
   if (S.loc === 'dungeon' && DW[G.W.theme]) { const { g } = G.W.D, N = 46, c = v => Math.floor((v + N) / 2), p = look((x, z) => g[c(z) * N + c(x)] === 4 && Math.abs((x + N) / 2 % 1 - .5) < .36 && Math.abs((z + N) / 2 % 1 - .5) < .36, 1, 2.6); return p && { w: DW[G.W.theme], x: p[0], z: p[1], y: .06 } }
   return null
@@ -33,7 +35,9 @@ export function cast(q) { // q — точность 0..1
 const wait0 = () => { V.catch = F.bite(V.p.w, G.hero, V.q); V.at = 1.4 + Math.random() * 3.4; V.nib = Math.random() < .55 ? V.at * (.35 + Math.random() * .3) : 0; V.t = 0; V.h.task = 'fish'; put({ st: 'wait' }) }
 export function strike() { // потянул удочку
   const st = S.fish?.st; if (st === 'wait') { J.stat(G.hero, 'spook'); sfx('miss'); buzz('light'); put({ st: 'spook' }); V.t = 0; V.dip = 0; return }
-  if (st !== 'bite') return; sfx('crit'); buzz('good'); V.h.play('cheer', 1.6); const { f } = V.catch; put({ st: 'fight', fight: new F.Fight(f, G.hero) })
+  if (st !== 'bite') return; sfx('crit'); buzz('good'); V.h.play('cheer', 1.6); const { f } = V.catch
+  if (V.p.w === 'garden') { put({ st: 'fight', fight: null, coil: {} }); C.start(V.p, f, res => finish(res)); return }
+  put({ st: 'fight', fight: new F.Fight(f, G.hero) })
 }
 export function update(dt) {
   if (!V) return; const { p, bob, line, h } = V, st = S.fish?.st; if (!S.fish) return stop(); V.t += dt; V.life = (V.life || 0) + dt
@@ -42,8 +46,9 @@ export function update(dt) {
   else if (V.fly >= 1 && bob.visible) {
     if (st === 'wait') { V.dip = V.nib && Math.abs(V.t - V.nib) < .22 ? .07 : 0; if (V.nib && V.t > V.nib - .2 && !V.nibbed) { V.nibbed = 1; splash(3); sfx('nib') } if (V.t > V.at) { V.t = 0; V.nibbed = 0; V.dip = .3; splash(12); sfx('bite'); buzz('heavy'); put({ st: 'bite' }) } }
     else if (st === 'bite' && V.t > 1.15 + F.rodOf(G.hero).line * .5) { sfx('miss'); put({ st: 'late' }); V.t = 0; V.dip = 0 } else if ((st === 'late' || st === 'spook') && V.t > 1.1) wait0()
+    else if (st === 'fight' && S.fish.coil) { const hp = C.update(dt); if (hp) { bob.position.copy(hp); V.coilAt = hp } }
     else if (st === 'fight') { const f = S.fish.fight; V.dip = .22 + Math.sin(V.life * 13) * .05; V.sh = f.x; if (Math.random() < dt * (f.on ? 5 : 11)) splash(3) }
-    bob.position.set(p.x + (st === 'fight' ? V.sh * .7 : 0), p.y + Math.sin(V.life * 2.6) * .03 - V.dip, p.z)
+    if (!(st === 'fight' && S.fish.coil)) bob.position.set(p.x + (st === 'fight' ? V.sh * .7 : 0), p.y + Math.sin(V.life * 2.6) * .03 - V.dip, p.z)
   }
   const a = line.geometry.attributes.position, b = bob.position, sag = st === 'fight' ? .05 : .45; for (let i = 0; i < 9; i++) { const k = i / 8; a.setXYZ(i, tip.x + (b.x - tip.x) * k, tip.y + (b.y + .1 - tip.y) * k - Math.sin(k * Math.PI) * sag, tip.z + (b.z - tip.z) * k) } a.needsUpdate = true
 }
@@ -58,6 +63,7 @@ export function finish(g) {
   if (g.got) { J.stat(h, 'sunk'); const n = R.rnd(15, 35) + h.lvl * 9; h.gold += n; got.chest = { gold: n }; const ks = Object.keys(L.MATS).filter(k => !L.MATS[k].fish && L.MATS[k].lvl <= Math.min(5, h.lvl + 1)), k = R.pick(ks), c = R.rnd(2, 4); L.add(h, k, c); got.chest.mat = [k, c]; if (Math.random() < .35 && h.inv.length < R.BAG) { const it = R.makeItem(h.lvl, R.rollRarity(14), R.lootBase(h.cls)); h.inv.push(it); got.chest.it = it } }
   splash(26); sfx(f && f.rar > 2 ? 'level' : 'coin'); buzz('good'); V.h.task = null; V.h.play('cheer'); V.bob.visible = V.line.visible = false; put({ st: 'done', fight: null, got }); commit()
 }
-export function again() { if (!V || S.fish?.st !== 'done') return; V.fly = 1; V.nibbed = 0; set({ fish: { st: 'aim', w: V.p.w } }) }
-export function stop() { const v = V; V = null; if (v) { E.scene().remove(v.bob, v.line); v.h.task = null; v.rod.removeFromParent(); v.hide.forEach(o => (o.visible = true)) } if (S.fish) set({ fish: null }) }
+export function again() { if (!V || S.fish?.st !== 'done') return; V.bob.position.set(V.p.x, V.p.y, V.p.z); V.fly = 1; V.nibbed = 0; set({ fish: { st: 'aim', w: V.p.w } }) }
+export function stop() { C.stop(); const v = V; V = null; if (v) { E.scene().remove(v.bob, v.line); v.h.task = null; v.rod.removeFromParent(); v.hide.forEach(o => (o.visible = true)) } if (S.fish) set({ fish: null }) }
 export function eat(id) { const h = G.hero, f = F.FISH[id], d = R.derive(h); if (!L.count(h, 'f_' + id)) return; if (h.hp >= d.hp && !(f.boon === 'mp' && h.mp < d.mp)) return toast('Вы и так полны сил'); L.add(h, 'f_' + id, -1); h.hp = Math.min(d.hp, h.hp + R.fishHeal(h, f)); if (f.boon === 'mp') h.mp = Math.min(d.mp, h.mp + Math.round(d.mp * .3)); J.stat(h, 'eat'); sfx('heal'); commit() }
+export const dbgV = () => V

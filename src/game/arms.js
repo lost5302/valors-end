@@ -1,4 +1,5 @@
 import { RELICS } from './relics.js'
+import { ARMS3 } from './arms3_list.js'
 // Каталог оружия первой земли: вид (по нему считается урон и кто может носить), название, род, откуда чаще: 0 простое, 1 обычное, 2 хорошее
 const A = (kind, name, g, q = 1, mag = 0) => ({ kind, name, g, q, mag }), M = (name, g, q = 1) => A('staff', name, g, q, 1)
 export const ARMS_LIST = {
@@ -17,8 +18,8 @@ export const KINDS = ['sword', 'axe', 'dagger', 'staff', 'mace', 'bow']
 // главный рисунок вида: значки умений, вывески, оружие старых записей
 export const FACE = { sword: 'w_short', axe: 'w_axe', dagger: 'w_knife', staff: 'w_crook', mace: 'w_hammer', bow: 'w_bow' }
 // какого вида это оружие; у катаны и прочего вид совпадает с названием
-export const kindOf = icon => ARMS_LIST[icon]?.kind || RELICS[icon]?.kind || icon
-export const isArm = icon => Object.hasOwn(ARMS_LIST, icon) || Object.hasOwn(RELICS, icon) || KINDS.includes(icon) || icon === 'katana'
+export const kindOf = icon => ARMS_LIST[icon]?.kind || ARMS3[icon]?.kind || RELICS[icon]?.kind || icon
+export const isArm = icon => Object.hasOwn(ARMS_LIST, icon) || Object.hasOwn(ARMS3, icon) || Object.hasOwn(RELICS, icon) || KINDS.includes(icon) || icon === 'katana'
 const byKind = Object.fromEntries(KINDS.map(k => [k, Object.keys(ARMS_LIST).filter(i => ARMS_LIST[i].kind === k)]))
 const ODDS = [[5, 2, .6, .5, 1], [2.5, 3, 1.5, 1, 1], [.6, 2, 3.5, 4, 2]]
 // случайный предмет нужного вида: чем реже вещь, тем чаще попадаются красивые
@@ -30,3 +31,8 @@ export function modern(it, cls) {
   let n = 0; for (const c of String(it.id || it.name)) n = (n * 31 + c.charCodeAt(0)) >>> 0; const l = OLD[it.icon]; it.icon = cls === 'mage' && it.icon === 'dagger' ? 'w_kris' : l[n % l.length]; return true
 }
 export const WEAPS = [...Object.keys(ARMS_LIST), 'katana', ...Object.keys(RELICS)]
+
+// ─── Оружие Сада Сброшенных Кож: по 50 видов на род. Выпадает вид, которого у героя ещё нет, пока такие остаются ───
+export { ARMS3 }
+const byKind3 = Object.fromEntries(KINDS.map(k => [k, Object.keys(ARMS3).filter(i => ARMS3[i].kind === k)]))
+export function pickArm3(kind, rar, rand, have = []) { const all = byKind3[kind], fresh = all.filter(i => !have.includes(i)), l = fresh.length ? fresh : all, w = l.map(i => ODDS[ARMS3[i].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l[l.length - 1] }

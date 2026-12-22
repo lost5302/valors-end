@@ -1,7 +1,7 @@
 // Панели свободных домов главной аллеи и распорядителя арены.
 // У каждого дома своя маленькая механика: усиление на полчаса, ежедневное испытание или игра.
 import React, { useEffect, useRef, useState } from 'react'
-import { set, toast } from '../store.js'
+import { set, toast, use } from '../store.js'
 import { G, commit } from '../game/engine.js'
 import * as R from '../game/rules.js'
 import * as L from '../game/loot.js'
@@ -63,7 +63,7 @@ export function Sky({ h }) {
   const done = h.sky === today(), [st, setSt] = useState(done ? 'done' : 'idle'), [tries, setTries] = useState(3), [comet, setComet] = useState(null), t = useRef(), stars = useRef(Array.from({ length: 46 }, () => [Math.random() * 100, Math.random() * 100, Math.random() < .2 ? 3 : 2, Math.random() * 3]))
   useEffect(() => () => clearTimeout(t.current), [])
   const fly = n => { if (n <= 0) { setSt('miss'); H().sky = today(); commit(); return } setComet(null); t.current = setTimeout(() => { setComet({ x: 10 + Math.random() * 70, y: 8 + Math.random() * 55, k: Math.random() }); t.current = setTimeout(() => { setTries(q => { fly(q - 1); return q - 1 }) }, 1100) }, 700 + Math.random() * 1600) }
-  const start = () => { setSt('watch'); setTries(3); fly(3) }
+  const start = () => { H().sky = today(); commit(); setSt('watch'); setTries(3); fly(3) }
   const catchIt = () => { if (!comet || st !== 'watch') return; clearTimeout(t.current); setComet(null); setSt('won'); const q = H(); q.sky = today(); const g = 20 + q.lvl * 8; q.gold += g; xp(30 + q.lvl * 14); sfx('crit'); buff('Под счастливой звездой', { crit: 1, hit: 1 }, 45); toast(`Звезда поймана! +${g} золота`, 'good') }
   return <Panel title="Обсерватория звездочёта Ильмара" onClose={close}><p>«Раз в ночь над городом падает звезда. Кто успеет её заметить, того она запомнит. Смотрите в окуляр и жмите, как только увидите».</p><Boon h={h} />
     <div className={'obsky' + (st === 'watch' ? ' live' : '')}>{stars.current.map(([x, y, s, d], i) => <i key={i} className="st" style={{ left: x + '%', top: y + '%', width: s, height: s, animationDelay: d + 's' }} />)}{comet && <button className="comet" style={{ left: comet.x + '%', top: comet.y + '%' }} onPointerDown={catchIt} aria-label="Падающая звезда" />}</div>
@@ -112,4 +112,19 @@ export function Clock({ h }) {
     <p><button className="cta" disabled={over} onClick={tryIt}>Повернуть ключ ({max - st.tries.length})</button></p>
     <ol className="tries">{st.tries.map(([g, a, b], i) => <li key={i}><span>{g.map(v => RUNES[v]).join(' ')}</span><span>{Array.from({ length: a }, (_, k) => <i key={'a' + k} className="lamp g" />)}{Array.from({ length: b }, (_, k) => <i key={'b' + k} className="lamp y" />)}{!a && !b && <small>пусто</small>}</span></li>)}</ol>
     {st.won ? <p className="boon">Щёлк! Сундук открыт. Новый код будет завтра.</p> : st.tries.length >= max ? <p className="hint">Маятник замер. Код был: {code.map(v => RUNES[v]).join(' ')}. Завтра новый.</p> : null}</Panel>
+}
+
+// ─── Комната героя в Саду: кровать, дневник, зеркало, сундук ───
+const DIARY = ['«Весна. Мама сшила одеяло из старых плащей. Каждая заплатка — чей-то поход».', '«Ходил к межевому камню за воротами. Там стёрто имя и написано: Уйду ненадолго. Вернусь королём. Кто так пишет на камнях?»', '«Царь Ереван проезжал по улице. Смотрел мимо всех, будто кого-то искал».', '«Завтра пойду смотреть, что за полем. Только до опушки. Честно».']
+export function Wake({ h }) {
+  const p = use(s => s.panel), d = R.derive(h), [, upd] = useState(0), now = Date.now(), k = p?.d
+  if (k === 'bed') { const wait = Math.max(0, (h.bedT || 0) - now), full = h.hp >= d.hp && h.mp >= d.mp
+    const sleep = () => { const q = H(); q.hp = d.hp; q.mp = d.mp; q.bedT = Date.now() + 15 * 60000; sfx('heal'); commit(); toast('Вы выспались в своей кровати. Сад за окном шептал до утра', 'good'); close() }
+    return <Panel title="Ваша кровать" onClose={close}><p>Лоскутное одеяло пахнет домом. Подушка ещё помнит, как вы на ней проснулись. За окном светится то, чего в Старом Бору не было.</p><Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" /><Bar v={h.mp} max={d.mp} kind="mp" label="Мана" /><p><button className="cta" disabled={!!wait || full} onClick={sleep}>{full ? 'Вы полны сил' : wait ? `Сон не идёт, ещё ${Math.ceil(wait / 60000)} мин.` : 'Поспать'}</button></p><p className="hint">Свой дом лечит бесплатно, но уснуть получается раз в четверть часа.</p></Panel> }
+  if (k === 'diary') return <Panel title="Ваш дневник" onClose={close}><p className="hint">Ваш почерк. Чернила выцвели, как будто прошли годы.</p>{DIARY.map((t, i) => <p key={i} className="lookt">{t}</p>)}<p className="lookt" style={{ color: 'var(--verd)' }}>Последняя страница исписана чужой рукой, мелко, будто чешуёй: «Ты здесь уже был. Сорок один раз. В этот раз дойди до конца».</p></Panel>
+  if (k === 'mirror') { const used = h.mirror === today(), look = () => { H().mirror = today(); buff('Знакомое лицо', { wis: 1, hit: 1 }, 30); upd(x => x + 1) }
+    return <Panel title="Зеркало" onClose={close}><p>Из зеркала на вас смотрит ваше лицо. Чуть старше, чем вы помните. На миг зрачки вытягиваются в щёлки, как у змеи, и снова становятся круглыми.</p><Boon h={h} />{used ? <p className="hint">Сегодня вы уже смотрели себе в глаза. Хватит.</p> : <p><button className="cta" onClick={look}>Не отводить взгляд</button></p>}</Panel> }
+  if (k === 'chest') { const done = h.homeChest, open = () => { const q = H(); if (q.homeChest) return; q.homeChest = 1; const g = 40 + q.lvl * 10; q.gold += g; q.pots.hp += 3; q.pots.mp += 2; sfx('level'); commit(); toast(`В сундуке ваши запасы: ${g} золота, 3 зелья здоровья и 2 маны`, 'good'); upd(x => x + 1) }
+    return <Panel title="Сундук" onClose={close}><p>{done ? 'Пусто. Только запах дома и детский рисунок: человечек с мечом и огромная змея.' : 'Тот самый сундук, куда вы прятали заначку от мамы. Замок поддаётся с первого раза.'}</p>{!done && <p><button className="cta" onClick={open}>Открыть</button></p>}</Panel> }
+  return null
 }

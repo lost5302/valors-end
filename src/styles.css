@@ -274,3 +274,40 @@ body:has(.moves) .coach.inbattle{opacity:0}
 /* счётчик онлайна под карточкой героя */
 .plate .onl{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:14px;color:#cfe8d8}.plate .onl i{width:8px;height:8px;border-radius:50%;background:#5ad07a;box-shadow:0 0 6px #5ad07a;animation:onl 2s infinite}.plate .onl b{color:#eafff0}.plate .onl span{color:#b3a5b4;margin-left:6px}
 @keyframes onl{50%{opacity:.45}}
+.coilui{display:grid;gap:6px}.coilhits,.coilmiss{display:flex;gap:5px}.coilhits i,.coilmiss i{width:16px;height:16px;border-radius:50%;background:#2a2230;border:2px solid #4c3b58}.coilhits i.on{background:#ffe08a;box-shadow:0 0 8px #ffe08a;border-color:#ffe08a}.coilmiss i.on{background:#7affe0;border-color:#7affe0}.coiltime{height:6px;background:#1b1422}.coiltime i{display:block;height:100%;background:linear-gradient(90deg,#3ff0d8,#ffe08a);transition:width .3s}.coilmsg{text-align:center;font:900 26px var(--pf);margin:0;animation:pop .5s}.coilmsg.g{color:#ffe08a}.coilmsg.b{color:#ff8a7a}@keyframes pop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+/* ── Окна: рамка с уголками, шапка с золотой каймой, одежда под край ── */
+.panel{position:relative;box-shadow:0 0 0 3px #0d090f,inset 0 0 0 3px var(--pl,var(--line)),inset 0 0 0 5px #0d090f,inset 0 0 0 6px var(--pa,#8a6a3a66),0 16px 0 #0007,0 0 40px #0008}
+.panel header{background:linear-gradient(180deg,var(--ph1,#3d2e4a),var(--ph2,#2a2033));border-bottom:2px solid var(--pa,#8a6a3a);box-shadow:inset 0 -1px #ffffff12,0 2px 0 #0d090f}
+.panel header h2{text-shadow:0 2px 0 #0009;color:var(--pt,var(--bone))}
+.panel>.body{background:var(--pb,none)}
+.pcorner{position:absolute;width:14px;height:14px;z-index:3;pointer-events:none;background:var(--pa,#8a6a3a);clip-path:polygon(0 0,100% 0,100% 30%,30% 30%,30% 100%,0 100%);opacity:.95}
+.pcorner.tl{left:4px;top:4px}.pcorner.tr{right:4px;top:4px;transform:scaleX(-1)}.pcorner.bl{left:4px;bottom:4px;transform:scaleY(-1)}.pcorner.br{right:4px;bottom:4px;transform:scale(-1)}
+.reg-town{--pa:#c8964a;--ph1:#4a3424;--ph2:#33231a;--pl:#6a4a32}
+.reg-forest{--pa:#7fb05a;--ph1:#2a3a24;--ph2:#1c2a18;--pl:#3f5a34;--pb:linear-gradient(180deg,#00000000,#1c2a1830)}
+.reg-field{--pa:#b8b0a0;--ph1:#3a3438;--ph2:#262226;--pl:#5a4e52;--pb:linear-gradient(180deg,#00000000,#3a181820)}
+.reg-garden{--pa:#3ff0d8;--ph1:#123a3a;--ph2:#0a2626;--pl:#1f6a68;--pt:#d8fff4;--pb:radial-gradient(ellipse at 50% 0,#3ff0d814,transparent 60%)}
+.reg-dungeon{--pa:#8a7aa0;--ph1:#241c2c;--ph2:#15101a;--pl:#3c3048}
+.reg-arena{--pa:#e0b44c;--ph1:#5a2a24;--ph2:#3a1a16;--pl:#8a4a2a}
+.reg-village{--pa:#d8b070;--ph1:#4a3a24;--ph2:#33281a;--pl:#6a5034}
+/* ── Кнопки: металлическая окантовка, свет сверху, нажатие вниз ── */
+button,.btn{background:linear-gradient(180deg,#4a3958 0%,#3a2b47 46%,#2c2036 100%);box-shadow:0 0 0 2px #0d090f,inset 0 0 0 1px #c8a05a55,inset 0 2px #ffffff26,inset 0 -3px #0008,0 3px 0 #0009;text-shadow:0 1px 0 #000b;transition:transform .07s,filter .15s}
+button:hover:not(:disabled){background:linear-gradient(180deg,#5c4870,#47365c 46%,#352844);filter:brightness(1.06)}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 2px #0d090f,inset 0 0 0 1px #e0b860,inset 0 3px #0007,0 1px 0 #0009}
+button:disabled{filter:grayscale(.55) brightness(.78)}
+.cta{background:linear-gradient(180deg,#e0663e,#b8432c 52%,#8a2a1e);box-shadow:0 0 0 2px #0d090f,inset 0 0 0 1px #ffd08aa0,inset 0 2px #ffffff4a,inset 0 -3px #0007,0 3px 0 #0009,0 0 16px #e2603f40}
+.cta:hover:not(:disabled){background:linear-gradient(180deg,#f07a4e,#c84e36 52%,#9a3222)}
+.reg-garden .cta{background:linear-gradient(180deg,#2fc8b4,#1a8a80 52%,#0e5a54);box-shadow:0 0 0 2px #0d090f,inset 0 0 0 1px #c8fff4a0,inset 0 2px #ffffff4a,inset 0 -3px #0007,0 3px 0 #0009,0 0 16px #3ff0d840}
+.tools button{background:radial-gradient(circle at 50% 30%,#4e3c5e,#2a1f34 70%);box-shadow:0 0 0 2px #0d090f,inset 0 0 0 2px #c8a05a66,inset 0 2px #ffffff22,inset 0 -4px #0009,0 4px 0 #000a;border-radius:6px}
+.tools button:hover:not(:disabled){background:radial-gradient(circle at 50% 30%,#64507a,#3a2c48 70%)}
+.item{transition:background .15s}.item:hover{background:#ffffff08}
+/* ── Окно победы: портрет врага в лучах, цвет по семейству ── */
+.loot .foe{position:relative;display:grid;justify-items:center;gap:2px;margin:-4px 0 10px;padding:14px 0 10px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,var(--fc,#e0b44c)33,transparent 65%)}
+.loot .foe img{position:relative;z-index:1;filter:drop-shadow(0 4px 0 #0008) drop-shadow(0 0 10px var(--fc,#e0b44c));animation:foein .55s cubic-bezier(.2,1.6,.4,1)}
+.loot .foe b{position:relative;z-index:1;font:900 28px var(--pf);color:var(--fc,#e0b44c);text-shadow:0 2px 0 #000,0 0 14px var(--fc,#e0b44c);letter-spacing:1px}
+.loot .foe small{position:relative;z-index:1;color:var(--dim)}
+.loot .rays{position:absolute;left:50%;top:44%;width:340px;height:340px;margin:-170px;background:repeating-conic-gradient(var(--fc,#e0b44c)22 0 8deg,transparent 8deg 22deg);animation:spin 14s linear infinite;mask:radial-gradient(circle,#000 20%,transparent 68%);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.loot .spark{position:absolute;left:50%;top:44%;width:6px;height:6px;background:var(--fc,#e0b44c);box-shadow:0 0 6px var(--fc,#e0b44c);transform:rotate(var(--a)) translateY(-20px);animation:burst 1.1s var(--d) ease-out forwards;opacity:0}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateY(-10px) scale(1.4)}100%{opacity:0;transform:rotate(var(--a)) translateY(-120px) scale(.4)}}@keyframes foein{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.loot.boss .foe b{font-size:34px}.loot.boss{--pa:#ffd04a}
+.fam-slime{--fc:#8ce040}.fam-beast{--fc:#d8b070}.fam-spider{--fc:#b878ff}.fam-orc{--fc:#a8c040}.fam-undead{--fc:#e8e0c8}.fam-fire{--fc:#ff8a3a}.fam-ice{--fc:#8ae0ff}.fam-snake{--fc:#3ff0d8}.fam-blood{--fc:#ff5a5a}.fam-steel{--fc:#c8d0e0}.fam-dragon{--fc:#ffb040}.fam-foe{--fc:#e0b44c}
+@media (prefers-reduced-motion:reduce){.loot .rays,.loot .spark,.loot .foe img{animation:none}}

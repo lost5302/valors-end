@@ -81,6 +81,7 @@ function hot(m, k = 1.6) { if (!m?.isMeshBasicMaterial || m.transparent || m.use
 export function load(name) {
   if (G.W) { SW.reset(); scene.remove(G.W.group); G.W.dispose() }
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
+  R.where.have = G.hero ? [...(G.hero.inv || []), ...Object.values(G.hero.eq || {})].filter(Boolean).map(i => i.icon) : []
   R.where.land = GP.inGarden(name) ? 3 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_g_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
   W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
@@ -281,7 +282,7 @@ let doorHint = 0
 function touch() {
   const W = G.W, { x, z } = G.pos, hit = W.triggers.find(t => Math.hypot(t.x - x, t.z - z) < t.r)
   if (!hit) { armed = true; if (S.panel?.door) set({ panel: null }) }
-  else if (armed) { armed = false; if (hit.garden) return void GP.gate(hit); if (hit.down) return void X.down(); if (hit.cart) return void X.ride(); if (hit.secret) return X.secret(hit); if (hit.stone) return X.stone(hit); if (hit.leave) return set({ panel: { id: 'leave', door: true } }); if (hit.to) return void travel(hit.to); if (hit.warp) return void warp(hit); set({ panel: { id: hit.panel, d: hit.d, door: true } }); sfx('coin') }
+  else if (armed) { armed = false; if (hit.garden) return void GP.gate(hit); if (hit.down) return void X.down(); if (hit.cart) return void X.ride(); if (hit.secret) return X.secret(hit); if (hit.stone) return X.stone(hit); if (hit.leave) return set({ panel: { id: 'leave', door: true } }); if (hit.to) return void travel(hit.to, hit.at ? { at: hit.at } : {}); if (hit.warp) return void warp(hit); set({ panel: { id: hit.panel, d: hit.d, door: true } }); sfx('coin') }
   if (W.wild) { finds(); const c = W.chests.find(c => !c.open && Math.hypot(c.x - x, c.z - z) < 1.25); if (c) { c.open = true; chest(c, 1) } return }
   if (S.loc !== 'dungeon') return
   const D = S.dungeon; if (W.delve) X.traps(T)
@@ -296,7 +297,7 @@ async function chest(c, wild) {
   if (ok) give(R.makeItem(h.lvl + R.rnd(0, 1), R.rollRarity(r === 20 ? 40 : 12), R.lootBase(h.cls)), got); if (Math.random() < .6) { h.pots.hp++; got.pot = 'hp' }
   commit(); set({ loot: got })
 }
-function give(it, got) { if (G.hero.inv.length >= R.BAG) { G.hero.gold += R.sellPrice(it); got.full = true } else { G.hero.inv.push(it); got.items.push(it) } }
+function give(it, got) { R.where.have?.push(it.icon); if (G.hero.inv.length >= R.BAG) { G.hero.gold += R.sellPrice(it); got.full = true } else { G.hero.inv.push(it); got.items.push(it) } }
 
 // ─── Бросок d20 ───
 export async function roll({ who, title, bonus, dc, crit = 20, vs = 'Сложность' }) {
@@ -352,11 +353,27 @@ async function strike({ run: runF, who, rig, from, foe, frig, to, move, dodges, 
   if (ranged) { if (miss) evade(); for (let i = 1; i < shots; i++) setTimeout(() => S.battle && shoot(from, to, ranged), (i * 170) / (G.fast ? 50 : 1)); await shoot(from, to, ranged, big) }
   if (anim === 'iai') { const s0 = rig.g.position.clone(), q = l + 1.5 - reach; await tween(110, k => { rig.g.position.set(s0.x + (dx / l) * q * k, 0, s0.z + (dz / l) * q * k); sparks.emit(rig.g.position.x, .9, rig.g.position.z, ['#ff9ac0', '#ffffff'], 3, { v: .4, up: .3, g: 0, size: .1, life: .4 }) }) }
   if (!miss || crit) show(); if (crit && !G.fast) stop3 = .1
+  // добивание: замедление, камера ближе, вспышка в цвет удара, своя для каждого класса
+  if (fatal && who === 'me' && !miss) finisher(to, list, dx, dz, l)
   if (outcome === 'hit' || crit) { frig.play(crit && !fatal ? 'knock' : 'hit'); frig.flash(crit ? '#b8862a' : '#ffffff'); sparks.emit(to[0] - (dx / l) * .3, y, to[1] - (dz / l) * .3, ranged || ['#ffffff', '#ffe9b0', '#ff8a6a'], crit ? 34 : 15, { v: crit ? 5 : 3.2, up: 3, size: crit ? .17 : .12 }) }
   else if (outcome === 'block') { frig.play('block'); sparks.emit(to[0] - (dx / l) * .6, y, to[1] - (dz / l) * .6, ['#ffffff', '#9ad0ff'], 16, { v: 3, up: 1.8, size: .09 }) }
   onHit?.(); await a.done; if (crit) await wait(260); if (dz2) await dz2.done
   if (anim === 'iai') { rig.face(Math.atan2(-dx, -dz)); const p0 = rig.g.position.clone(); run(7); await tween(420, k => { const e = smooth(k), o = Math.sin(e * Math.PI) * .9; rig.g.position.set(p0.x + (from[0] - p0.x) * e - (dz / l) * o, 0, p0.z + (from[1] - p0.z) * e + (dx / l) * o) }); run(0); rig.face(Math.atan2(dx, dz)) }
   else if (!away && reach > .2) { run(-3); await tween(240, k => at(1 - smooth(k))); run(0) } rig.g.position.set(from[0], 0, from[1])
+}
+
+const FIN = {
+  warrior: c => [`spikes ${c} #ffffff x1.6`, `ring ${c} x2.4`, `rocks #3a3038 ${c} @.1 x1.2`, 'ring #ffffff @.15 x1.8'],
+  rogue: c => [`cut ${c} x1.8`, `cut #ffffff @.08 m x1.8`, `cut ${c} @.16 x2`, `sparks ${c} #ffffff @.2 x1.8`],
+  ranger: c => [`rain ${c} #ffffff x1.3`, `ring ${c} @.1 x2`, `sparks ${c} #ffffff @.2 x1.6`],
+  mage: c => [`pillar ${c} #ffffff x1.5`, `stars ${c} #ffffff @.1 x1.8`, `ring ${c} @.15 x2.4`, 'ring #ffffff @.25 x1.6'],
+  priest: c => [`pillar #fff6d0 ${c} x1.4`, `petals ${c} #ffffff @.1 x1.6`, `ring #ffe08a @.15 x2.2`, `stars #ffffff ${c} @.2 x1.4`],
+}
+function finisher(to, list, dx, dz, l) {
+  if (G.fast) return; const c = (list.map(f => parseFx(f).c?.[0]).find(Boolean)) || '#ffe08a', cls = G.hero?.cls in FIN ? G.hero.cls : 'warrior'
+  stop3 = .42; zoom = 1.25; shake = .55; sfx('crit'); buzz('heavy')
+  for (const f of FIN[cls](c)) { const q = parseFx(f); fx.play({ ...q, x: to[0], z: to[1], dx: dx / l, dz: dz / l, ang: Math.atan2(dx, dz), h: 1.2 }) }
+  sparks.emit(to[0], 1, to[1], [c, '#ffffff', '#fff0b0'], 46, { v: 5.5, up: 4, size: .16, life: 1.1 }); pop(to, 'Добивание!', 'crit')
 }
 export async function act(id) {
   const b = S.battle; if (!b || b.phase !== 'player') return
@@ -414,7 +431,7 @@ const place0 = (x, z) => { G.pos.set(x, 0, z); G.runH = G.runM = 0; G.yaw = YAW[
 async function win(m, shared) {
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
   PT.won(m, shared); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
-  if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss }, dg = S.loc === 'dungeon'
+  if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
   h.gold += mob.gold
   if (mob.boss) { give(R.makeItem(h.lvl + 1, 4, R.lootBase(h.cls), R.MOBS[m.kind].of), got); give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
   else if (mob.elite) { give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
