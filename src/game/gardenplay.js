@@ -16,7 +16,7 @@ export const homeOf = h => (locked(h) ? 'garden' : 'town')
 export function gate(t) {
   const h = G.hero; if (t.garden === 'in') return set({ panel: { id: 'gardenin', door: true } })
   if (locked(h)) { sfx('miss'); buzz('bad'); return set({ panel: { id: 'look', title: 'Кожа сомкнулась', text: 'Там, где был вход, теперь гладкая тёплая чешуя. Она поднимается и опускается, будто дышит. Сад не отпустит вас, пока вы не дойдёте до Матери Кож.', note: 'Рынок, лавка и мастерская ждут вас внутри Сада', door: true } }) }
-  return E.travel('field', { at: [64, 98.2] })
+  return E.travel('field', { at: [64, 93.4] })
 }
 export async function enter() { const h = G.hero; set({ panel: null }); if (h.garden) return E.travel('garden'); h.garden = { at: Date.now() }; await E.travel('garden'); await intro() }
 async function intro() {
