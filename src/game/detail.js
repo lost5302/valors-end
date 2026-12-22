@@ -37,7 +37,13 @@ export function detailTex(aniso = 8) {
   if (T) return T
   T = new THREE.DataTexture(paint(), N, N, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.NearestFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = aniso; T.needsUpdate = true; return T
 }
-const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) } }
+// мягкий шум для теней от облаков
+let CL = null
+function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n * 4), r = rnd(5), g = Float32Array.from({ length: 16 * 16 }, r), sm = k => k * k * (3 - 2 * k)
+  const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
+  CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
+const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -50,24 +56,35 @@ const VS = `#include <project_vertex>
  dN = mat3(instanceMatrix) * dN;
  #endif
  vDN = mat3(modelMatrix) * dN; }`
+// ветер: кроны, папоротник и трава покачиваются, у каждого куста своя фаза
+const SW = `#include <begin_vertex>
+ if (uSW > 0.) { vec3 ip = vec3(0.);
+ #ifdef USE_INSTANCING
+ ip = instanceMatrix[3].xyz;
+ #endif
+ vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg; transformed.x += sw; transformed.z += sw * .45; }`
 const FS = `#include <map_fragment>
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
    float a0 = texture2D(uDT, A).r, b0 = texture2D(uDT, B).g, c0 = texture2D(uDT, C).g;
    a0 += (a0 - texture2D(uDT, A - o).r) * .85; b0 += (b0 - texture2D(uDT, B + vec2(0., o.y)).g) * .7; c0 += (c0 - texture2D(uDT, C + vec2(0., o.y)).g) * .7;
-   float v = a0 * n.y + b0 * n.x + c0 * n.z;
-   diffuseColor.rgb *= 1. + (v - .5) * uDK * dd * (2. + n.y * .7); }`
+   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd;
+   diffuseColor.rgb *= 1. + (v - .5) * k * (2. + n.y * .9);
+   // светлое на земле теплее, тёмное холоднее: земля играет цветом, а не только яркостью
+   diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.9, .96, 1.1), vec3(1.08, 1.03, .88), clamp(v * 1.6 - .3, 0., 1.)), n.y * k * 1.2);
+   // тени облаков плывут по земле ступенями, как в пиксельной картинке
+   if (uCO > 0. && vDW.z < uCZ) { vec2 cq = P.xz * .011 + vec2(uT * .006, uT * .0035); float cl = texture2D(uCL, cq).r * .7 + texture2D(uCL, cq * 2.3 + .37).r * .3; cl = floor(smoothstep(.38, .62, cl) * 4.) / 4.; diffuseColor.rgb *= mix(1.05, .7, cl * uCO); } }`
 // навесить фактуру на материал мира (персонажей, стекло, свечение и воду не трогаем)
 export function detailize(m, k) {
   if (!m || !m.isMeshLambertMaterial || m.userData.dt || m.userData.flash || m.userData.noDetail) return
   if (m.transparent && !m.alphaTest) return
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }
-    s.vertexShader = 'varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <project_vertex>', VS)
-    s.fragmentShader = 'uniform sampler2D uDT; uniform float uDS, uDK; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS) }
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }
+    s.vertexShader = 'uniform float uT, uSW; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
+    s.fragmentShader = 'uniform sampler2D uDT, uCL; uniform float uDS, uDK, uT, uCO, uCZ; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS) }
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true
 }
-export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }
+export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); U.uCL.value = cloudTex(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }

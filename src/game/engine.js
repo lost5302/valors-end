@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { detailAll } from './detail.js'
+import { detailAll, DETAIL } from './detail.js'
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import * as R from './rules.js'
@@ -75,7 +75,7 @@ export function load(name) {
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.land = name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_') ? buildInterior(name) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.45
+  W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.45
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.6 }
   if (W.wild) W.spawns.forEach((s, k) => { spawn(s.kind, s.lvl, s.x, s.z, s).k = k })
   if (W.delve) {
@@ -124,11 +124,16 @@ export const starCount = h => starsLeft(h)
 export function showSaved(h) { if (preview?.id === h.id) return; showPreview(h.race, h.cls, h.look, h.eq.weapon?.icon); scene.remove(heroM.g); heroM = heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)); scene.add(heroM.g); heroM.g.position.copy(G.pos); heroM.yaw = heroM.yawT = preview.turn; heroM.play('cheer'); preview.id = h.id }
 export const turnPreview = d => { if (preview) heroM.yawT = preview.turn += d }
 const STAND = [-1.2, 6.6]
+const SPOT_OK = l => l === 'town' || l === 'forest' || l === 'field' || (typeof l === 'string' && l.startsWith('in_'))
+let spotT = 0
 export function start(hero) {
   preview = null; G.hero = hero; if (heroM) scene.remove(heroM.g); QB.tickBoard(hero); heroM = null; dress()
   R.modernHero(hero); if (hero.eq.weapon && !canUse(hero, hero.eq.weapon.icon)) { const i = hero.inv.findIndex(x => x.slot === 'weapon' && canUse(hero, x.icon)), nw = i >= 0 ? hero.inv.splice(i, 1)[0] : R.makeItem(hero.lvl, 1, R.CLASSES[hero.cls].weapon); hero.inv.push(hero.eq.weapon); hero.eq.weapon = nw }
   const d = R.derive(hero); hero.hp = clamp(hero.hp || 1, 1, d.hp); hero.mp = clamp(hero.mp || 0, 0, d.mp)
-  load('town'); place(0, 4.6); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); beat = 0; if (hero.vil) ST.publish()
+  // герой возвращается туда, где вышел из игры: город, его дома, лес или поле (из подземелья — к последнему месту снаружи)
+  const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' || hero.field)
+  let at = null; if (ok) { try { load(sp.loc); if (!G.W.blocked?.(sp.x, sp.z, .38)) at = [sp.x, sp.z] } catch { at = null } } if (!at) { load('town'); at = [0, 4.6] }
+  place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); beat = 0; if (hero.vil) ST.publish()
 }
 // сообщить о выполненном задании
 const note = (list, all) => list.forEach(q => q.msg ? (all || q.full) && toast(q.msg, q.full ? 'good' : '', q.full ? 'star' : undefined) : q.full && toast(`«${q.q.name}»: готово, вернитесь к доске`, 'good', 'star'))
@@ -156,7 +161,7 @@ export function commit(now) { const h = G.hero; if (!h) return; if (S.screen ===
 let walked = 0, still = 0
 function life(go) { const h = G.hero; if (!h) return; if (walked > 25) { J.stat(h, 'walk', Math.round(walked)); walked = 0 } still = go ? 0 : still + .5; if (still === 180) J.stat(h, 'idle'); const t = new Date().getHours(); if ((t === 3 || t === 4) && !J.ev(h, 'night')) J.stat(h, 'night') }
 function chronicle(h) { J.scan(h); const l = J.check(h); if (!l.length) return; if (l.length > 3) toast(`Летопись: подвигов засчитано ${l.length}, +${l.reduce((a, x) => a + x[1], 0)} золота`, 'good', 'star'); else l.forEach(([a, g]) => toast(`Подвиг «${a.name}», +${g} золота${a.title ? `. Прозвище: ${a.title}` : ''}`, 'good', 'star')); sfx('level') }
-export const flush = () => { clearTimeout(saveT); if (G.hero && S.screen === 'game') cloud.push(G.hero) }
+export const flush = () => { clearTimeout(saveT); if (G.hero && S.screen === 'game') { cloud.saveLocal(G.hero); cloud.push(G.hero) } }
 
 // ─── Кадр ───
 function loop() {
@@ -192,6 +197,8 @@ export function tick(dt) {
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } }
   if (free && W.blocked(G.pos.x, G.pos.z)) unstick()
+  if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && G.W && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
+  DETAIL.uT.value = (DETAIL.uT.value + dt) % 10000
   if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp

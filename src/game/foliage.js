@@ -49,9 +49,9 @@ export function foliage() {
   const M = (map, o) => { const m = new THREE.MeshLambertMaterial({ map, vertexColors: true, ...o }); if (o?.side === THREE.DoubleSide) { m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);') }; m.customProgramCacheKey = () => 'leafcard' } return m }, A = { alphaTest: .5, side: THREE.DoubleSide }
   const block = pic(32, 32, px => { const q = rnd(21); px(gray(.8), 0, 0, 32, 32); for (let i = 0; i < 90; i++) px(gray(.66 + q() * .3), q() * 32, q() * 32, 3 + q() * 8, 1 + (q() * 2 | 0)); for (let i = 0; i < 7; i++) px(gray(.64), q() * 28, q() * 30, 3 + q() * 5, 1); px(gray(1), 0, 0, 32, 2); px(gray(.92), 0, 0, 2, 32); px(gray(.56), 0, 30, 32, 2); px(gray(.62), 30, 0, 2, 32); for (const [x, y] of [[0, 0], [29, 1], [1, 28], [28, 29]]) px(gray(.6 + q() * .2), x, y, 3, 2) })
   const solid = pic(16, 16, px => { const q = rnd(3); px(gray(.95), 0, 0, 16, 16); for (let i = 0; i < 26; i++) px(gray(.84 + q() * .16), q() * 16, q() * 16, 2 + q() * 4, 1); px(gray(1), 0, 0, 16, 1); px(gray(.74), 0, 15, 16, 1); px(gray(.82), 15, 0, 1, 16) })
-  const pm = M(dabs), rm = M(stone), gm = M(blades, A)
+  const pm = M(dabs), rm = M(stone), gm = M(blades, A), sway = (m, k) => (m.userData.sway = k, m); sway(pm, .035); sway(gm, .09)
   return (kit = { tex: { block, solid, stone, dabs }, geo: { pad: pad(3), pad2: pad(17), fringe: fringe(5), skirt: skirt(2), skirt2: skirt(12), trunk: trunk(), rock: rock(4), rock2: rock(15), slab: rock(7, 1), slab2: rock(23, 1), fern: fern(6), tuft: tuft() },
-    mat: { pad: pm, pad2: pm, fringe: M(edge, A), skirt: M(scale, A), skirt2: M(scale, A), trunk: M(bark), rock: rm, rock2: rm, slab: rm, slab2: rm, fern: M(frond, A), tuft: gm }, noShadow: new Set(['tuft', 'glow', 'grass', 'fringe']) })
+    mat: { pad: pm, pad2: pm, fringe: sway(M(edge, A), .04), skirt: sway(M(scale, A), .025), skirt2: sway(M(scale, A), .025), trunk: M(bark), rock: rm, rock2: rm, slab: rm, slab2: rm, fern: sway(M(frond, A), .07), tuft: gm }, noShadow: new Set(['tuft', 'glow', 'grass', 'fringe']) })
 }
 
 // ─── Земля ───  считает каждый пиксель: pick(X, Z, v) даёт цвет [r,g,b] и множитель; v — тон мазка 0…3

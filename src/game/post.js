@@ -10,6 +10,8 @@ void main(){
  #ifdef AO
  float d=D(u),o=0.;if(d<far*.9){float r=clamp(26./d,.5,2.2);for(int i=0;i<8;i++){float a=float(i)*.7854+h(floor(u/px))*.6;vec2 q=vec2(cos(a),sin(a))*px*(i<4?3.:6.5)*r;float e=d-D(u+q);o+=smoothstep(.06,.5,e)*(1.-smoothstep(1.1,2.6,e));}c*=1.-ao*min(1.,o/5.);
   float up=D(u+vec2(0.,px.y*1.5))-d,dn=d-D(u-vec2(0.,px.y*1.5));c*=1.+.6*smoothstep(.3,1.4,up)*(1.-smoothstep(30.,60.,d))*(.35+min(1.,dot(c,vec3(.6))*3.))-.16*smoothstep(.5,1.8,dn);}
+  // тёмный контур по краю ближнего предмета, как обводка в пиксель-арте
+  if(d<far*.8){float e=max(max(D(u+vec2(px.x,0.)),D(u-vec2(px.x,0.))),max(D(u+vec2(0.,px.y)),D(u-vec2(0.,px.y))))-d;c*=1.-.5*smoothstep(.6,1.1,e/max(d*.05,.45))*(1.-smoothstep(45.,90.,d));}
  c+=texture2D(gl,u).rgb*glow;
  #endif
  float l=dot(c,vec3(.2126,.7152,.0722));
