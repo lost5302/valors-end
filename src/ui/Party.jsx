@@ -4,7 +4,7 @@ import * as P from '../game/party.js'
 import { CLASSES } from '../game/rules.js'
 import { DELVES } from '../game/delve.js'
 import { Panel, Face, Ico } from './bits.jsx'
-const PLACE = { town: 'Город', forest: 'Шепчущий лес', field: 'Поле Тысячи Знамён', in_tavern: 'Таверна', in_bakery: 'Пекарня', in_banya: 'Баня', in_fate: 'Шатёр гадалки', in_sky: 'Обсерватория', in_dice: 'Игорный дом', in_museum: 'Дом-музей', in_clock: 'Дом часовщика', in_guild: 'Гильдия', in_smith: 'Оружейная лавка', in_alchemy: 'Зельевар', in_craft: 'Мастерская', in_arena: 'Арена' }
+const PLACE = { town: 'Город', forest: 'Шепчущий лес', field: 'Поле Тысячи Знамён', garden: 'Сад Сброшенных Кож', in_tavern: 'Таверна', in_bakery: 'Пекарня', in_banya: 'Баня', in_fate: 'Шатёр гадалки', in_sky: 'Обсерватория', in_dice: 'Игорный дом', in_museum: 'Дом-музей', in_clock: 'Дом часовщика', in_guild: 'Гильдия', in_smith: 'Оружейная лавка', in_alchemy: 'Зельевар', in_craft: 'Мастерская', in_arena: 'Арена' }
 const where = m => !m.on ? 'отошёл от игры' : m.l === 'dungeon' ? `${DELVES[m.d]?.name || 'Подземелье'}${m.fl > 1 ? `, ярус ${m.fl}` : ''}` : m.l.startsWith('vil_') ? 'Деревня' : PLACE[m.l] || 'В пути'
 // полоски друзей под плашкой героя
 export function Mates() {

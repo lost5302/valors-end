@@ -101,3 +101,32 @@ revoke all on public.characters, public.clans, public.members, public.villages, 
 grant select, insert, update, delete on public.characters, public.members, public.villages to authenticated;
 grant select, insert on public.clans to authenticated;
 grant all on public.characters, public.clans, public.members, public.villages, public.tg_links, public.link_codes to service_role;
+
+-- Мировой босс Старая Кожа: раны от всех игроков. Приползает каждые 2 часа на 30 минут (миграция world_boss_wounds)
+create table if not exists public.world_boss (epoch bigint primary key, wounds int not null default 0);
+create table if not exists public.world_boss_hits (epoch bigint not null, user_id uuid not null references auth.users(id) on delete cascade, n int not null default 0, last_at timestamptz not null default now(), primary key (epoch, user_id));
+create index if not exists world_boss_hits_user on public.world_boss_hits (user_id);
+alter table public.world_boss enable row level security;
+alter table public.world_boss_hits enable row level security;
+drop policy if exists "world boss read" on public.world_boss;
+create policy "world boss read" on public.world_boss for select to authenticated using (true);
+create or replace function public.wound_boss(p_epoch bigint) returns int
+language plpgsql security definer set search_path = public as $$
+declare e bigint := floor(extract(epoch from now()) / 7200); w int; ok boolean;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if p_epoch <> e then select wounds into w from world_boss where epoch = p_epoch; return coalesce(w, 0); end if;
+  -- не чаще одной раны в 20 секунд с одного аккаунта
+  insert into world_boss_hits as h (epoch, user_id, n) values (e, auth.uid(), 1)
+  on conflict (epoch, user_id) do update set n = h.n + 1, last_at = now() where h.last_at < now() - interval '20 seconds' returning true into ok;
+  if ok then
+    insert into world_boss as b (epoch, wounds) values (e, 1) on conflict (epoch) do update set wounds = b.wounds + 1 returning wounds into w;
+    delete from world_boss_hits where epoch < e - 24; delete from world_boss where epoch < e - 24;
+  else select wounds into w from world_boss where epoch = e; end if;
+  return coalesce(w, 0);
+end $$;
+revoke all on public.world_boss, public.world_boss_hits from anon, authenticated;
+grant select on public.world_boss to authenticated;
+grant all on public.world_boss, public.world_boss_hits to service_role;
+revoke execute on function public.wound_boss(bigint) from public, anon;
+grant execute on function public.wound_boss(bigint) to authenticated;

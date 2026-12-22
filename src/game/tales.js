@@ -1,6 +1,7 @@
 // Истории лесных жителей: личные задания, которые дают сами персонажи. Каждая проходится один раз.
 // steps: ev — что засчитывается, n — сколько, goal — что написать в списке дел
 import { FIELD_TALES, FIELDERS, FIELD_WALKERS, DELVERS } from './fieldtales.js'
+import { GARDEN_TALES } from './serpents.js'
 const S = (ev, n, goal) => ({ ev, n, goal })
 export const TALES = [
   { id: 'mill', who: 'zhdan', name: 'Колесо встало', lvl: 1, gold: 70, xp: 45, gear: ['amulet', 1], back: 'Вернуться к мельнику Ждану',
@@ -36,10 +37,11 @@ export const TALES = [
     wait: ['Знамёна багровые, стоят у шатров. Три штуки.', 'Гурт силён, но бьёт широко. Когда заносит меч, закрывайся.'], thanks: 'Без знамён они просто орки. А просто орков я знаю, они отойдут. Это меч… нет, теперь это твоё.',
     after: ['Наши уже спорят, куда идти. Спорят, значит, живые.', 'Царь пришлёт других. Но не завтра.'], steps: [S('find:banner', 3, 'Сорвать знамёна Царя в лагере орков'), S('kill:warlord', 1, 'Победить воеводу Гурта')] },
   ...FIELD_TALES,
+  ...GARDEN_TALES,
 ]
 export const byWho = Object.fromEntries(TALES.map(t => [t.who, t])), byId = Object.fromEntries(TALES.map(t => [t.id, t]))
 const st = (h, id) => h.tales?.[id]
-export const state = (h, id) => { const s = st(h, id); return !s ? 'new' : s.done ? 'done' : s.i >= byId[id].steps.length ? 'full' : 'on' }
+export const state = (h, id) => { const s = st(h, id); return !s ? (byId[id].req?.some(q => !h.tales?.[q]?.done) ? 'lock' : 'new') : s.done ? 'done' : s.i >= byId[id].steps.length ? 'full' : 'on' }
 export const running = h => TALES.filter(t => ['on', 'full'].includes(state(h, t.id)))
 export function goal(h, t) { const s = st(h, t.id), q = t.steps[s.i]; return q ? { text: q.goal, k: s.k, n: q.n } : { text: t.back, full: true } }
 export function start(h, id) { if (st(h, id)) return; (h.tales ||= {})[id] = { i: 0, k: 0, seen: [] } }

@@ -3,6 +3,7 @@ import * as R from './rules.js'
 import { canUse } from './skills.js'
 import { KINDS } from './arms.js'
 import { FISH } from './fish.js'
+import { SNAKE_MATS, SNAKE_LOOT, SNAKE_REGION, SNAKE_RECIPES, SNAKE_CLOAKS } from './serpents.js'
 // id: [название, уровень, рисунок, цвет, светлый, тёмный]
 const M = (name, lvl, pic, c, l, d) => ({ name, lvl, pic, c, l, d })
 export const MATS = {
@@ -20,6 +21,7 @@ export const MATS = {
   mask: M('Разбойничья маска', 6, 'cloth', '#5a3a34', '#8a5a4a', '#3a2420'), moonsteel: M('Лунная сталь', 7, 'ingot', '#8a6ac0', '#d8c0ff', '#54408a'), bloodvial: M('Склянка крови', 7, 'drop', '#c8203a', '#ff9aa8', '#6a0a1c'), crest: M('Герб рыцаря', 7, 'coin', '#8fa6bd', '#e8f0ff', '#54687c'), flagcloth: M('Лоскут царского знамени', 7, 'cloth', '#a82a3a', '#ff7a7a', '#641422'),
   ravenring: M('Кольцо барона', 9, 'coin', '#3a3450', '#a898e8', '#1c1828'), ore: M('Живая руда', 8, 'ingot', '#4a9ab8', '#b8f0ff', '#2a5a70'), cog: M('Шестерня', 8, 'coin', '#c98a4a', '#ffd99a', '#7a4f24'), runestone: M('Осколок руны', 8, 'shard', '#6ad0ff', '#e8fbff', '#3a7a9a'), scale: M('Драконья чешуя', 9, 'shell', '#c8502e', '#ffb08a', '#7a2a18'), hymn: M('Обугленный псалом', 9, 'cloth', '#c79a48', '#ffe9a0', '#7a5a24'), dragontear: M('Слеза дракона', 10, 'drop', '#ffb04a', '#fff0c0', '#a0541e'),
 }
+Object.assign(MATS, SNAKE_MATS)
 // рыба лежит там же, где материалы: её можно передать другу по тем же правилам
 for (const id in FISH) MATS['f_' + id] = { name: FISH[id].name, lvl: FISH[id].lvl, fish: id }
 // добыча врага. m: [что, шанс %, от, до]; g: шанс найти вещь % и какие вещи он носит; p: шанс зелья %
@@ -42,7 +44,8 @@ export const LOOT = {
   automat: W([['cog', 70, 1, 2], ['iron', 60, 1, 2]], 40, ['sword', 'armor', 'mace'], 14), cogspider: W([['cog', 65, 1, 2]], 18, ['amulet', 'dagger'], 12), golem: W([['runestone', 70, 1, 2]], 30, ['mace', 'staff', 'armor'], 14), overseer: W([['cog', 100, 4, 6], ['runestone', 100, 2, 3]], 100, ['mace', 'sword', 'staff'], 100),
   drakeling: W([['scale', 50, 1, 1], ['meat', 45, 1, 2]], 18, ['amulet'], 14), chanter: W([['hymn', 65, 1, 1], ['ashcloth', 40, 1, 2]], 44, ['staff', 'robe', 'mace'], 28), ashguard: W([['scale', 35, 1, 1], ['iron', 70, 1, 3], ['coal', 35, 1, 1]], 46, ['sword', 'axe', 'armor'], 16), confessor: W([['hymn', 100, 3, 4], ['scale', 100, 1, 2]], 100, ['staff', 'robe', 'amulet'], 100), dragon: W([['dragontear', 100, 1, 1], ['scale', 100, 4, 6], ['hymn', 100, 1, 2]], 100, [], 100),
 }
-export const REGIONS = [['Шепчущий лес', ['slime', 'goblin', 'wolf', 'spider', 'orc', 'orcbow', 'orcsham', 'bigslime', 'alpha', 'spinner', 'warlord']], ['Склеп', ['skeleton', 'archer', 'ghoul', 'bat', 'kingbone']], ['Паучье логово', ['weaver', 'venom', 'grub', 'cocoon', 'broodqueen']], ['Пепельная кузня', ['imp', 'ember', 'hound', 'cultist', 'ashlord']], ['Ледяные чертоги', ['frostbone', 'frostwolf', 'shard', 'snowman', 'frostgiant']], ['Затопленный храм', ['drowned', 'crab', 'medusa', 'deepslime', 'abyss']], ['Грибные пещеры', ['sporeling', 'snapper', 'moldslime', 'shaman', 'oldroot']], ['Поле Тысячи Знамён', ['bandit', 'crossbow', 'darkelf', 'witch', 'vampire', 'vampiress', 'knight', 'herald', 'ataman', 'elflord', 'countess', 'captain']], ['Вороний замок', ['mimic', 'baron']], ['Провал', ['miner', 'kobold', 'stonerat', 'foreman', 'automat', 'cogspider', 'golem', 'overseer', 'drakeling', 'chanter', 'ashguard', 'confessor', 'dragon']]]
+Object.assign(LOOT, SNAKE_LOOT)
+export const REGIONS = [['Шепчущий лес', ['slime', 'goblin', 'wolf', 'spider', 'orc', 'orcbow', 'orcsham', 'bigslime', 'alpha', 'spinner', 'warlord']], ['Склеп', ['skeleton', 'archer', 'ghoul', 'bat', 'kingbone']], ['Паучье логово', ['weaver', 'venom', 'grub', 'cocoon', 'broodqueen']], ['Пепельная кузня', ['imp', 'ember', 'hound', 'cultist', 'ashlord']], ['Ледяные чертоги', ['frostbone', 'frostwolf', 'shard', 'snowman', 'frostgiant']], ['Затопленный храм', ['drowned', 'crab', 'medusa', 'deepslime', 'abyss']], ['Грибные пещеры', ['sporeling', 'snapper', 'moldslime', 'shaman', 'oldroot']], ['Поле Тысячи Знамён', ['bandit', 'crossbow', 'darkelf', 'witch', 'vampire', 'vampiress', 'knight', 'herald', 'ataman', 'elflord', 'countess', 'captain']], ['Вороний замок', ['mimic', 'baron']], ['Провал', ['miner', 'kobold', 'stonerat', 'foreman', 'automat', 'cogspider', 'golem', 'overseer', 'drakeling', 'chanter', 'ashguard', 'confessor', 'dragon']], SNAKE_REGION]
 export const sources = id => Object.keys(LOOT).filter(k => LOOT[k].m.some(x => x[0] === id)).map(k => [k, LOOT[k].m.find(x => x[0] === id)[1]]).sort((a, b) => b[1] - a[1])
 const rnd = Math.random
 export function drop(kind, cls, luck = 1) {
@@ -57,8 +60,9 @@ export const matPrice = id => MATS[id].fish ? FISH[MATS[id].fish].price : 2 + MA
 
 // ─── Мастерская ───
 export const CLOAK = { cloak_rag: '#8a7a48', cloak_wolf: '#6f6878', cloak_alpha: '#cfccd8', cloak_silk: '#b8aed0', cloak_bat: '#5a3850', cloak_shadow: '#4a3268', cloak_ash: '#8a3040', cloak_snow: '#dfeaf2', cloak_deep: '#2f6aa0', cloak_moss: '#a03a60', cloak_king: '#8a2330', cloak_raven: '#1f1a2a', cloak_royal: '#b02a3a', cloak_dragon: '#c8502e' }
+Object.assign(CLOAK, SNAKE_CLOAKS)
 const K = (id, tab, name, icon, lvl, rar, need, st, o) => ({ id, tab, name, icon, lvl, rar, need, st, ...o })
-export const TABS = { cloak: 'Плащи', armor: 'Броня', weapon: 'Оружие', amulet: 'Амулеты', use: 'Зелья и еда' }
+export const TABS = { cloak: 'Плащи', armor: 'Броня', weapon: 'Оружие', amulet: 'Амулеты', use: 'Зелья и еда', oil: 'Масла' }
 export const RECIPES = [
   K('rag', 'cloak', 'Лоскутный плащ', 'cloak_rag', 1, 0, { rag: 4, gel: 2 }, 'cha'), K('wolf', 'cloak', 'Волчий плащ', 'cloak_wolf', 2, 1, { wolfhide: 5, wolffang: 1 }, 'con'), K('silkc', 'cloak', 'Паучья накидка', 'cloak_silk', 3, 1, { silk: 6, spidereye: 1 }, 'dex'), K('bat', 'cloak', 'Крылатый плащ', 'cloak_bat', 4, 2, { batwing: 5, bone: 3 }, 'dex'), K('shadow', 'cloak', 'Теневой плащ', 'cloak_shadow', 4, 2, { shadowsilk: 5, venomsac: 2 }, 'dex'), K('ash', 'cloak', 'Пепельный плащ', 'cloak_ash', 4, 2, { burnhide: 4, ashcloth: 3 }, 'int'), K('snow', 'cloak', 'Снежный плащ', 'cloak_snow', 4, 2, { snowhide: 4, snowball: 2 }, 'con'), K('deep', 'cloak', 'Плащ глубин', 'cloak_deep', 4, 2, { tentacle: 4, deepgel: 3 }, 'wis'), K('moss', 'cloak', 'Грибной плащ', 'cloak_moss', 4, 2, { petal: 3, spore: 5 }, 'wis'), K('alpha', 'cloak', 'Плащ Седого вожака', 'cloak_alpha', 5, 3, { alphahide: 1, starsilk: 1, wolfhide: 4 }, 'str'), K('king', 'cloak', 'Плащ разбитой короны', 'cloak_king', 7, 4, { crown: 1, seal: 1, bone: 6 }, 'cha'), K('royal', 'cloak', 'Плащ без герба', 'cloak_royal', 7, 2, { flagcloth: 5, crest: 2 }, 'str'), K('raven', 'cloak', 'Вороний плащ', 'cloak_raven', 9, 3, { ravenring: 1, feather: 8, bloodvial: 3 }, 'dex'), K('dragonc', 'cloak', 'Плащ из драконьей чешуи', 'cloak_dragon', 10, 4, { dragontear: 1, scale: 8, hymn: 3 }, 'con'),
   K('jacket', 'armor', 'Кожаная куртка', 'gx_jacket', 2, 1, { wolfhide: 4, buckle: 2 }, 'dex'), K('silkr', 'armor', 'Шёлковая мантия', 'gx_silkr', 3, 1, { silk: 5, gel: 3 }, 'int'), K('orcpl', 'armor', 'Орочий нагрудник', 'gx_orcpl', 4, 2, { iron: 6, tusk: 3 }, 'str'), K('grubr', 'armor', 'Мантия личинки', 'gx_grubr', 4, 2, { grubskin: 4, shadowsilk: 3 }, 'wis'), K('ashr', 'armor', 'Мантия пепла', 'gx_ashr', 4, 2, { ashcloth: 5, coal: 2 }, 'int'), K('crabpl', 'armor', 'Панцирная кираса', 'gx_crabpl', 4, 2, { shell: 5, oldcoin: 4 }, 'con'), K('icepl', 'armor', 'Ледяная кираса', 'gx_icepl', 5, 2, { icebone: 5, iceshard: 2 }, 'str'), K('moldr', 'armor', 'Мантия спор', 'gx_moldr', 5, 2, { mold: 4, charm: 2 }, 'wis'), K('knightpl', 'armor', 'Латы перебежчика', 'gx_knightpl', 7, 2, { crest: 4, iron: 8 }, 'con'), K('scalepl', 'armor', 'Чешуйчатая кираса', 'gx_scalepl', 9, 3, { scale: 6, ore: 4 }, 'str'), K('hymnr', 'armor', 'Мантия певчего', 'gx_hymnr', 9, 3, { hymn: 5, runestone: 3 }, 'int'),
@@ -66,18 +70,21 @@ export const RECIPES = [
   K('fangs', 'amulet', 'Ожерелье из клыков', 'amulet', 2, 1, { wolffang: 4 }, 'str'), K('eyea', 'amulet', 'Паучий взгляд', 'amulet', 3, 1, { spidereye: 4, silk: 2 }, 'int'), K('coina', 'amulet', 'Талисман утопленника', 'amulet', 4, 2, { oldcoin: 6, deepgel: 2 }, 'cha'), K('ambera', 'amulet', 'Янтарный амулет', 'amulet', 4, 2, { amber: 3, grubskin: 2 }, 'con'), K('charma', 'amulet', 'Грибной оберег', 'amulet', 4, 2, { charm: 3, spore: 3 }, 'wis'), K('queena', 'amulet', 'Око Матки', 'amulet', 7, 3, { queeneye: 1, amber: 3 }, 'dex'), K('teara', 'amulet', 'Слеза великана', 'amulet', 7, 3, { tear: 1, iceshard: 4 }, 'con'), K('vialm', 'amulet', 'Графский флакон', 'amulet', 7, 2, { bloodvial: 4, crest: 1 }, 'con'),
   K('roast', 'use', 'Жаркое', 'meat', 1, 0, { meat: 3 }, null, { eat: 1, text: 'Съедается сразу: полностью восстанавливает здоровье и ману' }), K('hp2', 'use', 'Зелье здоровья ×2', 'hpot', 1, 0, { gel: 4 }, null, { pot: ['hp', 2], text: 'Пьётся и в бою' }), K('mp2', 'use', 'Зелье маны ×2', 'mpot', 2, 0, { spidereye: 1, gel: 2 }, null, { pot: ['mp', 2], text: 'Пьётся вне боя' }), K('hp5', 'use', 'Зелье здоровья ×5', 'hpot', 4, 0, { mold: 2, spore: 2 }, null, { pot: ['hp', 5], text: 'Пьётся и в бою' }),
 ]
+RECIPES.push(...SNAKE_RECIPES)
 for (const r of RECIPES) if (r.tab === 'weapon' || r.tab === 'armor') R.RECIPE_ICON[r.name] = r.icon
 export const recipe = id => RECIPES.find(r => r.id === id)
-export const range = (h, r) => r.tab === 'use' ? [r.lvl, r.lvl] : [r.lvl, Math.max(r.lvl, h.lvl)]
+const flat = r => r.tab === 'use' || r.tab === 'oil'
+export const range = (h, r) => flat(r) ? [r.lvl, r.lvl] : [r.lvl, Math.max(r.lvl, h.lvl)]
 // чем выше уровень вещи, тем больше материалов; редкие части нужны в одном экземпляре
-export const cost = (r, lvl) => ({ gold: r.tab === 'use' ? 0 : Math.round((8 + lvl * 5) * [1, 1.6, 2.6, 4.5, 8][r.rar]), need: Object.entries(r.need).map(([id, n]) => [id, n === 1 || r.tab === 'use' ? n : Math.ceil(n * (1 + Math.min(19, lvl - r.lvl) * .08))]) })
-export function can(h, r, lvl) { if (h.lvl < r.lvl) return `Нужен ${r.lvl}-й уровень`; const c = cost(r, lvl); if (c.need.some(([id, n]) => count(h, id) < n)) return 'Не хватает материалов'; if (h.gold < c.gold) return 'Не хватает золота'; if (r.tab !== 'use' && h.inv.length >= R.BAG) return 'Рюкзак полон'; return '' }
+export const cost = (r, lvl) => ({ gold: flat(r) ? 0 : Math.round((8 + lvl * 5) * [1, 1.6, 2.6, 4.5, 8][r.rar]), need: Object.entries(r.need).map(([id, n]) => [id, n === 1 || flat(r) ? n : Math.ceil(n * (1 + Math.min(19, lvl - r.lvl) * .08))]) })
+export function can(h, r, lvl) { if (h.lvl < r.lvl) return `Нужен ${r.lvl}-й уровень`; const c = cost(r, lvl); if (c.need.some(([id, n]) => count(h, id) < n)) return 'Не хватает материалов'; if (h.gold < c.gold) return 'Не хватает золота'; if (!flat(r) && h.inv.length >= R.BAG) return 'Рюкзак полон'; return '' }
 // d20 решает качество: 1 — на ступень хуже, 18–20 — на ступень лучше
 export function build(r, lvl, roll) {
   const rar = Math.max(0, Math.min(4, r.rar + (roll >= 18 ? 1 : roll === 1 ? -1 : 0))), it = R.makeItem(lvl, rar, r.tab === 'cloak' ? 'cloak' : r.icon); it.icon = r.tab === 'amulet' ? 'am_' + r.id : r.icon; it.name = r.name; it.made = 1; it.st = { [r.st]: [1, 1, 2, 3, 3][rar] }; if (r.bleed) it.bleed = r.bleed; return it
 }
 export function craft(h, id, lvl, roll) {
   const r = recipe(id); const [a, b] = range(h, r); lvl = Math.max(a, Math.min(b, lvl)); if (can(h, r, lvl)) return null; const c = cost(r, lvl); for (const [m, n] of c.need) add(h, m, -n); h.gold -= c.gold
+  if (r.oil) { (h.oils ||= {})[r.oil] = (h.oils[r.oil] || 0) + 1; return { oil: r.oil } }
   if (r.pot) { h.pots[r.pot[0]] += r.pot[1]; return { pot: r.pot } } if (r.eat) { const d = R.derive(h); h.hp = d.hp; h.mp = d.mp; return { eat: 1 } }
   const it = build(r, lvl, roll); h.inv.push(it); return { it }
 }

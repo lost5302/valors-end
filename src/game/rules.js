@@ -1,4 +1,5 @@
 // Чистые правила игры: без DOM и Three.js, поэтому легко тестировать.
+import { SNAKE_MOBS, OILS } from './serpents.js'
 import { RELICS, PROC_NAME } from './relics.js'
 import { has, boost } from './perks.js'
 import { WEAR, START, pickWear } from './wear.js'
@@ -194,6 +195,7 @@ export const MOBS = {
   drakeling: { name: 'Дракончик', hp: 1.05, ac: 2, dmg: 1.1, xp: 1.4, size: 1.6, fx: 'burn' }, chanter: { name: 'Певчий дракона', hp: .85, ac: 1, dmg: 1.1, xp: 1.4, size: 2.3, ranged: '#ffb04a', fx: 'burn' }, ashguard: { name: 'Пепельный страж', hp: 1.3, ac: 3, dmg: 1.05, xp: 1.45, size: 2.5 }, confessor: { name: 'Исповедник', hp: 1.9, ac: 2, dmg: 1.2, xp: 4, size: 3, elite: 1, as: 'chanter', fx: 'burn', ranged: '#ffe08a', heavy: 'начинает петь громче' },
   dragon: { name: 'Азарг, последний дракон', of: 'последнего дракона', hp: 3.8, ac: 3, dmg: 1.2, xp: 8, size: 4.4, boss: 1, fx: 'burn', heavy: 'набирает в грудь огня' },
 }
+Object.assign(MOBS, SNAKE_MOBS)
 export const BOSSES = ['kingbone', 'broodqueen', 'ashlord', 'frostgiant', 'abyss', 'oldroot']
 export const FX = { poison: 'отравление', burn: 'вы горите', chill: 'холод, −3 к броску' }
 export function makeMob(kind, lvl) {
@@ -243,9 +245,10 @@ export function playerAct(h, mob, a, roll, st) {
     if (ok) {
       const n = r.crit ? 2 : 1, k = power(h, mob, a, st, d) * (r.crit ? 1 + (d.M.critd || 0) / 100 : 1)
       for (let i = 0; i < (a.n || 1); i++) { const p = Math.max(1, Math.round((dice(d.die[0] * n, d.die[1]) + d.flat) * a.mult * k)); r.parts.push(p); r.dmg += p }
+      const ol = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (ol) { if (ol.k && (!ol.vs || ol.vs.includes(mob.kind))) { r.parts = r.parts.map(p => Math.round(p * ol.k)) } if (ol.twin && rand() < ol.twin) r.parts.push(Math.max(1, Math.round(r.parts[0] * .6))); r.dmg = r.parts.reduce((x, y) => x + y, 0) }
       mob.hp = Math.max(0, mob.hp - r.dmg); st.struck = 1; st.stealth = 0
       r.text = `${a.name}: ${r.dmg} урона${r.crit ? ', критический удар' : ''}`
-      const fx = [...(a.fx || [])], cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); const pr = h.eq.weapon?.proc; if (pr && a.cat === 'hit' && (r.crit || rand() < pr[1]) && !fx.includes(pr[0])) fx.push(pr[0]); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)
+      const fx = [...(a.fx || [])], oil = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (oil?.any && rand() < oil.p) fx.push(pick(['venom', 'burn', 'chill', 'sunder'])); else if (oil?.fx && (r.crit || rand() < oil.p)) fx.push(oil.fx); const cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); const pr = h.eq.weapon?.proc; if (pr && a.cat === 'hit' && (r.crit || rand() < pr[1]) && !fx.includes(pr[0])) fx.push(pr[0]); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)
       for (const f of fx) {
         if (f === 'drain') { const g = cure(Math.ceil(r.dmg / 2 * mend)); if (g) r.text += `, +${g} здоровья` } else if (f.startsWith('mana')) { const g = Math.min(+f.slice(4), d.mp - h.mp); h.mp += g; r.mana = g }
         if (!alive) continue

@@ -2,6 +2,7 @@
 // какой коронный приём на крите и как оружие живёт в руке (частицы и свечение).
 // Реликвии выпадают только на Поле Тысячи Знамён: у своих хозяев чаще, у прочих врагов изредка.
 
+import { SNAKE_RELICS, SNAKE_SIG } from './serpents.js'
 // ─── Реликвии ───  kind — вид (кто носит и как считается урон), die — кубик, proc — [что вешает, шанс], from — у кого чаще
 export const RELICS = {
   u_emberbow: { name: 'Лук Тлеющей Зари', kind: 'bow', die: [2, 6], proc: ['burn', .3], from: ['charred'], lore: 'Тетива из жилы погорельца. Стрела ещё горит, когда долетает.' },
@@ -17,6 +18,7 @@ export const RELICS = {
   u_bloodfang: { name: 'Клык Графини', kind: 'sword', die: [1, 12], proc: ['bleed', .4], from: ['countess', 'millwife'], lore: 'Графиня лечила этим ножом людей, пока Царь не предложил ей не стареть.' },
   u_frost: { name: 'Ледяная Присяга', kind: 'sword', die: [1, 12], proc: ['chill', .35], from: ['houndking', 'baron'], lore: 'Рыцари Севера клялись на этом мече. Клятву он помнит лучше их.' },
 }
+Object.assign(RELICS, SNAKE_RELICS)
 export const PROC_NAME = { burn: 'поджог', weak: 'слабость', venom: 'яд', chill: 'холод', sunder: 'раскол брони', mark: 'метка', drain: 'выпивает жизнь', stun45: 'оглушение', bleed: 'кровотечение' }
 
 // ─── Почерк оружия ───  anim — движение героя, hit — что вспыхивает у врага при обычном ударе,
@@ -58,10 +60,11 @@ export const SIG = {
   w_rune: R('cast', ['runes #8fe0ff #ffffff #bfe8ff x.7'], null, null, ['#8fe0ff', '#ffffff']), w_flask: R('cast', ['splash #8aff6a #e8ffb0 x.6', 'cloud #8aff6a #c8ffb0 x.5'], null, null, ['#8aff6a', '#e8ffb0']), w_doll: R('cast', ['drain #e2304a #ff8a9a x.6'], null, null, ['#ff8a9a', '#ffffff']),
   w_mirror: R('cast', ['sparks #ffffff #e8f0ff', 'cut #ffffff x.6'], null, null, ['#e8f0ff', '#ffffff']), w_censer: R('spin', ['cloud #e8dcc0 #ffffff x.7', 'embers #ffcf6a #fff0b0 x.5'], null, { c: ['#d8d0c0'], mode: 'rise', rate: 3 }, ['#ffcf6a', '#ffffff']), w_kris: R('stab', ['cut #c890ff x.9', 'swarm #2a1440 #b06af0 x.5'], null, null, ['#c890ff', '#ffffff']),
 }
+Object.assign(SIG, SNAKE_SIG)
 export const relic = id => RELICS[id]
 export const sigOf = id => SIG[id]
 // у какого врага может выпасть реликвия: у своих хозяев 18%, у любого врага второй земли 0,6%
 export function relicDrop(kind, land, rnd = Math.random) {
-  if (land !== 2) return null; for (const [id, r] of Object.entries(RELICS)) if (r.from.includes(kind) && rnd() < .18) return id
-  if (rnd() < .006) { const l = Object.keys(RELICS); return l[(rnd() * l.length) | 0] } return null
+  if (land < 2) return null; const all = Object.entries(RELICS).filter(x => (x[1].land || 2) === land); for (const [id, r] of all) if (r.from.includes(kind) && rnd() < .18) return id
+  if (rnd() < .006) { return all[(rnd() * all.length) | 0][0] } return null
 }

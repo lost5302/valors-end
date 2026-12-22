@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 // Крошечное хранилище: движок пишет, React читает.
-export const S = { screen: 'load', hero: null, loc: 'town', panel: null, battle: null, roll: null, toasts: [], peers: 0, chat: [], cloud: { mode: 'local', state: 'idle' }, fade: false, dungeon: null, dead: null, conflict: null, loot: null, muted: false, near: null, zone: null, saved: null, roster: null, build: null, duel: null, rival: null, trade: null, fish: null, water: null, cine: null, look: null, party: null, partyAsk: null, partyGo: null, coop: null }
+export const S = { screen: 'load', hero: null, loc: 'town', panel: null, battle: null, roll: null, toasts: [], peers: 0, chat: [], cloud: { mode: 'local', state: 'idle' }, fade: false, dungeon: null, dead: null, conflict: null, loot: null, muted: false, near: null, zone: null, saved: null, roster: null, build: null, duel: null, rival: null, trade: null, fish: null, swim: null, skin: null, water: null, cine: null, look: null, party: null, partyAsk: null, partyGo: null, coop: null }
 const subs = new Set()
 export const set = p => { Object.assign(S, typeof p === 'function' ? p(S) : p); subs.forEach(f => f()) }
 const sub = f => (subs.add(f), () => subs.delete(f))

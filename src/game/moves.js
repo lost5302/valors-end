@@ -1,5 +1,6 @@
 // Чем и как бьёт каждый враг. a — обычный удар, c — критический, d — как уклоняется, x — как погибает.
 import { SIG } from './relics.js'
+import { SNAKE_MOVES } from './serpents.js'
 import { kindOf } from './arms.js'
 // Первое слово — движение модели (voxel.js), дальше эффекты (fx.js): «имя цвета @задержка xразмер».
 const M = (a, c, d, x = 'die') => ({ a, c, d, x })
@@ -74,6 +75,7 @@ export const MOVES = {
   dragon: M(['bite', 'bite #ffffff #ff8a2e x1.9', 'ring #ffb04a x1.2'], ['crush', 'pillar #ff4a1e #ff9a3a #ffe08a x2', 'rain #ff8a2e #ffd65a #fff0b0 x1.6', 'ring #ff7a2e x2.2', 'rocks #3a2226 #ff8a2e'], ['hopback'], 'fall'),
   oldroot: M(['slam', 'rocks #6a4f34 #7fa84a', 'ring #9fc06a'], ['summon', 'spikes #6a4f34 #8a6a44 #7fa84a x1.8', 'cloud #7fa84a #c8ff5a @.15'], ['sway'], 'kneel'),
 }
+Object.assign(MOVES, SNAKE_MOVES)
 const L = { mage: '#ff8a2e #ffd65a #fff0b0', priest: '#ffe9a0 #ffffff #ffd65a', ranger: '#e8dcc0 #9ad0b8' }
 // Критические удары героя зависят от оружия, у магов и жрецов чары зависят от класса
 export function heroCrit(cls, weapon, spell) {
