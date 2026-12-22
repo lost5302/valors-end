@@ -43,8 +43,8 @@ export const sharedMat = voxMat(.14)
 // Пиксельная иконка, выдавленная в объём: оружие в руках, ключ, зелья на полках
 export function iconGeo(id, rar = 0, u = .06, grip) {
   return G(`i${id}${rar}${u}${grip || ''}`, () => {
-    const c = icon(id, rar), d = c.getContext('2d').getImageData(0, 0, 16, 16).data
-    const g = vox(b => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; if (d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 75) b(x, 15 - y, 0, 1, 1, 1, '#' + ((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1)) } }, u, .06)
+    let c = icon(id, rar), N = c.width > 16 ? 32 : 16; if (c.width > 32) { const q = document.createElement('canvas'); q.width = q.height = 32; const g = q.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, 32, 32); c = q } const d = c.getContext('2d').getImageData(0, 0, N, N).data, v = u * 16 / N // крупные рисунки берём целиком
+    const g = vox(b => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (d[i + 3] > 90 && d[i] + d[i + 1] + d[i + 2] > 75) b(x, N - 1 - y, 0, 1, 1, N / 16, '#' + ((1 << 24) | (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).slice(1)) } }, v, .06)
     g.translate(-8 * u, -8 * u, -u / 2); return g
   })
 }

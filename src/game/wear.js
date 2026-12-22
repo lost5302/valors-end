@@ -29,21 +29,35 @@ Object.assign(WEAR, {
   gx_huntjack: X('f', 'кожанка егеря', 'f', 0, 0), gx_blackbark: X('f', 'доспех из чёрной коры', 'm', 0, 2), gx_duskwrap: X('f', 'туника сумрака', 'f'),
   gx_jacket: Z('кожаная куртка', 'f'), gx_silkr: Z('шёлковая мантия', 'f', 1), gx_orcpl: Z('орочий нагрудник', 'm'), gx_grubr: Z('мантия личинки', 'f', 1), gx_ashr: Z('мантия пепла', 'f', 1), gx_crabpl: Z('панцирная кираса', 'f'), gx_icepl: Z('ледяная кираса', 'f'), gx_moldr: Z('мантия спор', 'f', 1), gx_knightpl: Z('латы перебежчика', 'p'), gx_scalepl: Z('чешуйчатая кираса', 'f'), gx_hymnr: Z('мантия певчего', 'f', 1),
 })
+// третья земля: c — чей класс (пусто — всем), made — только из мастерской, aura — цвета искр вокруг героя
+const Y = (slot, name, g, c = '', q = 1, aura = 0, o = {}) => ({ slot, name, g, q, c, land: 3, ...(aura && { aura }), ...o }), MK = { made: 1 }
+Object.assign(WEAR, {
+  gs_fangmail: Y('armor', 'кольчуга Клыка', 'f', 'w', 2), gs_nagaplate: Y('armor', 'панцирь копейщика', 'm', 'w'), gs_moltplate: Y('armor', 'кираса старой кожи', 'f', 'w', 2, ['#3ff0d8', '#e6dcb4']), gs_cobravest: Y('armor', 'нагрудник кобры', 'm', 'wf'),
+  gs_lotusrobe: Y('armor', 'мантия лотоса', 'f', 'm', 2, ['#ff8ac8', '#ffe0f4'], { soft: 1 }), gs_venomrobe: Y('armor', 'ряса Жреца Яда', 'f', 'm', 1, ['#b8ff3a', '#8be05a'], { soft: 1 }), gs_moonrobe: Y('armor', 'мантия лунной змеи', 'f', 'm', 2, ['#e8e6ff', '#b8a0ff'], { soft: 1 }),
+  gs_viperjack: Y('armor', 'куртка гадюки', 'f', 'r', 2), gs_shedcoat: Y('armor', 'сюртук сброшенной кожи', 'm', 'r'), gs_glassvest: Y('armor', 'жилет из стеклянной чешуи', 'm', 'rf', 2, ['#d8f8ff', '#ffffff']), gs_vinejack: Y('armor', 'куртка из живых лоз', 'f', 'f', 2, ['#6ac04a', '#ff5ab0']), gs_reedtunic: Y('armor', 'тростниковая туника', 'f', 'f'),
+  gs_mother: Y('armor', 'броня Матери Кож', 'f', '', 2, ['#3ff0d8', '#ffd04a'], MK), gs_king: Y('armor', 'латы Короля Кобр', 'p', '', 2, ['#ffd86a', '#2ff08a'], MK),
+  gs_cobrahelm: Y('head', 'шлем раскрытой кобры', 'm', 'wf', 2), gs_fanghood: Y('head', 'клыкастый капюшон', 'm', 'rf', 1), gs_gorgonmask: Y('head', 'маска горгоны', 'f', '', 2, ['#c8fff0', '#6aa86a']), gs_lotuscrown: Y('head', 'лотосовая корона', 'f', 'm', 2, ['#ff9ad0', '#ffe08a'], { soft: 1 }), gs_glasshelm: Y('head', 'стеклянный шлем', 'm', 'wr', 1, ['#d8f8ff', '#ffffff']), gs_motherhelm: Y('head', 'шлем Матери Кож', 'm', '', 2, ['#3ff0d8', '#5affe0'], MK),
+  gs_scalecape: Y('cloak', 'чешуйчатый плащ', 'm'), gs_cobracape: Y('cloak', 'плащ-капюшон кобры', 'm', '', 2), gs_moltcape: Y('cloak', 'накидка из линьки', 'f', '', 1, ['#e6dcb4', '#3ff0d8']), gs_lotusmantle: Y('cloak', 'лепестковая пелерина', 'f', '', 2, ['#ff8ac8', '#ffe0f4']), gs_kingpauldrons: Y('cloak', 'наплечники Короля Кобр', 'p', '', 2, ['#ffd86a', '#2ff08a'], MK),
+  gs_coilcuffs: Y('hands', 'наручи со змеёй', 'p', '', 2), gs_clawgloves: Y('hands', 'когтистые перчатки', 'p'), gs_beadwraps: Y('hands', 'обмотки с бусинами', 'p', '', 1, 0, { soft: 1 }), gs_glassgaunt: Y('hands', 'стеклянные рукавицы', 'p', '', 1), gs_mothergrip: Y('hands', 'перчатки Матери Кож', 'p', '', 2, ['#3ff0d8', '#ffd04a'], MK),
+  gs_scaleboots: Y('legs', 'сапоги из змеиной кожи', 'p'), gs_coilgreaves: Y('legs', 'поножи с полозом', 'p', '', 2), gs_lotusshins: Y('legs', 'лотосовые сапожки', 'p', '', 2, ['#ff8ac8', '#ffe08a']), gs_goldgreaves: Y('legs', 'золотые поножи Ашшура', 'p', '', 2, ['#ffd86a', '#ffffff'], MK),
+  gs_eyecharm: Y('amulet', 'змеиный глаз', 'm', '', 1), gs_twincharm: Y('amulet', 'оберег Близнецов', 'm', '', 1), gs_lotuscharm: Y('amulet', 'живой лотос', 'm', '', 2, ['#ff8ac8', '#ffe08a']), gs_ouroboros: Y('amulet', 'змей, кусающий хвост', 'm', '', 2, ['#ffd86a', '#3ff0d8']), gs_tearcharm: Y('amulet', 'слеза заводей', 'f', '', 1), gs_glasstooth: Y('amulet', 'стеклянный клык', 'm', '', 1), gs_goldhead: Y('amulet', 'золотая голова кобры', 'f', '', 2), gs_songcharm: Y('amulet', 'немая свирель', 'f', '', 1, ['#b088ff', '#f0e0ff']),
+})
 for (const k in WEAR) { WEAR[k].by = k[1]; if (k[1] === 'm') WEAR[k].soft = 1 }
 // как выглядят безымянные кираса и мантия из старых сохранений
 export const OLD_BODY = { armor: 'gx_ironguard', robe: 'gx_warlock' }
-export const SHEET = { w: 'Воин', m: 'Маг', r: 'Разбойник', f: 'Следопыт', x: 'Поле битвы' }
+export const SHEET = { w: 'Воин', m: 'Маг', r: 'Разбойник', f: 'Следопыт', x: 'Поле битвы', s: 'Сад Сброшенных Кож' }
 // чей лист носит класс. Жрец носит вещи мага и воина, поножи и амулеты подходят всем
 const FIT = { warrior: 'w', mage: 'm', priest: 'mw', rogue: 'r', ranger: 'f' }
-export const fitsWear = (cls, id) => { const T = WEAR[id]; return !!T && (T.slot === 'amulet' || T.slot === 'legs' || T.made || (T.c ? FIT[cls].includes(T.c) : FIT[cls].includes(T.by))) }
+export const fitsWear = (cls, id) => { const T = WEAR[id]; return !!T && (T.slot === 'amulet' || T.slot === 'legs' || T.made || (T.land === 3 && !T.c) || (T.c && T.land === 3 ? [...FIT[cls]].some(q => T.c.includes(q)) : T.c ? FIT[cls].includes(T.c) : FIT[cls].includes(T.by))) }
 export const wearOf = slot => Object.keys(WEAR).filter(k => WEAR[k].slot === slot)
 // наборы на выбор при создании героя: тело и голова
 export const START = { warrior: [['gw_linen', 'gw_coif'], ['gw_gambeson', 'gw_skullcap'], ['gw_barrel', 'gw_kettle']], mage: [['gm_bluerobe', 'gm_witchhat'], ['gm_ropebrobe', 'gm_brownhood'], ['gm_patchrobe', 'gm_greyhood']], priest: [['gm_shirt', 'gm_brownhood'], ['gm_ropebrobe', 'gm_greyhood'], ['gw_tabard', 'gw_coif']], rogue: [['gr_laceshirt', 'gr_bandana'], ['gr_patchvest', 'gr_darkhood'], ['gr_apron', 'gr_leathercap']], ranger: [['gf_leaftunic', 'gf_leafhood'], ['gf_reedshirt', 'gf_strawhat'], ['gf_hidetunic', 'gf_twigcrown']] }
 const ODDS = [[5, 2, .6, .5, 1], [2.5, 3, 1.5, 1, 1], [.6, 2, 3.5, 4, 2]], PLACE = [['armor', 36], ['head', 22], ['cloak', 18], ['hands', 16], ['legs', 8]]
 // случайная вещь: gen 'amulet' или что угодно из одежды; чужая попадается изредка, её можно продать или подарить
 export function pickWear(gen, cls, rar, rand, land = 1) {
-  if (land === 2) { const any = rand() < .12, l = Object.keys(WEAR).filter(k => WEAR[k].c && (any || fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) }
+  if (land === 2) { const any = rand() < .12, l = Object.keys(WEAR).filter(k => WEAR[k].c && !WEAR[k].land && (any || fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) }
+  if (land === 3) { let slot = 'amulet'; if (gen !== 'amulet') { let r = rand() * 100; slot = 'armor'; for (const [s, w] of PLACE) if ((r -= w) < 0) { slot = s; break } } const any = rand() < .12, l = Object.keys(WEAR).filter(k => WEAR[k].land === 3 && !WEAR[k].made && WEAR[k].slot === slot && (any || fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) }
   let slot = gen; if (gen !== 'amulet') { let r = rand() * 100; slot = 'armor'; for (const [s, w] of PLACE) if ((r -= w) < 0) { slot = s; break } }
-  const any = rand() < .12, l = wearOf(slot).filter(k => WEAR[k].by !== 'x').filter(k => any || (slot === 'amulet' ? FIT[cls].includes(WEAR[k].by) || rand() < .3 : fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0)
+  const any = rand() < .12, l = wearOf(slot).filter(k => !'xs'.includes(WEAR[k].by)).filter(k => any || (slot === 'amulet' ? FIT[cls].includes(WEAR[k].by) || rand() < .3 : fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0)
   for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) || START[cls][0][0]
 }

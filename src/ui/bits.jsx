@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from 'react'
 import { thumb, bust, setStage } from '../game/engine.js'
-import { portrait, icon, RARITY_COLOR } from '../game/sprites.js'
+import { portrait, icon, iconURL, lively, RARITY_COLOR } from '../game/sprites.js'
 import { ART } from '../game/uniques.js'
 import { itemLines, RARITY } from '../game/rules.js'
 const urls = new Map(), url = (k, f) => urls.get(k) || (urls.set(k, f().toDataURL()), urls.get(k))
 export const Face = ({ race, look, size = 64 }) => <img className="px face" alt="" width={size} height={size} src={url('p' + race + (look ? JSON.stringify(look) : ''), () => portrait(race, look))} />
-export const Ico = ({ id, rar = 0, size = 32 }) => <img className={ART[id] ? 'art' : 'px'} alt="" width={size} height={size} src={url('i' + id + rar, () => icon(id, rar))} />
+export const Ico = ({ id, rar = 0, size = 32 }) => <img className={ART[id] ? 'art' : 'px'} alt="" width={size} height={size} src={lively(id, rar) ? iconURL(id, rar) : url('i' + id + rar, () => icon(id, rar))} />
 export const Mob = ({ kind, size = 48 }) => <img className="px" alt="" height={size} src={thumb(kind)} />
 // лицо именно вашего героя: раса, класс и надетые вещи
 export const Bust = ({ h, size = 56 }) => <img className="px" alt="" width={size} height={size} src={bust(h)} />

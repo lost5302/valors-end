@@ -12,6 +12,8 @@ import { TABLETS, EGG_WORDS, FRESCO, STONES, GARDEN_EGGS, OILS, OIL_USES } from 
 const s = (say, who = '', o = {}) => ({ say, who, ...o }), wait = ms => E.wait(ms), seen = k => { const h = G.hero, q = (h.seen ||= []); if (q.includes(k)) return true; q.push(k); return false }
 // пока история Сада не закончена, выйти нельзя
 export const locked = h => !!h?.garden && !h.garden.end
+// Сад и его дома: внутри лавок вы всё ещё в Саду
+export const inGarden = l => l === 'garden' || !!l?.startsWith?.('in_g_')
 export const homeOf = h => (locked(h) ? 'garden' : 'town')
 export function gate(t) {
   const h = G.hero; if (t.garden === 'in') return set({ panel: { id: 'gardenin', door: true } })

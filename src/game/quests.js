@@ -1,5 +1,6 @@
 // Доска заданий. Раз в EVERY минут на неё прикалывают ОДНУ новую листовку, а у несорванных меняется количество.
 import { stat } from './journal.js'
+import { dutyKill } from './market.js'
 export const EVERY = 10 * 60e3, SLOTS = 6, MAX_ON = 3
 // ev — что засчитывается; n — от и до; g/x — золото и опыт за единицу; mob/ico — картинка; lvl — с какого уровня
 const Q = (id, name, ev, n, g, x, o) => ({ id, name, ev, n, g, x, lvl: 1, ...o })
@@ -85,6 +86,6 @@ export function bump(h, ev, n = 1, key) {
   for (const s of active(h)) { if (byId[s.id].ev !== ev || full(s)) continue; if (key) { s.seen ||= []; if (s.seen.includes(key)) continue; s.seen.push(key) } s.k = Math.min(s.n, s.k + n); out.push({ q: { name: byId[s.id].name, n: s.n }, n: s.k, full: full(s) }) }
   return out
 }
-export function onKill(h, mob, flawless, theme) { h.kills++; if (mob.boss) h.bosses++; return [...bump(h, 'kill:' + mob.kind), ...(mob.as && mob.as !== mob.kind ? bump(h, 'kill:' + mob.as) : []), ...(mob.dungeon ? bump(h, 'dungeon') : []), ...(mob.boss ? [...bump(h, 'boss'), ...bump(h, 'theme:' + theme)] : []), ...(flawless ? bump(h, 'flawless') : [])] }
+export function onKill(h, mob, flawless, theme) { h.kills++; if (mob.boss) h.bosses++; return [...dutyKill(h, mob.kind), ...bump(h, 'kill:' + mob.kind), ...(mob.as && mob.as !== mob.kind ? bump(h, 'kill:' + mob.as) : []), ...(mob.dungeon ? bump(h, 'dungeon') : []), ...(mob.boss ? [...bump(h, 'boss'), ...bump(h, 'theme:' + theme)] : []), ...(flawless ? bump(h, 'flawless') : [])] }
 // если взято задание на логово, портал чаще ведёт именно туда
 export const wantTheme = h => { const t = active(h).find(s => byId[s.id].theme && !byId[s.id].own && !full(s)); return t && Math.random() < .7 ? byId[t.id].theme : undefined }

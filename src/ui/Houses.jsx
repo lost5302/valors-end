@@ -16,8 +16,8 @@ const xp = n => { const up = R.gainXp(H(), n); if (up) { sfx('level'); toast(`Н
 const STAT = { str: 'сила', dex: 'ловкость', con: 'выносливость', int: 'интеллект', wis: 'мудрость', cha: 'обаяние', hp: 'здоровье', mp: 'мана', ac: 'защита', hit: 'меткость', crit: 'шанс крита', gold: '% золота с врагов', evade: 'уклонение' }
 export const fx = m => Object.entries(m).map(([k, v]) => `+${v}${k === 'gold' ? '' : ' '}${STAT[k] || k}`).join(', ')
 const left = b => Math.max(0, Math.ceil((b.until - Date.now()) / 60000))
-function Boon({ h }) { const b = R.buffOn(h); return b ? <p className="boon"><b>{b.name}</b>: {fx(b.m)}, ещё {left(b)} мин.</p> : <p className="hint">Сейчас на вас нет городских усилений. Новое заменит старое.</p> }
-const buff = (name, m, min = 30) => { R.giveBuff(H(), name, m, min); commit(); toast(`${name}: ${fx(m)} на ${min} мин.`, 'good') }
+export function Boon({ h }) { const b = R.buffOn(h); return b ? <p className="boon"><b>{b.name}</b>: {fx(b.m)}, ещё {left(b)} мин.</p> : <p className="hint">Сейчас на вас нет городских усилений. Новое заменит старое.</p> }
+export const buff = (name, m, min = 30) => { R.giveBuff(H(), name, m, min); commit(); toast(`${name}: ${fx(m)} на ${min} мин.`, 'good') }
 
 // ─── Арена: распорядитель боёв ───
 export function Pit({ h }) {

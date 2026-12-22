@@ -15,7 +15,7 @@ import { ME } from './arena.js'
 import * as CO from './coop.js'
 import { DELVES } from './delve.js'
 import { cloud } from '../net/cloud.js'
-import { locked } from './gardenplay.js'
+import { locked, inGarden } from './gardenplay.js'
 export const MAX = 4
 const KEY = 'valor:party', now = () => Date.now(), LIVE = 9000, KEEP = 12e4, newId = () => Array.from(crypto.getRandomValues(new Uint8Array(9)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('')
 const shared = new Set(), stay = new Set() // бои, за которые награда уже получена; походы, куда не зовём
@@ -104,7 +104,7 @@ function call() {
 export function follow(yes) { const g = S.partyGo; if (!g) return; set({ partyGo: null }); if (yes && g.can) { call.t = now() + 9000; void go(g.i) } else { stay.add(g.k); sfx('miss') } }
 const OK = ['town', 'forest', 'field', 'garden']
 // прыгнуть к другу: в то же место или в его поход
-export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || m.l === 'garden') && (m.l !== 'garden' || !!G.hero.garden) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
+export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
 export async function go(i) {
   const m = mates.get(i), p = m?.p; if (!p || S.battle || S.cine) return; set({ panel: null }); if (p.l === 'dungeon' && p.pt.q) { const [d, seed, fl] = p.pt.q; stay.delete(seed); if (d !== 'forest' && !G.hero.field) return toast('Сначала дойдите до Поля Тысячи Знамён сами', 'warn'); return X.enter(d, 'torch', { seed, party: 1, floor: fl, kd: p.pt.kd }) }
   if (p.l.startsWith('in_')) return E.travel(p.l); const at = [p.x, p.z]; if (p.l === S.loc) return E.warp({ warp: at, force: 1 }); await E.travel(p.l, { at }); if (G.W.blocked(G.pos.x, G.pos.z)) E.place(...G.W.spawn)

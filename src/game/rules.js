@@ -55,7 +55,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1), bend = (adj, g) => g === 'f' ?
 export const namesOf = (b, rar) => { const [, noun, g] = BASE[b]; return ADJ[rar].map(a => `${g === 'f' ? END.f(fem(a)) : END[g](a)} ${noun}`) }
 export const SLOTS = { weapon: 'Оружие', head: 'Голова', armor: 'Тело', cloak: 'Плечи', hands: 'Руки', legs: 'Ноги', amulet: 'Амулет' }
 // вид вещи → случайная одежда с рисунка, если герой на первой земле
-export const garb = (base, cls, rar = 0) => (where.land === 1 ? ['armor', 'robe', 'amulet'] : ['armor', 'robe']).includes(base) ? pickWear(base, cls, rar, rand, where.land) : base
+export const garb = (base, cls, rar = 0) => (where.land !== 2 ? ['armor', 'robe', 'amulet'] : ['armor', 'robe']).includes(base) ? pickWear(base, cls, rar, rand, where.land) : base
 export function makeItem(lvl, rar, base, bossName) {
   base ||= pick(BASES); if (WEAR[base]) return makeWear(lvl, rar, base, bossName); const arm = ARMS_LIST[base] ? base : KINDS.includes(base) ? pickArm(base, rar, rand) : null; if (arm) base = kindOf(arm)
   const [slot, noun, g, a] = BASE[base], it = { id: uid(), slot, icon: arm || base, rar, lvl }, T = arm && ARMS_LIST[arm]
@@ -75,7 +75,7 @@ function makeWear(lvl, rar, id, bossName) {
   if (s === 'armor') { it.ac = Math.min(9, (soft ? 1 : 3) + Math.floor(lvl / 4) + Math.ceil(rar * .75)); if (soft) it.mp = 4 + lvl + rar * 3; else it.hp = Math.round(lvl * 1.5 + rar * 3) }
   if (s === 'cloak') { it.ac = 1 + Math.floor(lvl / 10) + (rar >= 3 ? 1 : 0); it.hp = Math.round(2 + lvl * .8 + rar * 2) }
   if (s === 'amulet') { it.hp = Math.round(3 + lvl * 1.2 + rar * 3); it.mp = 2 + rar * 2 }
-  if (s === 'head') { if (T.by === 'w' || rar >= 3) it.ac = 1; if (soft) it.mp = Math.round(2 + lvl * .4 + rar * 1.5); else it.hp = Math.round((T.by === 'w' ? 1 : 2) + lvl * .4 + rar * 1.5) }
+  if (s === 'head') { if (T.by === 'w' || T.by === 's' || rar >= 3) it.ac = 1; if (soft) it.mp = Math.round(2 + lvl * .4 + rar * 1.5); else it.hp = Math.round((T.by === 'w' ? 1 : 2) + lvl * .4 + rar * 1.5) }
   if (s === 'hands') { if (rar >= 3) it.hit = 1; if (soft) it.mp = Math.round(1 + lvl * .3 + rar); else it.hp = Math.round(1 + lvl * .35 + rar) }
   if (s === 'legs') { it.ac = 1; it.hp = Math.round(1 + lvl * .25 + rar) }
   if (rar >= (small ? 2 : 1)) { const a = pick(Object.keys(STATS)); it.st = { [a]: small ? Math.max(1, rar - 2) : rar >= 3 ? rar - 1 : 1 }; if (rar === 4 && !small) { const b = pick(Object.keys(STATS).filter(k => k !== a)); it.st[b] = 2 } }
@@ -245,7 +245,7 @@ export function playerAct(h, mob, a, roll, st) {
     if (ok) {
       const n = r.crit ? 2 : 1, k = power(h, mob, a, st, d) * (r.crit ? 1 + (d.M.critd || 0) / 100 : 1)
       for (let i = 0; i < (a.n || 1); i++) { const p = Math.max(1, Math.round((dice(d.die[0] * n, d.die[1]) + d.flat) * a.mult * k)); r.parts.push(p); r.dmg += p }
-      const ol = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (ol) { if (ol.k && (!ol.vs || ol.vs.includes(mob.kind))) { r.parts = r.parts.map(p => Math.round(p * ol.k)) } if (ol.twin && rand() < ol.twin) r.parts.push(Math.max(1, Math.round(r.parts[0] * .6))); r.dmg = r.parts.reduce((x, y) => x + y, 0) }
+      const ol = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (ol) { if (ol.k && (!ol.vs || (ol.vs === 'big' ? mob.boss || mob.elite : ol.vs.includes(mob.kind)))) { r.parts = r.parts.map(p => Math.round(p * ol.k)) } if (ol.twin && rand() < ol.twin) r.parts.push(Math.max(1, Math.round(r.parts[0] * .6))); r.dmg = r.parts.reduce((x, y) => x + y, 0) }
       mob.hp = Math.max(0, mob.hp - r.dmg); st.struck = 1; st.stealth = 0
       r.text = `${a.name}: ${r.dmg} урона${r.crit ? ', критический удар' : ''}`
       const fx = [...(a.fx || [])], oil = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (oil?.any && rand() < oil.p) fx.push(pick(['venom', 'burn', 'chill', 'sunder'])); else if (oil?.fx && (r.crit || rand() < oil.p)) fx.push(oil.fx); const cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); const pr = h.eq.weapon?.proc; if (pr && a.cat === 'hit' && (r.crit || rand() < pr[1]) && !fx.includes(pr[0])) fx.push(pr[0]); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)

@@ -32,18 +32,20 @@ import { advice, greet, WHERE, WOODS } from '../game/talk.js'
 import { fieldGreet } from '../game/fieldtales.js'
 import { Prep, Leave, Look, Way } from './Prep.jsx'
 import { GardenIn, Fate as GardenFate, Oils } from './Garden.jsx'
+import { Blade, Scale, Gems, OilShop, Rare, Swap, Duty, Race, Bath, TreeInn, Food, Dream, Tuk } from './Market.jsx'
+import { inGarden } from '../game/gardenplay.js'
 import { gardenGreet } from '../game/garden.js'
 import { talkWhen } from '../game/skinwatch.js'
 import { Talk as Gossip } from '../game/folk.js'
 const close = () => set({ panel: null }), H = () => G.hero, pay = n => { if (H().gold < n) { toast('Не хватает золота', 'warn'); sfx('miss'); return false } H().gold -= n; sfx('coin'); return true }
 const clampV = h => { const d = R.derive(h); h.hp = Math.min(h.hp, d.hp); h.mp = Math.min(h.mp, d.mp) }
 const power = it => (it.die ? it.die[0] * (it.die[1] + 1) / 2 + it.dmg : 0) * 2 + (it.ac || 0) * 4 + (it.hp || 0) * .6 + (it.mp || 0) * .4 + (it.hit || 0) * 4 + (it.bleed || 0) * 20 + Object.values(it.st || {}).reduce((a, b) => a + b * 2, 0)
-const Cmp = ({ it, h }) => { const e = h.eq[it.slot], d = Math.round(power(it) - (e ? power(e) : 0)); return e?.id === it.id ? null : <small className={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d > 0 ? `Лучше надетого на ${d}` : d < 0 ? `Слабее надетого на ${-d}` : 'Равно надетому'}</small> }
+export const Cmp = ({ it, h }) => { const e = h.eq[it.slot], d = Math.round(power(it) - (e ? power(e) : 0)); return e?.id === it.id ? null : <small className={d > 0 ? 'up' : d < 0 ? 'down' : ''}>{d > 0 ? `Лучше надетого на ${d}` : d < 0 ? `Слабее надетого на ${-d}` : 'Равно надетому'}</small> }
 const fits = (h, it) => (it.slot !== 'weapon' && !WEAR[it.icon]) || canUse(h, it.icon)
 export function equip(it) { const h = H(); if (!fits(h, it)) { sfx('miss'); return toast(`${R.CLASSES[h.cls].name} ${it.slot === 'weapon' ? 'не владеет этим оружием' : 'такое не носит'}`, 'warn') } const old = h.eq[it.slot]; h.inv = h.inv.filter(x => x.id !== it.id); if (old) h.inv.push(old); h.eq[it.slot] = it; clampV(h); sfx('door'); commit() }
 const drink = k => { const h = H(), d = R.derive(h); if (!h.pots[k]) return; if (k === 'hp' ? h.hp >= d.hp : h.mp >= d.mp) return toast('Вы и так полны сил'); h.pots[k]--; if (k === 'hp') h.hp = Math.min(d.hp, h.hp + R.potHeal(h)); else h.mp = Math.min(d.mp, h.mp + Math.round(d.mp * .6)); sfx('heal'); commit() }
-const sell = list => { const h = H(), ids = new Set(list.map(i => i.id)), g = list.reduce((a, i) => a + R.sellPrice(i), 0); h.inv = h.inv.filter(i => !ids.has(i.id)); h.gold += g; sfx('coin'); toast(`Продано за ${g}`, 'good'); event('sell', list.length); commit() }
-const sellMat = (id, n) => { const h = H(); n = Math.min(n, L.count(h, id)); if (!n) return; L.add(h, id, -n); h.gold += n * L.matPrice(id); sfx('coin'); commit() }
+export const sell = list => { const h = H(), ids = new Set(list.map(i => i.id)), g = list.reduce((a, i) => a + R.sellPrice(i), 0); h.inv = h.inv.filter(i => !ids.has(i.id)); h.gold += g; sfx('coin'); toast(`Продано за ${g}`, 'good'); event('sell', list.length); commit() }
+export const sellMat = (id, n) => { const h = H(); n = Math.min(n, L.count(h, id)); if (!n) return; L.add(h, id, -n); h.gold += n * L.matPrice(id); sfx('coin'); commit() }
 const Pots = ({ h }) => <ul className="list">{['hp', 'mp'].map(k => <li className="item" key={k}><Ico id={R.POTION[k].icon} size={40} /><div><b>{R.POTION[k].name}: {h.pots[k]}</b><small>{k === 'hp' ? `Восстанавливает ${R.potHeal(h)}` : 'Восстанавливает 60% маны'}</small></div><div className="acts"><button disabled={!h.pots[k]} onClick={() => drink(k)}>Выпить</button></div></li>)}</ul>
 
 // ─── Рюкзак ───
@@ -91,8 +93,8 @@ function Smith({ h }) {
 function Alchemy({ h }) {
   return <Panel title="Зельевар" onClose={close}><p className="purse"><Gold n={h.gold} /></p><ul className="list">{['hp', 'mp'].map(k => { const p = R.potPrice(h, k); return <li className="item" key={k}><Ico id={R.POTION[k].icon} size={40} /><div><b>{R.POTION[k].name}</b><small>{k === 'hp' ? `+${R.potHeal(h)} здоровья. Пьётся и в бою` : '+60% маны. Пьётся вне боя'}. У вас {h.pots[k]}</small></div><div className="acts">{[1, 5].map(n => <button key={n} disabled={h.gold < p * n} onClick={() => { if (pay(p * n)) { H().pots[k] += n; commit() } }}>×{n} <Gold n={p * n} /></button>)}</div></li> })}</ul><h3>Выпить сейчас</h3><Pots h={h} /></Panel>
 }
-const restTo = (d, k, t) => { const q = H(); q.hp = Math.max(q.hp, Math.ceil(d.hp * k)); q.mp = Math.max(q.mp, Math.ceil(d.mp * k)); sfx('heal'); commit(); toast(t, 'good') }
-const Vit = ({ h, d }) => <><Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" /><Bar v={h.mp} max={d.mp} kind="mp" label="Мана" /></>
+export const restTo = (d, k, t) => { const q = H(); q.hp = Math.max(q.hp, Math.ceil(d.hp * k)); q.mp = Math.max(q.mp, Math.ceil(d.mp * k)); sfx('heal'); commit(); toast(t, 'good') }
+export const Vit = ({ h, d }) => <><Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" /><Bar v={h.mp} max={d.mp} kind="mp" label="Мана" /></>
 function Tavern({ h }) {
   const d = R.derive(h), cost = 6 + h.lvl * 3, full = h.hp >= d.hp && h.mp >= d.mp
   return <Panel title="Стойка трактирщика" onClose={close}><p>Борин протирает кружку и кивает на лестницу: комната свободна.</p><Vit h={h} d={d} /><p className="purse"><Gold n={h.gold} /></p><ul className="list"><li className="item"><div><b>Комната и ужин</b><small>Полностью восстанавливает здоровье и ману</small></div><div className="acts"><button disabled={full || h.gold < cost} onClick={() => pay(cost) && restTo(d, 1, 'Вы выспались. Силы восстановлены')}><Gold n={cost} /></button></div></li></ul><p className="hint">{full ? 'Вы полны сил.' : 'Нет денег? Погреться у очага можно бесплатно.'}</p></Panel>
@@ -101,7 +103,7 @@ function Hearth({ h }) {
   const d = R.derive(h), half = h.hp >= d.hp / 2 && h.mp >= d.mp / 2
   return <Panel title="Очаг" onClose={close}><p>Трещат поленья, пахнет хлебом и мокрыми плащами.</p><Vit h={h} d={d} /><ul className="list"><li className="item"><div><b>Погреться</b><small>Бесплатно, до половины здоровья и маны</small></div><div className="acts"><button disabled={half} onClick={() => restTo(d, .5, 'Стало легче')}>Присесть</button></div></li></ul>{half && <p className="hint">Сильнее очаг не вылечит. Для этого есть комната.</p>}</Panel>
 }
-const hello = (h, p) => { const T = TL.byWho[p.id]; if (S.loc === 'garden' && (!T || ['lock', 'done'].includes(TL.state(h, T.id)))) return T && TL.state(h, T.id) === 'done' && Math.random() < .5 ? R.pick(T.after) : gardenGreet(h, p.says); if (!T) return p.topics ? fieldGreet(h, p.says) : S.loc === 'forest' ? R.pick(p.says) : greet(h, p.says); const s = TL.state(h, T.id); return s === 'new' ? T.ask : s === 'full' ? 'Ну что? По глазам вижу, есть новости!' : R.pick(s === 'done' ? T.after : T.wait) }
+const hello = (h, p) => { const T = TL.byWho[p.id]; if (inGarden(S.loc) && (!T || ['lock', 'done'].includes(TL.state(h, T.id)))) return T && TL.state(h, T.id) === 'done' && Math.random() < .5 ? R.pick(T.after) : gardenGreet(h, p.says); if (!T) return p.topics ? fieldGreet(h, p.says) : S.loc === 'forest' ? R.pick(p.says) : greet(h, p.says); const s = TL.state(h, T.id); return s === 'new' ? T.ask : s === 'full' ? 'Ну что? По глазам вижу, есть новости!' : R.pick(s === 'done' ? T.after : T.wait) }
 // Карта края: только смотреть, ходить всё равно ногами
 function Chart({ h }) {
   const c = useRef(); useEffect(() => { const W = G.W, M = W.map; if (!M?.names) return; const cv = c.current, g = cv.getContext('2d'), K = 2, X = x => (x + M.ox) * 2 * K, Z = z => (z + M.oz) * 2 * K
@@ -121,7 +123,7 @@ function Talk({ h }) {
     if (act === 'heal' || act === 'meal') { const was = x.hp < d.hp || x.mp < d.mp; x.hp = d.hp; if (act === 'meal') x.mp = d.mp; if (was) { sfx('heal'); toast(act === 'meal' ? 'Сытно! Здоровье и мана полны' : 'Раны затянулись', 'good') } commit() }
     if (act === 'potion' && pay(Math.ceil(R.potPrice(x, 'hp') * 1.3))) { x.pots.hp++; toast('+1 зелье здоровья', 'good'); commit() }
     if (act === 'craft') return void setTimeout(() => S.panel?.id === 'talk' && set({ panel: { id: 'craft' } }), 900)
-    if (act === 'shop') return void setTimeout(() => S.panel?.id === 'talk' && set({ panel: { id: 'smith' } }), 900)
+    if (act === 'shop') return void setTimeout(() => S.panel?.id === 'talk' && set({ panel: { id: 'gtuk' } }), 900)
     if (act === 'when') return void setTimeout(() => setLog(l => [...l.slice(-5), { t: talkWhen() }]), 500)
     if (act === 'sword') { if (x.fakes) { toast('Вы уже купили один. Второй не нужен даже ему', 'warn'); return } if (x.inv.length >= R.BAG) { toast('Рюкзак полон', 'warn'); return } if (pay(3)) { const it = R.makeItem(1, 0, 'w_wood'); it.name = 'Древний Меч Судьбы'; it.made = 1; x.inv.push(it); x.fakes = 1; toast('Древний Меч Судьбы ваш. Скрипит подозрительно', 'good', 'w_wood'); commit() } }
     if (act === 'song' && !x.sang) { x.sang = 1; const n = 40 + x.lvl * 10; R.gainXp(x, n); toast(`Песня запала в душу: +${n} опыта`, 'good'); commit() }
@@ -158,5 +160,5 @@ function GuildBase({ h, part }) {
       {!data ? <p className="hint">Спрашиваем писаря…</p> : data.clans.length ? <ul className="list">{data.clans.map(c => <li className="item" key={c.id}><div><b>«{c.name}» [{c.tag}]</b><small>Участников: {count(c.id)}</small></div><div className="acts"><button disabled={busy} onClick={() => joinTo(c)}>Вступить</button></div></li>)}</ul> : <p className="hint">{data.fail ? 'Список кланов не загрузился.' : 'Кланов ещё нет. Основайте первый.'}</p>}</>}
     {data?.members.length > 1 && <><h3>Зал славы</h3><ol className="roster">{data.members.slice(0, 20).map(m => <li key={m.uid}><span>{m.n}</span><span>{R.CLASSES[m.cls]?.name}, ур. {m.lvl}, боссов {m.bosses | 0}</span></li>)}</ol></>}{mode === 'local' && <p className="hint">Без облака кланы видны только на этом устройстве.</p>}</>}</Panel>
 }
-const P = { party: Party, prep: Prep, leave: Leave, look: Look, way: Way, bag: Bag, hero: Hero, smith: Smith, alchemy: Alchemy, tavern: Tavern, hearth: Hearth, guild: Guild, clan: Clan, talk: Talk, map: Chart, stars: Stars, craft: Craft, journal: Journal, tackle: Tackle, beasts: Beasts, post: Post, hall: Hall, army: Army, dummy: Dummy, pit: Pit, bakery: Bakery, banya: Banya, fate: Fate, sky: Sky, dice: Dice, museum: Museum, clock: Clock, gardenin: GardenIn, gfate: GardenFate }
+const P = { party: Party, prep: Prep, leave: Leave, look: Look, way: Way, bag: Bag, hero: Hero, smith: Smith, alchemy: Alchemy, tavern: Tavern, hearth: Hearth, guild: Guild, clan: Clan, talk: Talk, map: Chart, stars: Stars, craft: Craft, journal: Journal, tackle: Tackle, beasts: Beasts, post: Post, hall: Hall, army: Army, dummy: Dummy, pit: Pit, bakery: Bakery, banya: Banya, fate: Fate, sky: Sky, dice: Dice, museum: Museum, clock: Clock, gardenin: GardenIn, gfate: GardenFate, gblade: Blade, gscale: Scale, ggems: Gems, goils: OilShop, grare: Rare, gswap: Swap, gduty: Duty, grace: Race, gbath: Bath, gtree: TreeInn, gfood: Food, gdream: Dream, gtuk: Tuk }
 export default function Panels() { const p = use(s => s.panel), h = use(s => s.hero), C = p && P[p.id]; return C && h ? <C key={p.f?.p.id || p.id} h={h} /> : null }

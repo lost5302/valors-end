@@ -1,3 +1,4 @@
+import { SIG } from './relics.js'
 // Вся пиксельная графика рисуется кодом: никаких внешних картинок.
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 const shade = (hex, k) => {
@@ -185,4 +186,20 @@ export function icon(id, rar = 0) {
   const mt = MATS[id], cape = CLOAK[id]; if (mt || cape || DRAW[id]) { (mt ? R => PIC[mt.pic](R, mt.c, mt.l, mt.d) : cape ? R => CAPE(R, cape, col) : DRAW[id])((x, y, w, h, f) => { if (f === '#0000') g.clearRect(x, y, w, h); else { g.fillStyle = f; g.fillRect(x, y, w, h) } }); return (icons[k] = outline(c)) }
   I[id].forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') return; g.fillStyle = ch === 't' ? shade(col, .75) : ch === 'c' ? shade(col, 1.2) : rar >= 2 && 'swb'.includes(ch) && id !== 'key' ? mix(IP[ch], col, ch === 'w' ? .3 : .5) : IP[ch]; g.fillRect(x, y, 1, 1) }))
   return (icons[k] = outline(c))
+}
+
+// ─── Живые рисунки: светлые места вещи дышат волной, по краям вспыхивают искры ───
+// Это SVG-картинка с собственной анимацией внутри, поэтому работает в любом <img>
+const live = new Map(), still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+export const lively = (id, rar) => { const A = ART[id]; return rar >= 4 || id.startsWith('oil_') || !!A && (id.startsWith('gs_') || !!SIG[id]?.aura) }
+export function iconURL(id, rar = 0) {
+  const k = id + rar; if (live.has(k)) return live.get(k); const src = icon(id, rar), plain = src.toDataURL(); if (still()) return live.set(k, plain), plain
+  const w = src.width, h = src.height, D = src.getContext('2d').getImageData(0, 0, w, h).data, N = 3, L = Array.from({ length: N }, () => { const c = canvas(w, h), g = c.getContext('2d'); return { c, g, im: g.createImageData(w, h), n: 0 } }), hot = []; let sum = 0, cnt = 0
+  for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 200) { sum += Math.max(D[i], D[i + 1], D[i + 2]); cnt++ } const mid = Math.max(130, cnt ? sum / cnt * 1.12 : 130), st = w / 16
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, r = D[i], g = D[i + 1], b = D[i + 2]; if (D[i + 3] < 200) continue; const hi = Math.max(r, g, b), sat = hi ? (hi - Math.min(r, g, b)) / hi : 0; if (hi < mid || (sat < .32 && hi < 225)) continue; const q = L[Math.floor(((x + y) / st) / 2.4) % N], v = q.im.data; v[i] = r + (255 - r) * .55; v[i + 1] = g + (255 - g) * .55; v[i + 2] = b + (255 - b) * .55; v[i + 3] = 235; q.n++; if ((x * 7 + y * 13) % 97 === 0) hot.push([x, y, `rgb(${r},${g},${b})`]) }
+  if (!hot.length) return live.set(k, plain), plain
+  const pic = u => `<image width="${w}" height="${h}" href="${u}" style="image-rendering:${ART[id] ? 'auto' : 'pixelated'}"`, T = 2.4; let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${pic(plain)}/>`
+  L.forEach((q, i) => { if (!q.n) return; q.g.putImageData(q.im, 0, 0); o += `${pic(q.c.toDataURL())} opacity="0"><animate attributeName="opacity" values="0;.95;0;0" keyTimes="0;.25;.6;1" dur="${T}s" begin="${-T + i * T / N}s" repeatCount="indefinite"/></image>` })
+  const S = w / 16; for (let i = 0; i < 4; i++) { const [x, y, c] = hot[Math.floor((i + .37) / 4 * hot.length)], d = (1.7 + i * .37).toFixed(2); o += `<g transform="translate(${x} ${y})"><g opacity="0"><path d="M0 ${-S}L${S * .28} ${-S * .28}L${S} 0L${S * .28} ${S * .28}L0 ${S}L${-S * .28} ${S * .28}L${-S} 0L${-S * .28} ${-S * .28}Z" fill="#fff" stroke="${c}" stroke-width="${S * .18}"/><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.12;.3;1" dur="${d}s" begin="${-i * .6}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 ${S};0 ${-S * 1.6};0 ${-S * 1.6}" keyTimes="0;.3;1" dur="${d}s" begin="${-i * .6}s" repeatCount="indefinite"/></g></g>` }
+  const u = 'data:image/svg+xml;base64,' + btoa(o + '</svg>'); live.set(k, u); return u
 }

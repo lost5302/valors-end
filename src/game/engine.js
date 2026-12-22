@@ -38,6 +38,8 @@ import * as J from './journal.js'
 import { kindOf } from './arms.js'
 import { Post } from './post.js'
 import './snakerig.js'
+import { WEAR } from './wear.js'
+import { buildGardenHouse } from './gardenhouses.js'
 import { buildGarden } from './garden.js'
 import * as SW from './swim.js'
 import * as SF from './serpfight.js'
@@ -79,8 +81,8 @@ function hot(m, k = 1.6) { if (!m?.isMeshBasicMaterial || m.transparent || m.use
 export function load(name) {
   if (G.W) { SW.reset(); scene.remove(G.W.group); G.W.dispose() }
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
-  R.where.land = name === 'garden' ? 3 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
-  const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_') ? buildInterior(name) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
+  R.where.land = GP.inGarden(name) ? 3 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
+  const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_g_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
   W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
@@ -96,9 +98,9 @@ export function load(name) {
 }
 function spawn(kind, lvl, x, z, home) { const rig = creature(kind), g = rig.g; g.position.set(x, 0, z); rig.yaw = rig.yawT = Math.random() * 6; scene.add(g); const m = { id: R.uid(), kind, lvl, g, rig, stock: R.rnd(0, 1), hx: x, hz: z, home, t: Math.random() * 3, vx: 0, vz: 0, ph: Math.random() * 9, calm: 0, st: null, boss: !!R.MOBS[kind].boss }; G.mobs.push(m); return m }
 export async function travel(to, opt = {}) {
-  if (busy) return; if (S.loc === 'garden' && to !== 'garden' && GP.locked(G.hero)) { G.run = null; toast('Сад не отпускает. Сначала дойдите до Матери Кож', 'warn'); return } busy = true; if (to === 'village') { G.pad.x = G.pad.z = 0; to = await ST.prepare(); if (!to) { armed = false; busy = false; return } } const vill = to.startsWith('vil_') || S.loc.startsWith('vil_'), door = to.startsWith('in_') || S.loc.startsWith('in_'); set({ fade: true, panel: null, near: null }); sfx(door ? 'door' : 'warp'); await wait(door ? 300 : 420)
+  if (busy) return; if (GP.inGarden(S.loc) && !GP.inGarden(to) && GP.locked(G.hero)) { G.run = null; toast('Сад не отпускает. Сначала дойдите до Матери Кож', 'warn'); return } busy = true; if (to === 'village') { G.pad.x = G.pad.z = 0; to = await ST.prepare(); if (!to) { armed = false; busy = false; return } } const vill = to.startsWith('vil_') || S.loc.startsWith('vil_'), door = to.startsWith('in_') || S.loc.startsWith('in_'); set({ fade: true, panel: null, near: null }); sfx(door ? 'door' : 'warp'); await wait(door ? 300 : 420)
   const from = S.loc, out = G.run?.id; load(to)
-  let p = G.W.spawn; if (to === 'town' && from === 'forest') p = [0, -13.6]; if (to === 'town' && from.startsWith('vil_')) p = [0, 49.6]; if (to === 'forest' && from === 'dungeon') p = G.W.portalSpawn; if (to === 'forest' && from === 'field') p = G.W.fieldSpawn; if (to === 'field' && from === 'dungeon') p = out === 'castle' ? [-6, -77.6] : [82, -51.4]; if (to === 'town' && G.W.doors[from]) p = G.W.doors[from]; if (opt.revive) p = [-2.6, -1.2]; if (opt.room) p = G.W.roomSpawn; if (opt.at) p = opt.at
+  let p = G.W.spawn; if (to === 'town' && from === 'forest') p = [0, -13.6]; if (to === 'town' && from.startsWith('vil_')) p = [0, 49.6]; if (to === 'forest' && from === 'dungeon') p = G.W.portalSpawn; if (to === 'forest' && from === 'field') p = G.W.fieldSpawn; if (to === 'field' && from === 'dungeon') p = out === 'castle' ? [-6, -77.6] : [82, -51.4]; if ((to === 'town' || to === 'garden') && G.W.doors?.[from]) p = G.W.doors[from]; if (opt.revive) p = [-2.6, -1.2]; if (opt.room) p = G.W.roomSpawn; if (opt.at) p = opt.at
   place(...p); G.dir = vill ? 1 : to === 'town' || from === 'dungeon' || opt.revive ? 0 : 1; armed = false
   commit(); await wait(120); set({ fade: false }); busy = false; IN.onLoad(to)
   if (to === 'vil_demo') toast('Пробный участок: всё можно строить, время идёт в 60 раз быстрее, но ничего не сохранится', 'warn'); else if (G.W.delve) void X.arrived(); else if (!G.W.wild) toast(to === 'dungeon' ? `${G.W.title}. ${THEMES[G.W.theme].hint}` : G.W.title); if (to === 'field' && !G.hero.field) void X.fieldIntro(); if (to === 'dungeon') { toast('Найдите ключ от комнаты босса', 'warn') }
@@ -137,8 +139,8 @@ export function start(hero) {
   R.modernHero(hero); if (hero.eq.weapon && !canUse(hero, hero.eq.weapon.icon)) { const i = hero.inv.findIndex(x => x.slot === 'weapon' && canUse(hero, x.icon)), nw = i >= 0 ? hero.inv.splice(i, 1)[0] : R.makeItem(hero.lvl, 1, R.CLASSES[hero.cls].weapon); hero.inv.push(hero.eq.weapon); hero.eq.weapon = nw }
   const d = R.derive(hero); hero.hp = clamp(hero.hp || 1, 1, d.hp); hero.mp = clamp(hero.mp || 0, 0, d.mp)
   // герой возвращается туда, где вышел из игры: город, его дома, лес или поле (из подземелья — к последнему месту снаружи)
-  if (GP.locked(hero) && hero.spot?.loc !== 'garden') hero.spot = null
-  const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' || hero.field) && (sp.loc !== 'garden' || hero.garden)
+  if (GP.locked(hero) && !GP.inGarden(hero.spot?.loc)) hero.spot = null
+  const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' || hero.field) && (!GP.inGarden(sp.loc) || hero.garden)
   let at = null; if (IN.wants(hero) && hero.intro === 0) { load('in_home'); at = [-1.2, -1.5] } else if (ok) { try { load(sp.loc); if (!G.W.blocked?.(sp.x, sp.z, .38)) at = [sp.x, sp.z] } catch { at = null } } if (!at) { if (GP.locked(hero)) { load('garden'); at = G.W.roomSpawn } else { load('town'); at = [0, 4.6] } }
   place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); if (IN.wants(hero)) { if (hero.intro === 0) setTimeout(() => void IN.wake(), 400); else IN.onLoad(S.loc) } beat = 0; if (hero.vil) ST.publish()
 }
@@ -146,9 +148,9 @@ export function start(hero) {
 const note = (list, all) => list.forEach(q => q.msg ? (all || q.full) && toast(q.msg, q.full ? 'good' : '', q.full ? 'star' : undefined) : q.full && toast(`«${q.q.name}»: готово, вернитесь к доске`, 'good', 'star'))
 export const event = (ev, n, key) => { note(QB.bump(G.hero, ev, n, key)) }
 // пересобрать фигуру героя, когда меняется снаряжение
-let worn = ''
+let worn = '', outfit = null
 export const wornKey = h => h.race + h.cls + JSON.stringify(gearOf(h)) + JSON.stringify(h.look || 0)
-function dress() { const h = G.hero, k = wornKey(h); if (heroM && k === worn) return; const yaw = heroM?.yaw || 0; if (heroM) scene.remove(heroM.g); worn = k; heroM = heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)).silhouette(); heroM.yaw = heroM.yawT = yaw; heroM.g.position.copy(G.pos); scene.add(heroM.g) }
+function dress() { const h = G.hero, k = wornKey(h); if (heroM && k === worn) return; outfit = gearOf(h); const yaw = heroM?.yaw || 0; if (heroM) scene.remove(heroM.g); worn = k; heroM = heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)).silhouette(); heroM.yaw = heroM.yawT = yaw; heroM.g.position.copy(G.pos); scene.add(heroM.g) }
 // живая фигура героя в окнах «Герой» и «Рюкзак»: рисуется тем же рендером в угол кадра
 let stage = null
 export function setStage(canvas) { stage = canvas && { c: canvas, g: canvas.getContext('2d'), turn: .35, spin: .5, key: '' }; return stage }
@@ -198,6 +200,12 @@ function aura(rig, icon, dt) {
   auraBox.setFromObject(w); if (auraBox.isEmpty()) return; const { min: a, max: b } = auraBox, r = Math.random, o = AURA_MODE[A.mode] || AURA_MODE.rise
   sparks.emit(a.x + (b.x - a.x) * r(), a.y + (b.y - a.y) * (.3 + .7 * r()), a.z + (b.z - a.z) * r(), A.c, A.mode === 'zap' ? 2 : 1, { ...o, spread: .05 })
 }
+// волшебная одежда: редкие искры вокруг той части тела, где она надета
+const CLAD = { head: [1.5, .4, .3], armor: [.5, .8, .42], cloak: [.4, .9, .45], hands: [.6, .4, .5], legs: [.05, .35, .35], amulet: [1, .25, .3] }
+function clad(rig, e, dt) {
+  if (!rig || !e || !rig.g.visible || (rig.__c = (rig.__c || 0) - dt) > 0) return; const l = [e.a?.[0], e.c, ...(e.t || [])].filter(i => WEAR[i]?.aura); rig.__c = l.length ? .3 / Math.sqrt(l.length) : 1; if (!l.length) return
+  const w = WEAR[l[(Math.random() * l.length) | 0]], [y, h, r] = CLAD[w.slot], a = Math.random() * 6.28, p = rig.g.position; sparks.emit(p.x + Math.sin(a) * r, y + Math.random() * h, p.z + Math.cos(a) * r, w.aura, 1, { v: .15, up: .7, g: -.5, size: .055, life: 1.1, spread: .05 })
+}
 export function tick(dt) {
   let fdt = G.fast ? dt * 6 : dt; if (stop3 > 0) { stop3 -= dt; fdt *= .07 } zoom = Math.max(0, zoom - dt * .9)
   const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish
@@ -216,7 +224,7 @@ export function tick(dt) {
     if ((stepT -= dt) < 0) { stepT = .24; const Q = S.loc === 'dungeon' ? G.W.Q.floor[3] : W.wild ? '#6a5a4a' : '#8a7f8a'; sparks.emit(G.pos.x, .08, G.pos.z, [Q], 2, { v: .5, up: .7, g: 2, size: .09, life: .45 }) }
   } else if (!swim) { stepT = 0; G.yaw = YAW[G.dir] }
   if (heroM) { if (!S.battle) { if (!S.cine?.ride) heroM.g.position.copy(G.pos); heroM.face(preview ? preview.turn : G.yaw); walked += preview ? 0 : Math.hypot(mx, mz) * 5.4 * dt } heroM.update(fdt, S.battle ? (G.runH || 0) : mx || mz ? 5 : 0) }
-  aura(heroM, G.hero?.eq?.weapon?.icon, dt); for (const e of G.peers.values()) aura(e.rig, e.p?.e?.w?.[0], dt)
+  aura(heroM, G.hero?.eq?.weapon?.icon, dt); clad(heroM, outfit, dt); for (const e of G.peers.values()) { aura(e.rig, e.p?.e?.w?.[0], dt); clad(e.rig, e.p?.e, dt) }
   if (S.fish) AN.update(dt); sparks.update(dt); flyShots(fdt); fx.update(fdt)
   if (S.screen === 'game') { mobs(dt, free && !swim, fdt); if (free && !swim && !S.battle) touch() }
   if (W.folk) { W.folk.partner = S.panel?.id === 'talk' ? S.panel.f : null; W.folk.update(dt, G.pos, S.screen === 'game' ? G.hero : null); const n = free && !swim && !S.panel ? W.folk.near(G.pos) : null; if (S.near !== n) set({ near: n }) }
