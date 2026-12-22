@@ -135,8 +135,12 @@ export function newHero(name, race, cls, o = {}) {
   const d = derive(h); h.hp = d.hp; h.mp = d.mp
   return h
 }
+// Временное усиление из городских домов: пирог, баня, гадалка, звезда. Одно за раз, идёт по настоящим часам.
+export const buffOn = h => h.buff && h.buff.until > Date.now() ? h.buff : null
+const buffed = (h, M) => { const b = buffOn(h); if (!b) return M; const r = { ...M }; for (const k in b.m) r[k] = (r[k] || 0) + b.m[k]; return r }
+export const giveBuff = (h, name, m, min = 30) => { h.buff = { name, m, until: Date.now() + min * 60000 } }
 export function derive(h) {
-  const C = CLASSES[h.cls], s = { ...h.st }, it = Object.values(h.eq).filter(Boolean), M = mods(h), g = k => M[k] || 0
+  const C = CLASSES[h.cls], s = { ...h.st }, it = Object.values(h.eq).filter(Boolean), M = buffed(h, mods(h)), g = k => M[k] || 0
   for (const k in STATS) s[k] += g(k)
   for (const i of it) for (const k in i.st || {}) s[k] += i.st[k]
   const sum = k => it.reduce((a, i) => a + (i[k] || 0), 0), prof = 2 + Math.floor((h.lvl - 1) / 4), w = h.eq.weapon
@@ -230,7 +234,7 @@ export function actions(h, mob, st = {}) {
 export const passes = (roll, bonus, dc) => roll === 20 || (roll !== 1 && roll + bonus >= dc)
 export const potHeal = h => Math.round((Math.round(derive(h).hp * .45) + 4) * (has(h, 'mend') ? 1.5 : 1) * (1 + (derive(h).M.heal || 0) / 100))
 export const fishHeal = (h, f) => Math.round(derive(h).hp * f.heal / 100 * (has(h, 'mend') ? 1.25 : 1)) + 3
-export const foeBonus = (h, mob, st) => mob.hit + (st.open ? 4 : 0) - (st.weak ? 4 : 0) - (has(h, 'evade') ? 2 : 0) - (mods(h).evade || 0) - (st.slow > 0 ? 3 : 0) - (st.stealth > 0 ? 7 : 0)
+export const foeBonus = (h, mob, st) => mob.hit + (st.open ? 4 : 0) - (st.weak ? 4 : 0) - (has(h, 'evade') ? 2 : 0) - (buffed(h, mods(h)).evade || 0) - (st.slow > 0 ? 3 : 0) - (st.stealth > 0 ? 7 : 0)
 // Ход игрока: возвращает, что произошло. st — состояние боя: у героя guard, ward, rage, stealth; у врага weak, burn, venom, bleed, slow, stun, mark, sunder
 export function playerAct(h, mob, a, roll, st) {
   const d = derive(h), critAt = a.crit || 20, crit = roll >= critAt, ok = crit || passes(roll, a.bonus, a.dc), r = { ok, crit: crit && (roll === 20 || !!a.mult), fumble: roll === 1, dmg: 0, parts: [], heal: 0, fx: [], text: '' }, mend = (has(h, 'mend') ? 1.5 : 1) * (1 + (d.M.heal || 0) / 100) * (mob.soft ? .65 : 1), cure = n => { n = Math.min(d.hp - h.hp, Math.round(n)); h.hp += n; r.heal += n; return n }

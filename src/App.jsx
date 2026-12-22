@@ -43,7 +43,7 @@ export default function App() {
     {screen === 'create' && <Create />}
     {screen === 'game' && !battle && !dead && !cine && <Hud />}<Cine />{screen === 'game' && battle && <Battle />}
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
-    {dead && <div className="dead"><h1>Вы пали</h1><p>Последним вы видели врага: {dead.by}.{dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.rope ? 'Очнуться у входа' : 'Очнуться в таверне'}</button></div>}
+    {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
     <div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>
     <div className={'fade' + (fade ? ' on' : '')} />
   </div>

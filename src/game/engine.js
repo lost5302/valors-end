@@ -405,16 +405,17 @@ async function win(m, shared) {
   if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(mob.lvl, R.rollRarity(dg ? 10 : 0), R.garb(D.gear, h.cls)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
   const dr = DROPS[m.kind]; if (dr && Math.random() < dr[1]) { give(R.makeUnique(dr[0], h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   const rl = relicDrop(m.kind, R.where.land); if (rl) { give(R.makeUnique(rl, h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
-  if ((mob.boss || mob.elite) && !h.felled?.includes(m.kind)) { (h.felled ||= []).push(m.kind); got.star = 1 }
+  if ((mob.boss || mob.elite) && !mob.pit && !h.felled?.includes(m.kind)) { (h.felled ||= []).push(m.kind); got.star = 1 }
   got.quests = [...QB.onKill(h, mob, !G.hurt, G.W.theme), ...TL.bump(h, 'kill:' + m.kind), ...(mob.as && mob.as !== m.kind ? TL.bump(h, 'kill:' + mob.as) : [])]; const up = R.gainXp(h, mob.xp); if (up) { got.level = h.lvl; sfx('level'); buzz('good') } else sfx('coin')
   if (m.lord && !mob.boss) X.miniDown(m); if (mob.boss) { G.W.openExit(); set({ dungeon: { ...S.dungeon, boss: true } }) }
+  if (mob.pit) AR.pitWon(m, got)
   end(); if (mob.boss) commit(true); set({ loot: got })
 }
 async function lose(mob) {
   CO.closed()
-  const h = G.hero, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; set({ battle: null, dead: { by: mob.name, lost, rope } }); commit(true)
+  const h = G.hero, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, lost, rope, pit: mob.pit } }); commit(true)
 }
-export function revive() { const d = S.dead; set({ dead: null }); d?.rope ? travel('field') : travel('in_tavern', { revive: true }) }
+export function revive() { const d = S.dead; set({ dead: null }); d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_tavern', { revive: true }) }
 export function closeLoot() { const l = S.loot; set({ loot: null }); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1))); l?.quests?.forEach(q => q.msg ? toast(q.msg, q.full ? 'good' : '') : toast(q.full ? `«${q.q.name}»: готово, вернитесь к доске` : `«${q.q.name}»: ${q.n} из ${q.q.n}`, q.full ? 'good' : '')); if (l?.boss) toast('Открылся портал наружу', 'good'); else if (S.dungeon?.delve && S.dungeon.boss && !S.dungeon.last) toast('Лестница вниз свободна', 'good') }
 
 // ─── Другие игроки ───

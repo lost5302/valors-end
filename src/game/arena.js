@@ -97,3 +97,28 @@ export function enough() {
   if (q.turns) G.trials = [{ t: now(), kind: q.kind, name: w?.name || 'Без оружия', icon: w?.icon, rar: w?.rar || 0, per: Math.round(q.sum / q.turns), acc: q.n ? Math.round(q.hit / q.n * 100) : 0, crit: q.n ? Math.round(q.crit / q.n * 100) : 0, best: q.best, down: q.downs ? +(q.downT / q.downs).toFixed(1) : null, turns: q.turns }, ...(G.trials || [])].slice(0, 5)
   E.end(); set({ panel: { id: 'dummy' } })
 }
+
+// ─── Песчаная лестница: семь бойцов арены, от задиры до чемпиона ───
+// На арене не грабят: проигравший встаёт с песка без потерь. Первая победа над бойцом даёт награду распорядителя.
+export const PIT = [
+  { kind: 'bandit', name: 'Песчаный Задира', d: -1, k: 1, say: 'Дерётся грязно, но недолго.' },
+  { kind: 'orc', name: 'Бычья Шея', d: 0, k: 1.3, say: 'Орк, который ни разу не отступил. Ни разу не думал тоже.' },
+  { kind: 'darkelf', name: 'Тень Южных ворот', d: 0, k: 1.6, say: 'Тёмная эльфийка. Бьёт из-за спины, даже стоя лицом.' },
+  { kind: 'witch', name: 'Ведьма Пыльного круга', d: 1, k: 2, say: 'Проклинает толпу, толпа её обожает.' },
+  { kind: 'vampire', name: 'Ночной фаворит', d: 1, k: 2.5, elite: 1, say: 'Выходит только после заката. На арене всегда закат.' },
+  { kind: 'knight', name: 'Безымянный рыцарь', d: 2, k: 3, elite: 1, say: 'Забрало не поднимал двенадцать лет. Говорят, под ним Царь.' },
+  { kind: 'frostgiant', name: 'Чемпион Ледник', d: 2, k: 4, elite: 1, soft: .55, say: 'Нынешний чемпион. Стоит на песке, и песок замерзает.' },
+]
+export const pitPrize = (h, i) => Math.round((40 + h.lvl * 18) * PIT[i].k)
+export function pitFight(i) {
+  const h = G.hero, P = PIT[i]; if (!P || i > (h.pit || 0) || S.battle) return
+  const lvl = Math.max(1, h.lvl + P.d), base = R.makeMob(P.kind, lvl), m = E.spawn(P.kind, lvl, 1.75, 0)
+  m.st = { ...base, name: P.name, pit: i + 1, boss: false, elite: !!P.elite, gold: Math.round(base.gold * 1.5) }; if (P.soft) m.st.hp = m.st.max = Math.round(base.hp * P.soft)
+  m.spot = { c: [0, 0], dx: 1.75, dz: 0, dir: 2 }; G.pos.set(-1.75, 0, 0); if (G.W) { G.W.hot = 1; G.W.cheer?.() } set({ panel: null }); sfx('crit'); E.battle(m)
+}
+export function pitWon(m, got) {
+  const h = G.hero, i = m.st.pit - 1, first = (h.pit || 0) <= i
+  if (first) { h.pit = i + 1; const g = pitPrize(h, i); h.gold += g; got.gold += g; got.title = i === PIT.length - 1 ? 'Вы новый чемпион Каменного Брода!' : `Песчаная лестница: ${m.st.name} повержен` }
+  else got.title = `Реванш: ${m.st.name} снова на песке`
+  h.pitWins = (h.pitWins || 0) + 1; if (G.W) { G.W.hot = 0; G.W.cheer?.() }
+}
