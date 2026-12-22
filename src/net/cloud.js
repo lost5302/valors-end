@@ -84,7 +84,7 @@ function sender(room) {
 }
 async function supabaseAdapter() {
   const { makeSupabase } = await import('./supabase.js')
-  return makeSupabase({ seen, emitPeers, member, fromElsewhere })
+  const a = await makeSupabase({ seen, emitPeers, member, fromElsewhere }); if (a && typeof a === 'object') a.onOnline = n => set({ online: n }); return a
 }
 function fromElsewhere(h) { // прогресс с другого устройства
   if (!validHero(h) || !G.hero || S.screen !== 'game') return

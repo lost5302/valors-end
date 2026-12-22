@@ -38,9 +38,13 @@ export async function makeSupabase({ seen, emitPeers, member }) {
     party(id) { if (pch) sb.removeChannel(pch); pch = null; lastP = 0; if (id && A.user) pch = sb.channel('party:' + id, { config: { broadcast: { self: false } } }).on('broadcast', { event: 's' }, ({ payload: p }) => hear(p)).subscribe() },
     send(s) { const payload = { ...s, id: pid }, t = Date.now(); if (ch?.state === 'joined') ch.send({ type: 'broadcast', event: 's', payload }); if (pch?.state === 'joined' && t - lastP > 850) { lastP = t; pch.send({ type: 'broadcast', event: 's', payload }) } },
   }
+  // кто сейчас в игре: общий канал присутствия, считаем уникальных игроков
+  let och = null; const online = () => { if (och || !A.user) return; och = sb.channel('online:all', { config: { presence: { key: A.user.id } } }); och.on('presence', { event: 'sync' }, () => { try { const n = Object.keys(och.presenceState()).length; A.onOnline?.(n) } catch { } }).subscribe(st => { if (st === 'SUBSCRIBED') och.track({ t: Date.now() }).catch(() => { }) }) }
+  setInterval(online, 4000)
   setInterval(() => { let ch2 = 0; for (const [id, t] of stamp) if (Date.now() - t > 7000) { stamp.delete(id); seen.delete(id); ch2 = 1 } if (ch2) emitPeers() }, 2000)
   await A.me()
   // Мини-приложение входит само; привязка по ссылке link_… всегда идёт через сервер
   if (tg?.initData && (!A.user || tg.initDataUnsafe?.start_param?.startsWith('link_'))) { try { await viaTelegram({ initData: tg.initData }); await A.me() } catch (e) { console.warn('telegram', e) } }
+  online()
   return A
 }

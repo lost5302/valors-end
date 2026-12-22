@@ -271,3 +271,6 @@ button[aria-pressed=true]{background-image:linear-gradient(#6a3448,#4a2434);box-
 .coach.inbattle{pointer-events:none}.coach.inbattle .crow{display:none}
 body:has(.moves) .coach.inbattle{opacity:0}
 @media(min-width:641px){body:has(.moves) .coach.inbattle{opacity:1}}
+/* счётчик онлайна под карточкой героя */
+.plate .onl{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:14px;color:#cfe8d8}.plate .onl i{width:8px;height:8px;border-radius:50%;background:#5ad07a;box-shadow:0 0 6px #5ad07a;animation:onl 2s infinite}.plate .onl b{color:#eafff0}.plate .onl span{color:#b3a5b4;margin-left:6px}
+@keyframes onl{50%{opacity:.45}}
