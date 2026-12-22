@@ -18,5 +18,6 @@ with sync_playwright() as p:
     print(r)
     assert r['рано']==0 and r['врата'] and r['приёмы']=='arc,hy_rune' and r['бой'] and r['стал']=='mage' and r['воин_открыт'] and r['меч'] and r['приёмы_воина'] and r['звёзд_до_после'][1]==r['звёзд_до_после'][0]-1
     q.evaluate("()=>__game.set({panel:{id:'stars'}})"); q.wait_for_timeout(2500); q.screenshot(path='/tmp/cs/sky1.png')
+    wh=q.evaluate("()=>{const r=document.querySelector('.sky').getBoundingClientRect();return [r.width,r.height,innerWidth,innerHeight]}"); print('небо на всё окно',wh); assert wh[0]==wh[2] and wh[1]==wh[3]
     q.click('.skybar >> text=Всё небо'); q.wait_for_timeout(3500); q.screenshot(path='/tmp/cs/sky2.png')
     print('ошибок',len(errs),errs[:2]); assert not errs

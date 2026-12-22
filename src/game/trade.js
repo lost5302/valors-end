@@ -15,7 +15,7 @@ const now = () => Date.now(), peer = i => [...G.peers.values()].find(e => e.p.i 
 const str = v => String(v ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, '').slice(0, 32), hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36) }
 export const packT = i => [i.name.slice(0, 32), i.made ? 1 : 0, packIt(i)]
 export function unpackT(a) {
-  if (!Array.isArray(a) || !Array.isArray(a[2])) return null; const icon = a[2][0], slot = WEAP.includes(icon) ? 'weapon' : typeof icon === 'string' && Object.hasOwn(WEAR, icon) ? WEAR[icon].slot : ['armor', 'robe'].includes(icon) ? 'armor' : icon === 'amulet' ? 'amulet' : 'cloak', it = unItem(a[2], slot); if (!it) return null
+  if (!Array.isArray(a) || !Array.isArray(a[2])) return null; const icon = a[2][0], slot = WEAP.includes(icon) ? 'weapon' : typeof icon === 'string' && Object.hasOwn(WEAR, icon) ? WEAR[icon].slot : ['armor', 'robe'].includes(icon) ? 'armor' : icon === 'amulet' || /^am_[a-z]+$/.test(icon) ? 'amulet' : 'cloak', it = unItem(a[2], slot); if (!it) return null
   for (const k of ['dmg', 'hit', 'ac', 'hp', 'mp']) if (!it[k]) delete it[k]; if (!Object.keys(it.st).length) delete it.st
   return { ...it, id: R.uid(), name: str(a[0]) || 'Вещь', ...(a[1] && { made: 1 }), price: Math.round((12 + it.lvl * 7) * [1, 2, 3.8, 7, 12][it.rar]) }
 }

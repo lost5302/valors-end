@@ -66,7 +66,7 @@ export function Sky({ h }) {
   const start = () => { setSt('watch'); setTries(3); fly(3) }
   const catchIt = () => { if (!comet || st !== 'watch') return; clearTimeout(t.current); setComet(null); setSt('won'); const q = H(); q.sky = today(); const g = 20 + q.lvl * 8; q.gold += g; xp(30 + q.lvl * 14); sfx('crit'); buff('Под счастливой звездой', { crit: 1, hit: 1 }, 45); toast(`Звезда поймана! +${g} золота`, 'good') }
   return <Panel title="Обсерватория звездочёта Ильмара" onClose={close}><p>«Раз в ночь над городом падает звезда. Кто успеет её заметить, того она запомнит. Смотрите в окуляр и жмите, как только увидите».</p><Boon h={h} />
-    <div className={'sky' + (st === 'watch' ? ' live' : '')}>{stars.current.map(([x, y, s, d], i) => <i key={i} className="st" style={{ left: x + '%', top: y + '%', width: s, height: s, animationDelay: d + 's' }} />)}{comet && <button className="comet" style={{ left: comet.x + '%', top: comet.y + '%' }} onPointerDown={catchIt} aria-label="Падающая звезда" />}</div>
+    <div className={'obsky' + (st === 'watch' ? ' live' : '')}>{stars.current.map(([x, y, s, d], i) => <i key={i} className="st" style={{ left: x + '%', top: y + '%', width: s, height: s, animationDelay: d + 's' }} />)}{comet && <button className="comet" style={{ left: comet.x + '%', top: comet.y + '%' }} onPointerDown={catchIt} aria-label="Падающая звезда" />}</div>
     {st === 'idle' && <p><button className="cta" onClick={start}>Прильнуть к окуляру</button></p>}
     {st === 'watch' && <p className="hint">Смотрите внимательно… Звёзд осталось: {tries}</p>}
     {st === 'won' && <p className="boon">Поймали! Ильмар записывает ваше имя в звёздную книгу.</p>}

@@ -74,7 +74,7 @@ export const cost = (r, lvl) => ({ gold: r.tab === 'use' ? 0 : Math.round((8 + l
 export function can(h, r, lvl) { if (h.lvl < r.lvl) return `Нужен ${r.lvl}-й уровень`; const c = cost(r, lvl); if (c.need.some(([id, n]) => count(h, id) < n)) return 'Не хватает материалов'; if (h.gold < c.gold) return 'Не хватает золота'; if (r.tab !== 'use' && h.inv.length >= R.BAG) return 'Рюкзак полон'; return '' }
 // d20 решает качество: 1 — на ступень хуже, 18–20 — на ступень лучше
 export function build(r, lvl, roll) {
-  const rar = Math.max(0, Math.min(4, r.rar + (roll >= 18 ? 1 : roll === 1 ? -1 : 0))), it = R.makeItem(lvl, rar, r.tab === 'cloak' ? 'cloak' : r.icon); it.icon = r.icon; it.name = r.name; it.made = 1; it.st = { [r.st]: [1, 1, 2, 3, 3][rar] }; if (r.bleed) it.bleed = r.bleed; return it
+  const rar = Math.max(0, Math.min(4, r.rar + (roll >= 18 ? 1 : roll === 1 ? -1 : 0))), it = R.makeItem(lvl, rar, r.tab === 'cloak' ? 'cloak' : r.icon); it.icon = r.tab === 'amulet' ? 'am_' + r.id : r.icon; it.name = r.name; it.made = 1; it.st = { [r.st]: [1, 1, 2, 3, 3][rar] }; if (r.bleed) it.bleed = r.bleed; return it
 }
 export function craft(h, id, lvl, roll) {
   const r = recipe(id); const [a, b] = range(h, r); lvl = Math.max(a, Math.min(b, lvl)); if (can(h, r, lvl)) return null; const c = cost(r, lvl); for (const [m, n] of c.need) add(h, m, -n); h.gold -= c.gold

@@ -13,6 +13,7 @@ function outline(c, color = '#120c16') {
   return c
 }
 
+import { hasBig, bigIcon } from './itemart.js'
 import { MATS, CLOAK } from './loot.js'
 import { fishArt } from './fishart.js'
 import { ART } from './uniques.js'
@@ -174,6 +175,7 @@ const CAPE = (R, c, rc) => { const l = shade(c, 1.35), d = shade(c, .6); R(5, 1,
 export function icon(id, rar = 0) {
   id = FACE[id] || OLD_BODY[id] || id; if (ART[id]) rar = 0; const k = id + rar
   if (icons[k]) return icons[k]
+  if (hasBig(id)) return (icons[k] = bigIcon(id))
   const c = canvas(16, 16), g = c.getContext('2d'), col = RARITY_COLOR[rar]
   if (ART[id]) { // большой рисунок наклоняем, чтобы он заполнял ячейку, как остальное оружие
     const A = ART[id], t = canvas(A.w, A.h), q = t.getContext('2d'); A.rows.forEach((r, y) => [...r].forEach((k2, x) => { if (k2 !== '.') { q.fillStyle = A.pal[k2]; q.fillRect(x, y, 1, 1) } }))
