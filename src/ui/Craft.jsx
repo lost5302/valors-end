@@ -10,6 +10,7 @@ import { Panel, Gold, Ico, Mob, Face } from './bits.jsx'
 import { FISH } from '../game/fish.js'
 import { RARITY_COLOR } from '../game/sprites.js'
 import { sfx, buzz } from '../sfx.js'
+import { brewed } from '../game/gardenplay.js'
 const close = () => set({ panel: null })
 export const Lvl = ({ n, hero }) => <i className={'lv' + (hero && n > hero ? ' over' : '')}>ур. {n}</i>
 // пучок материалов: рисунок и количество
@@ -23,8 +24,8 @@ export function Craft({ h }) {
   const [tab, setTab] = useState('cloak'), [sel, setSel] = useState(null), [lv, setLv] = useState(null), [made, setMade] = useState(null), busy = use(s => !!s.roll), list = L.RECIPES.filter(r => r.tab === tab), r = sel && L.recipe(sel)
   const pick = id => { setSel(id); setLv(null); setMade(null) }
   if (r) {
-    const [a, b] = L.range(h, r), lvl = Math.max(a, Math.min(b, lv ?? b)), c = L.cost(r, lvl), no = L.can(h, r, lvl), gear = r.tab !== 'use', ex = gear && L.build(r, lvl, 10)
-    const go = async () => { let v = 10; if (gear) { v = await roll({ who: 'me', title: `Мастерская: ${r.name}`, bonus: 0, dc: 2, crit: 18, vs: 'Не испортить' }) } const x = L.craft(G.hero, r.id, lvl, v); if (!x) return; if (x.it) { stat(G.hero, 'craft'); if (v >= 18) stat(G.hero, 'craftq') } sfx(v >= 18 ? 'crit' : 'level'); buzz('good'); commit(); if (x.it) setMade({ it: x.it, v }); else toast(x.eat ? 'Вкусно! Здоровье и мана полны' : `${r.name}: готово`, 'good') }
+    const [a, b] = L.range(h, r), lvl = Math.max(a, Math.min(b, lv ?? b)), c = L.cost(r, lvl), no = L.can(h, r, lvl), gear = r.tab !== 'use' && r.tab !== 'oil', ex = gear && L.build(r, lvl, 10)
+    const go = async () => { let v = 10; if (gear) { v = await roll({ who: 'me', title: `Мастерская: ${r.name}`, bonus: 0, dc: 2, crit: 18, vs: 'Не испортить' }) } const x = L.craft(G.hero, r.id, lvl, v); if (!x) return; if (x.it) { stat(G.hero, 'craft'); if (v >= 18) stat(G.hero, 'craftq') } sfx(v >= 18 ? 'crit' : 'level'); buzz('good'); commit(); if (x.it) setMade({ it: x.it, v }); else if (x.oil) brewed(x.oil); else toast(x.eat ? 'Вкусно! Здоровье и мана полны' : `${r.name}: готово`, 'good') }
     return <Panel title={r.name} onClose={close}><div className="recipe"><Ico id={r.icon} rar={r.rar} size={88} /><div>{gear ? <><b style={{ color: RARITY_COLOR[r.rar] }}>{R.RARITY[r.rar]}</b><p>{R.itemLines(ex).join(', ')}</p>{r.tab === 'weapon' && <small>{['warrior', 'rogue', 'mage', 'priest', 'ranger'].filter(q => canUse(q, r.icon)).map(q => R.CLASSES[q].name).join(', ')}</small>}</> : <p>{r.text}</p>}</div></div>
       {gear && <div className="lvpick"><span>Уровень вещи</span><button disabled={lvl <= a} aria-label="Ниже" onClick={() => setLv(lvl - 1)}>−</button><b>{lvl}</b><button disabled={lvl >= b} aria-label="Выше" onClick={() => setLv(lvl + 1)}>+</button></div>}
       <ul className="list">{c.need.map(([id, n]) => { const k = L.count(h, id); return <li className={'item need' + (k >= n ? ' full' : '')} key={id}><Ico id={id} size={40} /><div><b>{L.MATS[id].name}</b><small>{from(id)}</small></div><strong className={k >= n ? 'up' : 'down'}>{k} / {n}</strong></li> })}</ul>
@@ -32,7 +33,7 @@ export function Craft({ h }) {
       {made && <div className="errand made"><Ico id={made.it.icon} rar={made.it.rar} size={44} /><div><b>{made.it.name}, ур. {made.it.lvl}</b><small>Выпало {made.v}. {R.RARITY[made.it.rar]}. {R.itemLines(made.it).join(', ')}</small></div></div>}
       <div className="row"><button onClick={() => pick(null)}>Назад</button><button className="cta" disabled={!!no || busy} onClick={go}>Сделать {c.gold > 0 && <Gold n={c.gold} />}</button></div>{no && <p className="hint">{no}</p>}</Panel>
   }
-  return <Panel title="Верстак" onClose={close}><p className="purse"><Gold n={h.gold} /><span>Материалы падают с врагов</span></p><div className="tabs five" role="tablist">{Object.entries(L.TABS).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
+  return <Panel title="Верстак" onClose={close}><p className="purse"><Gold n={h.gold} /><span>Материалы падают с врагов</span></p><div className="tabs six" role="tablist">{Object.entries(L.TABS).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
     <ul className="recipes">{list.map(q => { const a = L.range(h, q)[0], no = L.can(h, q, a); return <li key={q.id}><button className={no ? '' : 'ready'} onClick={() => pick(q.id)}><Ico id={q.icon} rar={q.rar} size={48} /><span><b>{q.name}</b><small className="parts">{Object.entries(q.need).map(([id, n]) => <span key={id} className={L.count(h, id) >= n ? 'up' : ''}><Ico id={id} size={22} />{Math.min(n, L.count(h, id))}/{n}</span>)}</small></span><Lvl n={q.lvl} hero={h.lvl} /></button></li> })}</ul></Panel>
 }
 

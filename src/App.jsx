@@ -16,6 +16,7 @@ import { Trade, Mats } from './ui/Craft.jsx'
 import Fishing from './ui/Fishing.jsx'
 import { Build, Duel } from './ui/Village.jsx'
 import { Cine } from './ui/Prep.jsx'
+import { Swim } from './ui/Garden.jsx'
 import { Panel, ItemRow, Gold, Ico, Face } from './ui/bits.jsx'
 
 function Loot() {
@@ -29,7 +30,7 @@ function Conflict() {
 }
 skins()
 export default function App() {
-  const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish), building = use(s => !!s.build && s.build.mode !== 'menu')
+  const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {
     try { mount(cv.current, lb.current) } catch (e) { console.error(e); set({ screen: 'nogl' }); return }
     showPreview('human', 'warrior'); PT.boot(); cloud.boot().then(resume); watchUpdates()
@@ -41,9 +42,9 @@ export default function App() {
     {screen === 'load' && !conflict && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Разжигаем фонари…</p></div>}
     {screen === 'nogl' && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Браузер не дал запустить 3D (WebGL). Включите аппаратное ускорение или откройте игру в другом браузере.</p></div>}
     {screen === 'create' && <Create />}
-    {screen === 'game' && !battle && !dead && !cine && <Hud />}<Cine />{screen === 'game' && battle && <Battle />}
+    {screen === 'game' && !battle && !dead && !cine && <Hud />}<Cine /><Swim />{screen === 'game' && battle && <Battle />}
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
-    {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
+    {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.room ? 'Проснуться в своей комнате' : dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
     <div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>
     <div className={'fade' + (fade ? ' on' : '')} />
   </div>

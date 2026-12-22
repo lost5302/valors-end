@@ -12,6 +12,7 @@ import { EGGS } from './fieldtales.js'
 import { THEME_IDS } from './themes.js'
 import * as SC from './scenes.js'
 import * as PT from './party.js'
+import { GARDEN_EGGS } from './serpents.js'
 const wait = ms => E.wait(ms), any = a => a[(Math.random() * a.length) | 0], seen = k => { const h = G.hero, q = (h.seen ||= []); if (q.includes(k)) return true; q.push(k); return false }
 
 // ─── Сцены ───
@@ -115,14 +116,14 @@ export async function inspect(q) {
     h.stone = 1; const it = R.makeItem(h.lvl, 3, 'w_hammer'); it.name = 'Меч в камне'; it.made = 1; h.inv.length < R.BAG ? h.inv.push(it) : (h.gold += R.sellPrice(it)); E.commit(); return say(EGGS.stone[0], 'Он поддался! Вместе с камнем. Что ж, молотом это тоже можно назвать.', { it, note: x })
   }
   if (q.id === 'mygrave') return say(`Здесь лежит ${h.name}`, 'Камень свежий, а дата завтрашняя. Ниже приписано другой рукой: «Опять не сегодня».', { note: egg('mygrave') })
-  const e = EGGS[q.id]; sfx('coin'); say(e[0], e[1], { note: egg(q.id) })
+  const e = EGGS[q.id] || GARDEN_EGGS[q.id]; sfx('coin'); say(e[0], e[1], { note: egg(q.id) })
 }
 export { DELVES, DEEP }
 // ─── Путевые камни трёх мест ───
-const SPOT = { gate: ['forest', [8, 99.4]], portal: ['forest', [-27, -85.6]], camp: ['field', [-70.5, 65.4]] }
+const SPOT = { gate: ['forest', [8, 99.4]], portal: ['forest', [-27, -85.6]], camp: ['field', [-70.5, 65.4]], gin: ['garden', [-42.4, 88.6]], gmar: ['garden', [6.4, 28.6]] }
 export function stone(t) {
-  const h = G.hero; if (t.stone === 'camp') { if (!h.way2) { h.way2 = 1; sfx('warp'); buzz('good'); G.W.emit?.(t.x, .4, t.z, ['#8fe0ff', '#ffffff'], 40, { v: 2, up: 4, g: 1, size: .12, life: 1.2 }); toast('Путевой камень лагеря проснулся', 'good', 'star'); E.commit() } return set({ panel: { id: 'way', at: 'camp', door: true } }) }
-  if (h.way2) return set({ panel: { id: 'way', at: t.stone, door: true } }); return E.warp(t)
+  const h = G.hero; if (S.loc === 'garden') { if (!h.garden) return; const w = (h.garden.way ||= {}); if (!w[t.stone]) { w[t.stone] = 1; sfx('warp'); buzz('good'); G.W.emit?.(t.x, .4, t.z, ['#8fe0ff', '#ffffff'], 40, { v: 2, up: 4, g: 1, size: .12, life: 1.2 }); toast('Путевой камень Сада проснулся', 'good', 'star'); E.commit() } return set({ panel: { id: 'way', at: t.stone, door: true } }) } if (t.stone === 'camp') { if (!h.way2) { h.way2 = 1; sfx('warp'); buzz('good'); G.W.emit?.(t.x, .4, t.z, ['#8fe0ff', '#ffffff'], 40, { v: 2, up: 4, g: 1, size: .12, life: 1.2 }); toast('Путевой камень лагеря проснулся', 'good', 'star'); E.commit() } return set({ panel: { id: 'way', at: 'camp', door: true } }) }
+  if (h.way2 || h.garden?.end) return set({ panel: { id: 'way', at: t.stone, door: true } }); return E.warp(t)
 }
 export async function hop(k) { const [loc, p] = SPOT[k]; set({ panel: null }); if (loc === S.loc) return E.warp({ warp: p, force: 1 }); await E.travel(loc, { at: p }) }
 // первый выход на поле

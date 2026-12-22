@@ -69,10 +69,10 @@ export function waterMesh(f, box, o) {
   const [x0, x1, z0, z1] = box, S = .5, pos = [], dep = [], idx = [], id = new Map(), V = (i, j) => { const k = i * 4096 + j; let n = id.get(k); if (n === undefined) { n = pos.length / 3; const x = x0 + i * S, z = z0 + j * S; pos.push(x, .045, z); dep.push(f(x, z)); id.set(k, n) } return n }
   for (let i = 0; x0 + (i + 1) * S <= x1; i++) for (let j = 0; z0 + (j + 1) * S <= z1; j++) { const x = x0 + (i + .5) * S, z = z0 + (j + .5) * S; if (f(x, z) > .5 || o.skip?.(x, z)) continue; const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1); idx.push(a, c, b, a, d, c) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aDep', new THREE.Float32BufferAttribute(dep, 1)); g.setIndex(idx)
-  const m = new THREE.MeshLambertMaterial({ transparent: true, emissive: o.glow || '#0a1a20' }), u = { uT: { value: 0 }, uA: { value: new THREE.Color(o.deep) }, uB: { value: new THREE.Color(o.mid) }, uC: { value: new THREE.Color(o.light) }, uF: { value: new THREE.Color(o.foam) }, uS: { value: o.speed ?? .6 }, uW: { value: o.foamy ?? 1 } }
+  const m = new THREE.MeshLambertMaterial({ transparent: true, emissive: o.glow || '#0a1a20' }), u = { uT: { value: 0 }, uA: { value: new THREE.Color(o.deep) }, uB: { value: new THREE.Color(o.mid) }, uC: { value: new THREE.Color(o.light) }, uF: { value: new THREE.Color(o.foam) }, uS: { value: o.speed ?? .6 }, uW: { value: o.foamy ?? 1 }, uO: { value: 1 } }
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aDep;varying float vDep;varying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDep=aDep;vP=position.xz;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vDep;varying vec2 vP;uniform float uT,uS,uW;uniform vec3 uA,uB,uC,uF;
+varying float vDep;varying vec2 vP;uniform float uT,uS,uW,uO;uniform vec3 uA,uB,uC,uF;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`).replace('#include <map_fragment>', `
  vec2 q=(floor(vP*9.)+.5)/9.;float T=floor(uT*8.)/8.*uS,wob=(vn(q*1.7)-.5)*.34,d=vDep+wob*.6;if(d>.02)discard;
@@ -81,8 +81,8 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
  float lt=smoothstep(.6,.64,a*.62+b*.4);col=mix(col,uC,lt*.5);col=mix(col,uC*1.25,step(.83,c2)*step(.5,b)*.55);
  float fo=step(-.14-.2*uW*vn(vec2(q.x*2.1-T*1.2,q.y*2.1+T*.5)),d)*step(.3,vn(q*3.3-vec2(T*.9,0.)));col=mix(col,uF,fo*.8*uW);
  float rg=step(abs(d+.5+.1*sin(uT*.9+q.x*.7)),.045)*step(.55,vn(q*1.9+T*.3));col=mix(col,uF,rg*.5*uW);
- diffuseColor.rgb=col;diffuseColor.a=mix(.8,.94,smoothstep(-.1,-1.4,d))+fo*.15;`) }
-  m.customProgramCacheKey = () => 'water'; const w = new THREE.Mesh(g, m); w.receiveShadow = true; w.userData.tick = t => { u.uT.value = t % 900 }; return w
+ diffuseColor.rgb=col;diffuseColor.a=mix(.8,.94,smoothstep(-.1,-1.4,d))+fo*.15;diffuseColor.a*=uO;`) }
+  m.customProgramCacheKey = () => 'water'; const w = new THREE.Mesh(g, m); w.receiveShadow = true; w.userData.tick = t => { u.uT.value = t % 900 }; w.userData.clear = u.uO; return w
 }
 // берег: гранёные плиты вдоль кромки; ok отсекает мосты и причалы
 export function shore(f, box, r, ok, put, step = .6) { const [x0, x1, z0, z1] = box, used = []; for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) { const X = x + (r() - .5) * step * .8, Z = z + (r() - .5) * step * .8, w = f(X, Z); if (w < -.28 || w > .2 || !ok(X, Z)) continue; if (used.some(u => Math.abs(u[0] - X) < .62 && Math.abs(u[1] - Z) < .5)) continue; used.push([X, Z]); if (used.length > 60) used.splice(0, 20); const gx = f(X + .4, Z) - f(X - .4, Z), gz = f(X, Z + .4) - f(X, Z - .4); put(X, Z, Math.atan2(gx, gz)) } }

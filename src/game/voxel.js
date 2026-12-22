@@ -141,7 +141,7 @@ const PROPS = {
 }
 // чем размахивают чудовища и жители
 const ARM_PROP = { hammer: 'w_hammer', broom: 'w_broom', spear: 'w_spear', pick: 'w_pick', club: 'w_club', trident: 'w_fork', staffrot: 'w_skull', greatsword: 'w_rust', lavamace: 'w_torch', iceblade: 'w_quartz' }
-export const prop = name => ARM_PROP[name] ? (() => { const m = weaponMesh(ARM_PROP[name]); if (name === 'broom') m.rotation.x = Math.PI; return m })() : new THREE.Mesh(G('p' + name, () => vox(PROPS[name], name === 'barrel' ? .085 : .07)), sharedMat)
+export const prop = name => ARM_PROP[name] || /^[ws]_/.test(name) ? (() => { const m = weaponMesh(ARM_PROP[name] || name); if (name === 'broom') m.rotation.x = Math.PI; return m })() : new THREE.Mesh(G('p' + name, () => vox(PROPS[name], name === 'barrel' ? .085 : .07)), sharedMat)
 const WEAPON = { warrior: 'sword', rogue: 'dagger', mage: 'staff', priest: 'staff', ranger: 'bow' }
 // древковое и посохи держат почти прямо, остальное наклоняют вперёд
 const UPRIGHT = new Set('w_fork w_spear w_shovel w_hoe w_broom w_oar w_orb w_book w_scroll'.split(' ')), leanOf = id => id === 'w_censer' ? .1 : ART[id]?.up || id === 'w_bow' ? .4 : kindOf(id) === 'staff' || UPRIGHT.has(id) ? .72 : 1.15
@@ -279,6 +279,8 @@ const CALM = new Set(['hit', 'knock', 'sidestep', 'duck', 'lean', 'roll', 'backf
 export const DUR = { slash: .85, chop: 1.05, stab: .7, flurry: 1, cast: .95, meteor: 1.5, bow: 1, hit: .5, bash: .95, throw: .85, aim: 1.5, skyshot: 1.15, pray: 1.3, brace: 1, fade: 1.2, warcry: 1.25, whirl: 1.35, zapcast: .9, volleycast: 1.15, knock: 1.15, sidestep: .68, duck: .66, lean: .74, roll: 1, backflip: 1.05, blink: .85, ambush: 1.1, leapchop: 1.2, spin: 1.15, volley: 1.25, claws: .95, grab: 1.3, headbutt: .85, thrust: .85, slam: 1.15, summon: 1.4, doubleslash: 1.2, iai: 1.35, puff: 1, kneel: 1.3, crumble: 1, bite: .8, pounce: 1.2, fangs: .85, leap: 1.1, webshot: 1.15, slap: .8, crush: 1.25, engulf: 1.6, dive: .95, swirl: 1.25, pinch: .8, spincrab: 1.1, chomp: .85, whip: 1.15, burst: .85, orbit: 1.3, zap: .85, discharge: 1.2, curl: 1.15, flat: .75, hopback: .85, skitter: .68, flyup: .85, phase: .8, sway: .72, fall: .95, melt: 1.05, flip: 1.1, drop: .9, fizzle: .9, block: .6, drink: 1, roar: 1, cheer: 1.1, flee: .9, die: .95, attack: .85 }
 const IMPACT = { bash: .45, throw: .48, aim: .61, skyshot: .52, pray: .56, brace: .42, fade: .4, warcry: .42, whirl: .3, zapcast: .41, volleycast: .28, slash: .52, chop: .54, stab: .43, flurry: .6, cast: .52, meteor: .68, bow: .54, ambush: .4, leapchop: .55, spin: .4, volley: .3, claws: .42, grab: .4, headbutt: .46, thrust: .46, slam: .57, summon: .61, doubleslash: .72, iai: .45, puff: .5, bite: .43, pounce: .37, fangs: .46, leap: .53, webshot: .5, slap: .48, crush: .55, engulf: .42, dive: .46, swirl: .4, pinch: .44, spincrab: .36, chomp: .46, whip: .46, burst: .5, orbit: .48, zap: .48, discharge: .38, curl: .5 }
 
+// набор движений открыт: змеи (snakerig.js) и плавание (swim.js) добавляют свои
+export const moveKit = { DO, ACT, BEAST, DUR, IMPACT, CALM, FINAL }
 const blobM = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false }), blobG = new THREE.CircleGeometry(.5, 12)
 const silM = new THREE.MeshBasicMaterial({ color: '#7fb8ac', transparent: true, opacity: .3, depthFunc: THREE.GreaterDepth, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp })
 const own = m => { m.geometry.userData.keep = true; return m }; blobG.userData.keep = true

@@ -3,10 +3,10 @@
 import { S, set, toast } from '../store.js'
 import { G, travel } from '../game/engine.js'
 import { cloud } from './cloud.js'
-const ME = typeof __BUILD__ === 'string' ? __BUILD__ : '', RK = 'valor:resume', TK = 'valor:tried', OUT = ['forest', 'field'], EVERY = +(import.meta.env.VITE_UPDATE_SEC || 60) * 1000
+const ME = typeof __BUILD__ === 'string' ? __BUILD__ : '', RK = 'valor:resume', TK = 'valor:tried', OUT = ['forest', 'field', 'garden'], EVERY = +(import.meta.env.VITE_UPDATE_SEC || 60) * 1000
 const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)) } catch { return null } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)) } catch { } } }
 // спокойно: стоим в мире без открытых окон. Бой, подземелье, обмен, рыбалку и стройку не прерываем
-const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
+const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
 let next = null, busy = false
 async function look() {
   try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).v; if (!v || v === ME || v === next) return
@@ -22,6 +22,6 @@ async function swap() {
 // после перезапуска: сразу в игру, на прежнее место
 export async function resume() {
   const r = ss.get(RK); ss.set(RK, null); if (!r || Date.now() - r.at > 12e4 || S.screen !== 'create') return; const h = S.roster?.find(x => x.id === r.id); if (!h) return
-  cloud.enter(h); if (OUT.includes(r.loc)) await travel(r.loc); if (S.loc === r.loc && Number.isFinite(r.x) && !G.W.blocked(r.x, r.z, .38)) G.pos.set(r.x, 0, r.z); toast('Игра обновлена', 'good')
+  cloud.enter(h); if (OUT.includes(r.loc) && S.loc !== r.loc) await travel(r.loc); if (S.loc === r.loc && Number.isFinite(r.x) && !G.W.blocked(r.x, r.z, .38)) G.pos.set(r.x, 0, r.z); toast('Игра обновлена', 'good')
 }
 export function watchUpdates() { if (!ME || !/^https?:$/.test(location.protocol)) return; setInterval(look, EVERY); setInterval(swap, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look() }); setTimeout(look, 4000) }
