@@ -53,6 +53,7 @@ export const OILS = {
   moon: { name: 'Лунное масло', ico: 'lotus', c: '#ffb0e0', text: '+35% урона вампирам, нежити и пустым кожам', k: 1.35, vs: ['vampire', 'vampiress', 'countess', 'baron', 'undertaker', 'millwife', 'husk', 'piper', 'oldskin', 'skeleton', 'archer', 'ghoul', 'kingbone', 'drowned', 'spearghost', 'headless'] }, drake: { name: 'Драконье масло', ico: 'poisonbloom', c: '#ff8a2e', text: 'Поджигает, шанс 40%', fx: 'burn', p: .4 },
   gold: { name: 'Золотое масло', ico: 'goldskin', c: '#ffe08a', text: '+15% урона, и каждый удар может отравить, поджечь, сковать или расколоть броню', k: 1.15, any: 1, p: .4 },
 }
+for (const k in OILS) OILS[k].ico = 'oil_' + k // у каждого масла своя склянка
 export const OIL_USES = 6 // на сколько боёв хватает одной склянки
 const K = (id, tab, name, icon, lvl, rar, need, st, o) => ({ id, tab, name, icon, lvl, rar, need, st, ...o })
 export const SNAKE_RECIPES = [

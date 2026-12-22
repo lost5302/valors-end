@@ -171,6 +171,31 @@ const ART2 = {
   am_queena: charm('#c9a04a', { gem: '#ffb030', body: [ell(16, 19, 8, 8, .8)], glow: '#ffb03040', deco: (P) => { P('#1a1014', 15, 15, 2, 7) } }),
   am_teara: charm('#bfe8ff', { gem: '#6ab8ff', body: [...Array.from({ length: 5 }, (_, i) => ell(16, 24 - i * 2.4, 6 - i * 1.1, 4, .9))], gy: 22, glow: '#8fd0ff40' }),
   am_vialm: { cols: ['#b0203a', '#c8d8e8', '#c9a04a'], seed: 9, glow: '#ff3a5a30', shape: [cap(6, 3, 16, 9, .8, .4, 2), cap(26, 3, 16, 9, .8, .4, 2), box(14, 9, 4, 4, 1, .7, 2), ell(16, 20, 7, 8, .9, 1), ell(16, 21, 5.6, 6.5, .8, 0, .2)], deco: (P) => { P('#ffffff', 12, 16, 1, 3); P('#ffd0d8', 14, 19, 2, 1) } },
+  // третья земля: Сад Сброшенных Кож
+  snakeskin: hide('#b8c890', { deco: (P) => { for (let y = 9; y < 26; y += 3) for (let x = 7 + (y & 2); x < 25; x += 4) P('#7a8a58', x, y, 2, 1) } }),
+  vipergland: gel('#6fd03a', { core: '#e8ff8a', glow: '#8aff3a30', deco: (P) => { P('#1a4a10', 13, 22, 6, 1); P('#ffffff', 18, 14) } }),
+  cobrahood: wing('#c8963a', { memb: '#e8c060', deco: (P) => { P('#1a1014', 12, 9, 3, 3); P('#1a1014', 19, 8, 3, 3); P('#ffe9a0', 13, 10); P('#ffe9a0', 20, 9) } }),
+  glassscale: shard('#a8ecf8', { glow: '#c8f8ff50', deco: (P) => { P('#ffffff', 20, 15, 1, 8) } }),
+  twinfang: { cols: ['#f0e4c0', '#6a4a30'], seed: 5, shape: [...[0, 1].map(k => Array.from({ length: 8 }, (_, i) => { const t = i / 7; return ell(9 + k * 11 + t * 4, 26 - t * 19, 3.6 - t * 2.8, 3.6 - t * 2.8, .9) })).flat(), cap(6, 27, 26, 27, 1.6, .5, 1, -.1)], deco: (P) => { P('#ffffff', 10, 20, 1, 4); P('#ffffff', 21, 20, 1, 4); P('#8aff5a', 13, 8); P('#8aff5a', 24, 8) } },
+  nagabead: gem('#2fb898', { s: .8, glow: '#5affd040', deco: (P) => { P('#1a4a40', 15, 11, 2, 10) } }),
+  songreed: { cols: ['#8affd0', '#3a7a5a'], seed: 6, glow: '#8affd030', shape: [cap(8, 29, 22, 3, 1.8, .8), cap(13, 29, 26, 6, 1.4, .7, 1), ell(22, 4, 2.4, 2.4, .5, 0, .6)], deco: (P) => { for (let i = 0; i < 4; i++) P('#1a3a2a', 11 + i * 3, 24 - i * 5, 2, 1); P('#ffffff', 21, 3) } },
+  poisonbloom: petal('#c8ff5a', { deco: (P) => { P('#6a2a8a', 15, 14, 3, 3); for (const [x, y] of [[9, 8], [23, 10], [10, 22]]) P('#8aff3a', x, y) } }),
+  stonetear: drop('#a8b4b0', { deco: (P) => { P('#6a7a74', 13, 19, 6, 1); P('#6a7a74', 17, 22, 3, 1); P('#ffffff', 12, 15) } }),
+  emptyface: { cols: ['#e8dcc0', '#1a1014'], seed: 7, shape: [ell(16, 15, 10, 12, .8), ell(11.5, 12, 2.6, 3, .2, 1, 1), ell(20.5, 12, 2.6, 3, .2, 1, 1), ell(16, 21, 3.6, 1.6, .2, 1, 1)], deco: (P) => { P('#a89a80', 8, 17, 2, 5); P('#a89a80', 23, 17, 2, 5); P('#ffffff', 10, 6, 6, 1) } },
+  lotus: petal('#ff8ac8', { deco: (P) => { P('#ffe08a', 14, 13, 4, 4); P('#ffffff', 15, 14) } }),
+  kingcrest: crown('#ffc83a', { deco: (P) => { P('#2fb898', 15, 18, 3, 3) } }),
+  blindveil: silk('#e8f0ea', { deco: (P) => { P('#c0304a', 10, 14, 12, 2) } }),
+  bonepipe: { cols: ['#d8c8f0'], seed: 8, shape: [cap(5, 26, 27, 6, 2.6, .9), ell(27, 6, 3, 3, .9)], deco: (P) => { for (let i = 0; i < 5; i++) P('#1a1014', 9 + i * 3.6, 22 - i * 3.3, 2, 2); P('#ffffff', 7, 23, 2, 1) } },
+  mirepearl: pearl('#2fa8a0', { glow: '#5affd040' }),
+  motherscale: shell('#1f8a80', { belly: '#5affd0', deco: (P) => { for (let k = 0; k < 4; k++) P('#5affd0', 9 + k * 4, 13, 2, 1) } }),
+  goldskin: hide('#ffd04a', { inner: '#e8a030', glow: '#ffe08a40', deco: (P) => { for (let y = 9; y < 26; y += 3) for (let x = 7 + (y & 2); x < 25; x += 4) P('#fff4c0', x, y, 2, 1) } }),
+  am_pearla: charm('#2fa8a0', { gem: '#2a3448', body: [ell(16, 21, 7, 4, .5), ell(16, 18, 4.6, 4.6, 1)], gy: 18, glow: '#5affd030' }),
+  am_stonea: charm('#a8b4b0', { gem: '#6a7a74', body: [...Array.from({ length: 5 }, (_, i) => ell(16, 24 - i * 2.4, 6 - i * 1.1, 4, .9))], gy: 22 }),
+  cloak_skin: cloak('#aab884', { lining: '#5a6a40', deco: (P) => { for (let y = 12; y < 28; y += 3) for (let x = 8 + (y & 2); x < 24; x += 4) P('#7a8a58', x, y, 2, 1) } }),
+  cloak_mother: cloak('#1f7a74', { lining: '#0a2a28', clasp: '#5affd0', deco: (P) => { for (let k = 0; k < 6; k++) P('#5affd0', 8 + k * 3, 14 + (k & 1) * 6, 2, 1) } }),
+  cloak_hood: cloak('#a8842a', { clasp: '#2fb898', deco: (P) => { P('#1a1014', 12, 6, 3, 3); P('#1a1014', 18, 6, 3, 3); P('#ffe9a0', 13, 7); P('#ffe9a0', 19, 7) } }),
+  // масла для оружия: высокие склянки с каплей и ярлыком
+  ...Object.fromEntries([['viper', '#8be05a'], ['cobra', '#ffd04a'], ['twin', '#ff9a4a'], ['stone', '#c8d4cc'], ['glass', '#a8ecf8'], ['moon', '#ffb0e0'], ['drake', '#ff6a2e'], ['gold', '#ffe08a']].map(([k, c], i) => ['oil_' + k, { cols: [c, '#c8d8e8', '#6a4a30', '#efe6d0'], seed: 20 + i, glow: c + '30', shape: [box(10, 12, 12, 17, 3, .9, 1), box(11, 15, 10, 13, 1.5, .8, 0, .5), box(13, 6, 6, 7, 1, .7, 1), box(12, 3, 8, 4, 1, .8, 2), box(11, 20, 10, 4, 1, .2, 3, 1.25)], deco: (P) => { P('#ffffff', 12, 15, 1, 6); P('#3a2a20', 13, 21, 6, 1); P(c, 20, 29, 2, 2) } }])),
 }
 const cache = {}
 export const hasBig = id => Object.hasOwn(ART2, id)
