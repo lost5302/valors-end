@@ -132,7 +132,7 @@ export function newHero(name, race, cls, o = {}) {
   const C = CLASSES[cls], st = {}
   for (const k in STATS) st[k] = C.base[k] + (RACES[race].bonus[k] || 0)
   const w = makeItem(1, 0, o.weapon || startWeapons(race, cls)[0]), [wb, wh] = START[cls][o.wear | 0] || START[cls][0], a = makeItem(1, 0, wb), hd = makeItem(1, 0, wh)
-  const h = { v: 1, id: uid(), rev: 0, savedAt: Date.now(), name, race, cls, lvl: 1, xp: 0, gold: 60, st, pts: 0, inv: [], eq: { weapon: w, armor: a, amulet: null, head: hd }, garb: 1, pots: { hp: 3, mp: 1 }, quests: {}, clan: null, kills: 0, bosses: 0, deaths: 0, created: Date.now(), perks: o.perk ? [o.perk] : [], look: o.look || null }
+  const h = { v: 1, id: uid(), rev: 0, savedAt: Date.now(), name, race, cls, lvl: 1, xp: 0, gold: 60, st, pts: 0, inv: [], eq: { weapon: w, armor: a, amulet: null, head: hd }, garb: 1, pots: { hp: 3, mp: 1 }, quests: {}, clan: null, kills: 0, bosses: 0, deaths: 0, created: Date.now(), perks: o.perk ? [o.perk] : [], look: o.look || null, intro: 0 }
   const d = derive(h); h.hp = d.hp; h.mp = d.mp
   return h
 }

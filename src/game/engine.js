@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import * as IN from './intro.js'
 import { detailAll, DETAIL } from './detail.js'
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
@@ -99,7 +100,7 @@ export async function travel(to, opt = {}) {
   const from = S.loc, out = G.run?.id; load(to)
   let p = G.W.spawn; if (to === 'town' && from === 'forest') p = [0, -13.6]; if (to === 'town' && from.startsWith('vil_')) p = [0, 49.6]; if (to === 'forest' && from === 'dungeon') p = G.W.portalSpawn; if (to === 'forest' && from === 'field') p = G.W.fieldSpawn; if (to === 'field' && from === 'dungeon') p = out === 'castle' ? [-6, -77.6] : [82, -51.4]; if (to === 'town' && G.W.doors[from]) p = G.W.doors[from]; if (opt.revive) p = [-2.6, -1.2]; if (opt.room) p = G.W.roomSpawn; if (opt.at) p = opt.at
   place(...p); G.dir = vill ? 1 : to === 'town' || from === 'dungeon' || opt.revive ? 0 : 1; armed = false
-  commit(); await wait(120); set({ fade: false }); busy = false
+  commit(); await wait(120); set({ fade: false }); busy = false; IN.onLoad(to)
   if (to === 'vil_demo') toast('Пробный участок: всё можно строить, время идёт в 60 раз быстрее, но ничего не сохранится', 'warn'); else if (G.W.delve) void X.arrived(); else if (!G.W.wild) toast(to === 'dungeon' ? `${G.W.title}. ${THEMES[G.W.theme].hint}` : G.W.title); if (to === 'field' && !G.hero.field) void X.fieldIntro(); if (to === 'dungeon') { toast('Найдите ключ от комнаты босса', 'warn') }
 }
 // место в лесу: название на экране, свой свет и туман
@@ -138,8 +139,8 @@ export function start(hero) {
   // герой возвращается туда, где вышел из игры: город, его дома, лес или поле (из подземелья — к последнему месту снаружи)
   if (GP.locked(hero) && hero.spot?.loc !== 'garden') hero.spot = null
   const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' || hero.field) && (sp.loc !== 'garden' || hero.garden)
-  let at = null; if (ok) { try { load(sp.loc); if (!G.W.blocked?.(sp.x, sp.z, .38)) at = [sp.x, sp.z] } catch { at = null } } if (!at) { if (GP.locked(hero)) { load('garden'); at = G.W.roomSpawn } else { load('town'); at = [0, 4.6] } }
-  place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); beat = 0; if (hero.vil) ST.publish()
+  let at = null; if (IN.wants(hero) && hero.intro === 0) { load('in_home'); at = [-1.2, -1.5] } else if (ok) { try { load(sp.loc); if (!G.W.blocked?.(sp.x, sp.z, .38)) at = [sp.x, sp.z] } catch { at = null } } if (!at) { if (GP.locked(hero)) { load('garden'); at = G.W.roomSpawn } else { load('town'); at = [0, 4.6] } }
+  place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); if (IN.wants(hero)) { if (hero.intro === 0) setTimeout(() => void IN.wake(), 400); else IN.onLoad(S.loc) } beat = 0; if (hero.vil) ST.publish()
 }
 // сообщить о выполненном задании
 const note = (list, all) => list.forEach(q => q.msg ? (all || q.full) && toast(q.msg, q.full ? 'good' : '', q.full ? 'star' : undefined) : q.full && toast(`«${q.q.name}»: готово, вернитесь к доске`, 'good', 'star'))
@@ -206,6 +207,7 @@ export function tick(dt) {
   if (free && !swim && W.blocked(G.pos.x, G.pos.z)) unstick()
   if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && !swim && G.W && !(G.W.water?.(G.pos.x, G.pos.z) < .1 && S.loc === 'garden') && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
   DETAIL.uT.value = (DETAIL.uT.value + dt) % 10000
+  IN.tick(dt)
   if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); GP.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp
