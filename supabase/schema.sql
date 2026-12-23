@@ -130,3 +130,39 @@ grant select on public.world_boss to authenticated;
 grant all on public.world_boss, public.world_boss_hits to service_role;
 revoke execute on function public.wound_boss(bigint) from public, anon;
 grant execute on function public.wound_boss(bigint) to authenticated;
+
+-- Один аккаунт — одно устройство. Новое устройство занимает аккаунт, сохранения со старого отклоняются.
+create table if not exists public.sessions (user_id uuid primary key references auth.users on delete cascade, sess text not null check (char_length(sess) <= 64), at timestamptz not null default now());
+alter table public.sessions enable row level security;
+drop policy if exists "own session read" on public.sessions;
+create policy "own session read" on public.sessions for select to authenticated using (user_id = (select auth.uid()));
+create or replace function public.claim_session(p_sess text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or p_sess is null or char_length(p_sess) > 64 then raise exception 'bad session'; end if;
+  insert into public.sessions (user_id, sess) values (auth.uid(), p_sess)
+  on conflict (user_id) do update set sess = excluded.sess, at = now();
+end $$;
+drop function if exists public.save_character(jsonb, int);
+-- Сохранение с проверкой устройства и ревизии. null — записано; {kicked:true} — аккаунт занят другим устройством; иначе более новая копия героя.
+create or replace function public.save_character(p_data jsonb, p_rev int, p_sess text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare cur public.characters; s text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select sess into s from public.sessions where user_id = auth.uid();
+  if s is not null and p_sess is distinct from s then return jsonb_build_object('kicked', true); end if;
+  select * into cur from public.characters where user_id = auth.uid() for update;
+  if found and cur.rev > p_rev then return cur.data; end if;
+  insert into public.characters (user_id, data, rev) values (auth.uid(), p_data, p_rev)
+  on conflict (user_id) do update set data = excluded.data, rev = excluded.rev, updated_at = now();
+  return null;
+end $$;
+-- писать героя напрямую больше нельзя, только через save_character
+drop policy if exists "own character" on public.characters;
+drop policy if exists "own character read" on public.characters;
+drop policy if exists "own character delete" on public.characters;
+create policy "own character read" on public.characters for select to authenticated using (user_id = (select auth.uid()));
+create policy "own character delete" on public.characters for delete to authenticated using (user_id = (select auth.uid()));
+revoke execute on function public.save_character(jsonb, int, text), public.claim_session(text) from public, anon;
+grant execute on function public.save_character(jsonb, int, text), public.claim_session(text) to authenticated;
