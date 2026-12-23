@@ -105,6 +105,7 @@ export function itemLines(it) {
 // ─── Герой ───
 export const xpNeed = l => Math.round(45 * Math.pow(l, 1.55))
 export const BAG = 40
+export const avgHit = h => { const d = derive(h); return d.die[0] * (d.die[1] + 1) / 2 + d.flat }
 // стартовое оружие: первое подходит классу, есть любимое оружие расы и запасной вариант
 export const HOME = { human: 'warrior', elf: 'ranger', dwarf: 'warrior', orc: 'warrior', ash: 'mage' }
 const FIRST = { warrior: ['w_wood', 'w_axe', 'w_pan', 'w_fork'], rogue: ['w_knife', 'w_sickle', 'w_rust', 'w_poker'], mage: ['w_crook', 'w_twig', 'w_candle', 'w_scroll'], priest: ['w_bells', 'w_censer', 'w_candles', 'w_orb'], ranger: ['w_bow', 'w_sling', 'w_stone'] }

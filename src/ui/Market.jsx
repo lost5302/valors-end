@@ -8,6 +8,7 @@ import * as M from '../game/market.js'
 import * as GP from '../game/gardenplay.js'
 import { RELICS } from '../game/relics.js'
 import { OILS } from '../game/serpents.js'
+import { age, BREED } from '../game/pet.js'
 import { canUse } from '../game/skills.js'
 import { Panel, ItemRow, Gold, Ico, Mob } from './bits.jsx'
 import { Cmp, sell, sellMat, Vit, restTo } from './Panels.jsx'
@@ -26,10 +27,10 @@ function Sell({ h, slots }) {
   const l = h.inv.filter(i => !slots || slots.includes(i.slot)), junk = l.filter(i => i.rar === 0)
   return <><h3>Продать</h3>{junk.length > 1 && <button onClick={() => sell(junk)}>Продать все обычные ({junk.length})</button>}{l.length ? <ul className="list">{l.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => sell([it])}><Gold n={R.sellPrice(it)} /></button></ItemRow>)}</ul> : <p className="hint">Продавать пока нечего.</p>}</>
 }
-const Shop = (kind, title, who, story, slots) => function ShopPanel({ h }) {
-  const items = M.stock(kind, h), cost = it => M.priced(h, kind, R.buyPrice(h, it.price))
+const Shop = (kind, title, who, story, slots, land = 3, More) => function ShopPanel({ h }) {
+  const items = M.stock(kind, h, land), cost = it => M.priced(h, kind, R.buyPrice(h, it.price))
   const buy = it => { if (H().inv.length >= R.BAG) return toast('Сумка полна', 'warn'); if (!pay(cost(it))) return; M.taken(kind, it); H().inv.push(it); toast(`${it.name}: теперь ваше`, 'good'); commit() }
-  return <Panel title={title} onClose={close}><p className="story">{story}</p><Purse h={h} /><Haggle h={h} shop={kind} who={who} /><h3>Купить</h3><ul className="list">{items.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => buy(it)} disabled={h.gold < cost(it)}><Gold n={cost(it)} /></button></ItemRow>)}</ul>{!items.length && <p className="hint">Всё раскупили. Новый товар привезут через десять минут.</p>}<Sell h={h} slots={slots} /></Panel>
+  return <Panel title={title} onClose={close}><p className="story">{story}</p><Purse h={h} /><Haggle h={h} shop={kind} who={who} /><h3>Купить</h3><ul className="list">{items.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => buy(it)} disabled={h.gold < cost(it)}><Gold n={cost(it)} /></button></ItemRow>)}</ul>{!items.length && <p className="hint">Всё раскупили. Новый товар привезут через десять минут.</p>}{More && <More h={h} />}<Sell h={h} slots={slots} /></Panel>
 }
 export const Blade = Shop('blade', 'Оружейная «Клык»', 'Жерр', 'Жерр проводит ногтем по лезвию и слушает звук. «Эти голодные. Зато верные».', ['weapon'])
 export const Scale = Shop('scale', 'Бронник «Чешуя и шёлк»', 'Шелле', 'Шелле уже сняла с вас мерку взглядом. «Всё сшито из того, что мы переросли».', ['armor', 'head', 'cloak', 'hands', 'legs'])
@@ -60,10 +61,10 @@ export function Duty({ h }) {
 }
 // ─── Бега ───
 export function Race({ h }) {
-  const [c] = useState(() => M.card()), [i, setI] = useState(0), top = M.maxBet(h), [bet, setBet] = useState(Math.min(20, top)), left = M.RACES - M.bought(h, 'race'), busy = !!G.W?.race
-  const go = () => { if (left <= 0 || busy || !G.W?.runRace || !pay(bet)) return; M.note(H(), 'race'); const win = M.winner(c), W = G.W, prize = win === i ? Math.round(bet * c[i].odds) : 0; if (prize) H().gold += prize; commit(true); close(); toast(`Ставка на змею «${M.RUNNERS[i][0]}». Пошли!`); W.runRace(win, () => { if (G.W !== W && !prize) return; sfx(prize ? 'level' : 'miss'); toast(prize ? `«${M.RUNNERS[win][0]}» первая! Выигрыш ${prize}` : `Первой пришла «${M.RUNNERS[win][0]}». Зузу разводит руками`, prize ? 'good' : 'warn') }) }
-  return <Panel title="Змеиные бега" onClose={close}><p className="story">Четыре змеи, одна дорожка славы. Чем ниже выплата, тем вернее змея.</p><Purse h={h}><span>Забегов сегодня: {left}</span></Purse><ul className="list">{M.RUNNERS.map(([n, col], k) => <li className="item" key={n} style={i === k ? { outline: `2px solid ${col}` } : null}><Mob kind="viper" size={44} /><div><b style={{ color: col }}>{n}</b><small>Выплата ×{c[k].odds.toFixed(1)}, шанс около {Math.round(c[k].p * 100)}%</small></div><div className="acts"><button className={i === k ? 'cta' : ''} aria-pressed={i === k} onClick={() => setI(k)}>{i === k ? 'Выбрана' : 'Выбрать'}</button></div></li>)}</ul>
-    <h3>Ставка: {bet}</h3><div className="row">{[...new Set([10, 20, 50, 100, top].filter(x => x <= top))].map(x => <button key={x} aria-pressed={bet === x} className={bet === x ? 'cta' : ''} onClick={() => setBet(x)}>{x}</button>)}</div><button className="cta" disabled={left <= 0 || busy || h.gold < bet} onClick={go}>{left <= 0 ? 'Змеи устали, приходите завтра' : busy ? 'Забег уже идёт' : `Поставить ${bet} на «${M.RUNNERS[i][0]}»`}</button></Panel>
+  const pet = h.pet && age(h.pet) > 0 ? h.pet : null, RN = M.RUNNERS.map((q, k) => (pet && k === 0 ? [pet.n, BREED[pet.k].c, '#ffffff', 1] : q)), [c] = useState(() => M.card(Math.random, pet ? [0, 1.7, 2.4][age(pet)] : 0)), [i, setI] = useState(0), top = M.maxBet(h), [bet, setBet] = useState(Math.min(20, top)), left = M.RACES - M.bought(h, 'race'), busy = !!G.W?.race
+  const go = () => { if (left <= 0 || busy || !G.W?.runRace || !pay(bet)) return; M.note(H(), 'race'); const win = M.winner(c), W = G.W, prize = win === i ? Math.round(bet * c[i].odds) : 0; if (prize) H().gold += prize; commit(true); close(); toast(`Ставка на змею «${RN[i][0]}». Пошли!`); W.runRace(win, () => { if (G.W !== W && !prize) return; sfx(prize ? 'level' : 'miss'); toast(prize ? `«${RN[win][0]}» первая! Выигрыш ${prize}` : `Первой пришла «${RN[win][0]}». Зузу разводит руками`, prize ? 'good' : 'warn') }) }
+  return <Panel title="Змеиные бега" onClose={close}><p className="story">Четыре змеи, одна дорожка славы. Чем ниже выплата, тем вернее змея.</p><Purse h={h}><span>Забегов сегодня: {left}</span></Purse>{pet && <p className="hint">{pet.n} сегодня бежит вместо Полосатого.</p>}<ul className="list">{RN.map(([n, col], k) => <li className="item" key={n} style={i === k ? { outline: `2px solid ${col}` } : null}><Mob kind={pet && k === 0 ? pet.k : 'viper'} size={44} /><div><b style={{ color: col }}>{n}</b><small>Выплата ×{c[k].odds.toFixed(1)}, шанс около {Math.round(c[k].p * 100)}%</small></div><div className="acts"><button className={i === k ? 'cta' : ''} aria-pressed={i === k} onClick={() => setI(k)}>{i === k ? 'Выбрана' : 'Выбрать'}</button></div></li>)}</ul>
+    <h3>Ставка: {bet}</h3><div className="row">{[...new Set([10, 20, 50, 100, top].filter(x => x <= top))].map(x => <button key={x} aria-pressed={bet === x} className={bet === x ? 'cta' : ''} onClick={() => setBet(x)}>{x}</button>)}</div><button className="cta" disabled={left <= 0 || busy || h.gold < bet} onClick={go}>{left <= 0 ? 'Змеи устали, приходите завтра' : busy ? 'Забег уже идёт' : `Поставить ${bet} на «${RN[i][0]}»`}</button></Panel>
 }
 // ─── Купели, таверна, еда, сны ───
 const Buffs = ({ h, list, base, min }) => <ul className="list">{list.map(([n, t, m, k]) => { const c = Math.round(base * k); return <li key={n} className="item"><div><b>{n}</b><small>{t}. {fx(m)}</small></div><div className="acts"><button disabled={h.gold < c} onClick={() => pay(c) && buff(n, m, min)}><Gold n={c} /></button></div></li> })}</ul>
@@ -82,3 +83,19 @@ export function Tuk({ h }) {
   return <Panel title="Всякая всячина Тука" onClose={close}><p className="story">«Тук покупает всё! Цену назначает Тук, но Тук добрый!»</p><Purse h={h} /><ul className="list">{['hp', 'mp'].map(k => { const p = Math.ceil(R.potPrice(h, k) * 1.1); return <li className="item" key={k}><Ico id={R.POTION[k].icon} size={40} /><div><b>{R.POTION[k].name}</b><small>У вас {h.pots[k]}</small></div><div className="acts">{[1, 5].map(n => <button key={n} disabled={h.gold < p * n} onClick={() => { if (pay(p * n)) { H().pots[k] += n; commit() } }}>×{n} <Gold n={p * n} /></button>)}</div></li> })}</ul><Sell h={h} />{bag(h).length > 0 && <><h3>Материалы</h3><ul className="list">{bag(h).map(([id, n]) => <li className="item" key={id}><Ico id={id} size={40} /><div><b>{L.MATS[id].name} ×{n}</b><small>Меняла даёт честнее, если сегодня цена высокая</small></div><div className="acts"><button onClick={() => sellMat(id, n)}>Все <Gold n={L.matPrice(id) * n} /></button></div></li>)}</ul></>}</Panel>
 }
 void S
+
+// ─── Дома в лесу и на Поле ───
+const HIDES = ['wolfhide', 'wolffang', 'silk', 'spidereye', 'tusk', 'meat', 'slime']
+const Trophy = ({ h }) => { const l = HIDES.filter(k => L.MATS[k] && L.count(h, k) > 0), p = k => Math.ceil(L.matPrice(k) * 1.5); return <><h3>Берёт шкуры и клыки, в полтора раза дороже</h3>{l.length ? <ul className="list">{l.map(k => <li className="item" key={k}><Ico id={k} size={40} /><div><b>{L.MATS[k].name} ×{L.count(h, k)}</b></div><div className="acts"><button onClick={() => { const q = H(), n = L.count(q, k); L.add(q, k, -n); q.gold += n * p(k); sfx('coin'); commit() }}>Все <Gold n={p(k) * L.count(h, k)} /></button></div></li>)}</ul> : <p className="hint">Принесите волчьи шкуры, клыки или паучий шёлк.</p>}</> }
+export const Hunt = Shop('hunt', 'Сруб охотницы', 'Сойка', 'На столе разложены шкуры, пахнет дымом и хвоей. «Всё сшито мной. Дырки все специально».', ['armor', 'head', 'cloak', 'hands', 'legs'], 1, Trophy)
+export const Sutler = Shop('sut', 'Шатёр маркитантки', 'Барба', '«Мечи, латы, сапоги почти без хозяев! Торгуемся, но в мою пользу».', null, 2)
+const LOAVES = [['Ржаной с тмином', 'Тяжёлый и честный', { hp: 12 }, 1], ['Пирог с рыбой', 'Рыба до последнего спорила', { hp: 8, mp: 8 }, 1.3], ['Калач на удачу', 'Внутри запечена монетка', { gold: 15 }, 1.6]]
+export function Mill({ h }) {
+  const free = !M.bought(h, 'loaf'), d = R.derive(h)
+  return <Panel title="Мельница" onClose={close}><p className="story">Жернов гудит, в воздухе висит мука и солнечный свет. Млада вытирает руки о фартук.</p><Vit h={h} d={d} /><Purse h={h} /><Boon h={h} /><div className="errand"><div><b>Горбушка путнику</b><small>Раз в день бесплатно: полное здоровье и мана</small></div><button className="cta" disabled={!free} onClick={() => { M.note(H(), 'loaf'); restTo(d, 1, 'Горячая горбушка. Лучшее, что случилось сегодня') }}>{free ? 'Взять' : 'Завтра'}</button></div><Buffs h={h} list={LOAVES} base={8 + h.lvl * 3} min={30} /></Panel>
+}
+const CANDLES = [['Свеча за павших', 'Они стоят за вашим плечом', { hit: 1, hp: 8 }, 1], ['Свеча за живых', 'Чтобы было куда вернуться', { hp: 20 }, 1], ['Свеча за врага', 'Рука тяжелеет, но не дрожит', { ac: 1, crit: 2 }, 1.5]]
+export function Chapel({ h }) {
+  const free = !M.bought(h, 'names'), x = 30 + h.lvl * 12
+  return <Panel title="Часовня без крыши" onClose={close}><p className="story">Сквозь дыру в крыше падает свет. Фома читает имена вполголоса и ни разу не сбивается.</p><Purse h={h} /><Boon h={h} /><div className="errand"><div><b>Прочесть вслух десять имён</b><small>Раз в день: +{x} опыта</small></div><button className="cta" disabled={!free} onClick={() => { M.note(H(), 'names'); const up = R.gainXp(H(), x); sfx(up ? 'level' : 'star'); toast(`Вы прочли десять имён. Последнее было похоже на ваше. +${x} опыта`, 'good'); commit() }}>{free ? 'Прочесть' : 'Завтра'}</button></div><Buffs h={h} list={CANDLES} base={12 + h.lvl * 4} min={45} /></Panel>
+}

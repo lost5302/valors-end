@@ -8,6 +8,10 @@ import * as R from './rules.js'
 import * as L from './loot.js'
 import * as J from './journal.js'
 import * as SK from './skinwatch.js'
+import * as PT from './party.js'
+import { ME } from './arena.js'
+import { isNight } from './sky.js'
+import { LATER_SAY } from './epilogue.js'
 import { TABLETS, EGG_WORDS, FRESCO, STONES, GARDEN_EGGS, OILS, OIL_USES } from './serpents.js'
 const s = (say, who = '', o = {}) => ({ say, who, ...o }), wait = ms => E.wait(ms), seen = k => { const h = G.hero, q = (h.seen ||= []); if (q.includes(k)) return true; q.push(k); return false }
 // пока история Сада не закончена, выйти нельзя
@@ -35,8 +39,19 @@ async function outside() {
 }
 // ─── Каждые полсекунды ───
 let warned = 0
+// в группе Сад один на всех: если кто-то ещё не закончил историю, все ходят по его Саду; иначе по Саду того, чей номер меньше
+export function worldEnd() { const h = G.hero, l = PT.gardens(); if (!l.length) return h.garden?.end || ''; const all = [[ME, h.garden?.end || '', h.name], ...l]; return (all.find(q => !q[1]) || all.sort((a, b) => (a[0] < b[0] ? -1 : 1))[0])[1] }
+let shift = 0
+function together() { const w = worldEnd(); if (w === G.W.end) { shift = 0; return } if (++shift < 5) return; shift = 0; const own = w === (G.hero.garden?.end || ''); toast(own ? 'Сад снова такой, каким вы его оставили' : w ? 'Вы в Саду друга: здесь всё решено иначе' : 'Друг ещё не дошёл до Матери. Сад вернулся к началу его истории', 'good', 'hands'); void E.travel('garden', { at: [G.pos.x, G.pos.z] }) }
+// ночные змеи днём спят
+function nights() { if (isNight()) return; for (const m of G.mobs) if (m.home?.night && S.battle?.ref !== m) { m.g.visible = false; m.gone = 1; m.dead = 4 } }
+// терновник сам говорит, кого искать
+const CH = [['g_door', 'Ирша у вашей комнаты'], ['g_face', 'Сефа у статуй на востоке'], ['g_flute', 'Наас в Роще Шёпота на западе'], ['g_king', 'капитан Хара у фонтана на Рынке'], ['g_shell2', 'Миро в Инкубаторе на северо-западе'], ['g_wall', 'Заал у Затонувшего храма на востоке'], ['g_mother', 'Старая Шисса, она стоит чуть южнее']]
+export function who() { const h = G.hero, l = CH.filter(([id]) => !h.tales?.[id]?.done && TL.state(h, id) !== 'lock'); return l.map(([id, w]) => ({ id, w, st: TL.state(h, id), g: TL.state(h, id) === 'on' ? TL.goal(h, TL.byId[id]).text : '' })) }
+let thorn = 0
+function thorns() { const { x, z } = G.pos; if (Math.abs(x) > 4.5 || Math.abs(z + 67) > 3 || G.W.gateOpen() || Date.now() < thorn) return; thorn = Date.now() + 25000; const l = who(), q = l[0]; sfx('miss'); buzz('bad'); set({ panel: { id: 'look', title: 'Терновник не пускает', text: 'Шипы поворачиваются к вам и шепчут, перебивая друг друга: «Рано. Рано. Сперва дослушай».', note: q ? l.map(q => `${q.w[0].toUpperCase() + q.w.slice(1)}: ${q.st === 'new' ? 'поговорите, там есть дело' : q.st === 'full' ? 'всё сделано, вернитесь за наградой' : q.g.toLowerCase()}`).join('. ') : 'Поговорите со Старой Шиссой' } }) }
 export function watch() {
-  SK.watch(); if (S.loc !== 'garden' || !E.free()) return; const h = G.hero, { x, z } = G.pos
+  SK.watch(); if (S.loc === 'garden') nights(); if (S.loc !== 'garden' || !E.free()) return; const h = G.hero, { x, z } = G.pos; together(); thorns()
   if (h.garden?.wake && !h.garden.end && !h.seen?.includes('wakeout') && Math.hypot(x + 55, z - 80) < 6) { seen('wakeout'); return void outside() }
   if (TL.wants(h, 'g_mother', 'fate') && Math.hypot(x, z + 80) < 13) return void fate()
   const m = G.mobs.find(q => q.kind === 'ssaera' && !q.dead); if (m && Math.hypot(x - m.g.position.x, z - m.g.position.z) < 12.5 && z < -68 && !h.seen?.includes('meet:ssaera')) { seen('meet:ssaera'); m.calm = 4; const at = { x: 0, z: -82 }; void X.scene([s('Холм поворачивает голову.', '', { at, d: 30, p: 26, t: 1600, quake: 1 }), s('Мальчик из бедной деревни. Опять. Сколько же раз ты будешь засыпать в моей старой коже?', 'Ссаэра, Мать Кож', { at, d: 24, p: 24, h: 1.6 }), s('Однажды я подарила её другому мальчику. Он хотел стать храбрым. Он стал Царём и оставил храбрость здесь. Вот она стоит. С моим вопросом на лице.', 'Ссаэра, Мать Кож', { at, d: 20, p: 24, h: 1.8 }), s('Я не могу отпустить пустое. Покажи, что внутри кто-то есть.', 'Ссаэра, Мать Кож', { at, d: 17, p: 26, h: 2, roar: 1 })], { mob: null }).then(() => { m.rig.play('roar'); m.calm = 1 }) }
@@ -62,7 +77,7 @@ export async function choose(k) {
   await E.travel('garden', { at: [0, -70] }); await X.scene([{ at: { x: 0, z: -78 }, d: 30, p: 28, t: 0, title: END[k][0], sub: 'Теперь этот Сад такой, каким вы его сделали' }]); set({ loot: { title: 'Сад запомнил ваш выбор', gold, items, mats, rare: 1 } }); toast('Тоннель на Поле снова открыт. Город для всех один, а Сад у каждого свой', 'good', 'star')
 }
 // ─── Находки и странности ───
-export function found(f, n) { const t = { tablet: TABLETS, egg: EGG_WORDS, fresco: FRESCO, singstone: STONES }[f.ev.slice(5)]; if (t?.[n]) toast(t[n]) ; if (f.ev === 'find:goldlotus') toast('Лотос раскрылся у вас под ладонью. С берега кто-то свистнул от восторга', 'good') }
+export function found(f, n) { const t = { ...LATER_SAY, tablet: TABLETS, egg: EGG_WORDS, fresco: FRESCO, singstone: STONES }[f.ev.slice(5)]; if (t?.[n]) toast(t[n]) ; if (f.ev === 'find:goldlotus') toast('Лотос раскрылся у вас под ладонью. С берега кто-то свистнул от восторга', 'good') }
 export const egg = id => GARDEN_EGGS[id]
 // ─── Масла ───
 export function applyOil(id) { const h = G.hero; if (!(h.oils?.[id] > 0)) return; if (h.oil?.id === id && h.oil.n >= OIL_USES * 2) return toast('Клинок и так блестит', 'warn'); h.oils[id]--; if (!h.oils[id]) delete h.oils[id]; h.oil = { id, n: (h.oil?.id === id ? h.oil.n : 0) + OIL_USES }; const c = OILS[id].c, w = E.hero()?.weapon; sfx('heal'); E.hero().play('cheer'); if (w) G.W.emit?.(G.pos.x, 1.2, G.pos.z, [c, '#ffffff'], 24, { v: 1.2, up: 1.6, g: 1, size: .09, life: .9 }); toast(`${OILS[id].name}: хватит на ${h.oil.n} боёв`, 'good'); E.commit() }

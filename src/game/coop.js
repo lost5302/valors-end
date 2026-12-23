@@ -11,6 +11,7 @@ import { byId, anySkill } from './skills.js'
 import { MOVES, HERO_DODGE, heroCrit, parseFx } from './moves.js'
 import { G, E } from './engine.js'
 import * as X from './expedition.js'
+import * as SF from './serpfight.js'
 import * as PT from './party.js'
 import { ME } from './arena.js'
 export const MAXC = 4, TURN = 30000
@@ -84,7 +85,7 @@ function over(win) { const s = C.st; s.end = win ? 1 : 2; log('e', { win }); tai
 function foe() {
   const s = C.st, M = s.M; s.ph = 1; C.ft = now(); if (M.u) { M.u = 0; M.z = 1; M.w = 0; log('k'); return round() }
   // один удар за ход; вожак и хозяин против группы бьют чаще, а оборона притягивает удар на себя
-  const big = C.m.st.boss || C.m.st.elite, n = s.ros.length, hits = Math.min(up().length, big ? Math.max(1, Math.ceil(n * .6)) : n > 2 ? 2 : 1), pool = [...up()]
+  const big = C.m.st.boss || C.m.st.elite, n = s.ros.length, hits = !s.hv && SF.wide(C.m, s.rd) ? up().length : Math.min(up().length, big ? Math.max(1, Math.ceil(n * .6)) : n > 2 ? 2 : 1), pool = [...up()]
   for (let j = 0; j < hits; j++) { const wt = pool.map(m => (m.gd ? 2.6 : m.sh ? .25 : 1)); let r = Math.random() * wt.reduce((a, b) => a + b, 0), x = 0; while (x < pool.length - 1 && (r -= wt[x]) > 0) x++; const t = pool.splice(x, 1)[0], e = log('f', { i: t.i, rl: G.force?.length && t.i !== ME ? G.force.shift() : R.d20(), hv: s.hv, w: M.w, s: M.s }); s.w.push({ i: t.i, q: e.q }) }
   M.w = 0; if (M.s) M.s--; M.z = 0
 }
@@ -137,8 +138,8 @@ export function watch() {
 // ─── Мой ход ───
 export async function turn() { const c = C; if (!c) return true; c.mine = 1; while (c.run && C === c) await new Promise(r => setTimeout(r, G.fast ? 4 : 30)); if (C !== c || c.st.end) { if (C === c) { c.mine = 0; drain() } return false } G.bs.dazed = c.st.M.z; G.bs.stun = 0; return true }
 function send(p) { p = { ...cleanAct({ ...p, n: ++C.n }) }; C.acts = [...C.acts, p].slice(-6); if (host()) apply(ME, p); else { C.pend = (C.pend || 0) + (p.k === 'a' ? p.d + p.b : p.rip - p.lc); E.kick() } return p }
-export function acted(a, r, burn) {
-  const c = C, st = G.bs; if (!c) return; c.mine = 0; E.bset({ phase: 'wait' })
+export function acted(a, r, burn, stone) {
+  const c = C, st = G.bs; if (!c) return; if (stone) c.stone = 1; c.mine = 0; E.bset({ phase: 'wait' })
   send({ k: 'a', r: c.st.rd, a: a.id, d: r.dmg, p: r.parts, b: burn, c: r.crit, o: r.ok, w: st.weak > 0, s: st.slow, u: r.stun, g: st.guard, v: st.stealth > 0, hl: r.heal, aid: a.self?.heal && G.hero.cls === 'priest' ? (r.ok ? .5 : .25) * a.self.heal : 0, x: r.text }); st.stun = 0; ui(); drain()
 }
 // ─── Проигрываем журнал ───
@@ -161,11 +162,11 @@ async function play(e) {
   if (e.t === 'k') { E.bset({ phase: c.down ? 'down' : 'enemy', say: `${mob.name} оглушён и пропускает ход` }); G.bs.heavy = 0; for (let i = 0; i < 3; i++) { E.stars(m); await E.wait(230) } return }
   if (e.t === 'f') {
     if (!c.down) E.bset({ phase: 'enemy' }); if (!mine) return E.bset({ say: `${mob.name} ${e.hv ? 'обрушивается на' : 'бросается на'} героя ${name}` })
-    Object.assign(G.bs, { heavy: e.hv, weak: e.w, slow: e.s, turn: 0 }); c.hit = 1; const hp0 = mob.hp; G.force = [e.rl]; const er = await E.foe(m); if (C !== c) return; G.bs.heavy = 0; const dn = h.hp <= 0
+    Object.assign(G.bs, { heavy: e.hv, weak: e.w, slow: e.s, turn: s.rd }); c.hit = 1; const hp0 = mob.hp; G.force = [e.rl]; const er = await E.foe(m); if (C !== c) return; G.bs.heavy = 0; const dn = h.hp <= 0
     if (!host()) mob.hp = hp0; send({ k: 'r', f: e.q, d: er.dmg, c: er.crit, o: er.ok, mg: er.mega, g: er.guard, rip: er.rip || 0, lc: er.leech || 0, dn, x: er.text }); if (dn) fall(); return
   }
   if (e.t === 'r') {
-    if (mine) return sync(); if (who) { const mv = MOVES[m.kind], info = R.MOBS[m.kind], to = spot(e.i) || [who.g.position.x, who.g.position.z]; who.busy = 1
+    if (mine) return sync(); if (who) { const sp = SF.plan(m, { turn: s.rd, heavy: s.hv }, 1), mv = { ...MOVES[m.kind], ...(sp?.mv && { a: sp.mv, c: sp.mv }) }, info = R.MOBS[m.kind], to = spot(e.i) || [who.g.position.x, who.g.position.z]; who.busy = 1; if (sp?.id === 'gaze') { m.rig.play('ana_gaze'); E.pop(to, 'взгляд', 'miss'); await E.wait(260) } else
       await E.strike({ who: 'foe', rig: m.rig, from: G.bm, frig: who.rig, to, move: e.mg ? mv.c : mv.a, dodges: HERO_DODGE[who.p.c], fatal: e.dn, far: !!info.ranged, speed: mob.boss ? .85 : 1, ranged: info.ranged && (!e.mg || mv.c[0] === 'volley') && [info.ranged, '#ffffff'], outcome: e.o ? (e.mg ? 'crit' : 'hit') : e.g ? 'block' : 'miss', onHit() { if (e.o) { sfx('hit'); E.shake(.2); E.pop(to, e.d ? '−' + e.d : 'щит', e.d ? 'hurt' : 'miss'); if (e.lc) E.pop(G.bm, '+' + e.lc, 'heal') } else { sfx('miss'); E.pop(to, e.g ? 'блок' : 'уклонение', 'miss') } if (e.rip) E.pop(G.bm, '−' + e.rip, 'dmg') } }); who.busy = 0; if (e.dn) who.rig.play('kneel', .9) }
     sync(); ui(); E.bset({ say: `${name}${e.dn ? ' падает' : ''}. ${e.x}` }); return E.wait(180)
   }
@@ -175,7 +176,7 @@ async function play(e) {
     if (e.win) { if (c.down || h.hp <= 0) { h.hp = Math.max(1, Math.ceil(R.derive(h).hp * .3)); H.act?.end(); H.act = null; c.down = 0 } mob.hp = 0; mob.xp = Math.min(mob.xp, R.makeMob(m.kind, h.lvl + 3).xp); void E.win(m, c.id) } else { h.hp = 0; void E.lose(mob) }
   }
 }
-function ready() { if (!S.battle || C.down || mem(ME)?.ac >= C.st.rd) return; C.mt = now(); E.bset({ phase: 'player', st: { ...G.bs }, left: TURN / 1000 }); if (many()) sfx('coin') }
+function ready() { if (!S.battle || C.down || mem(ME)?.ac >= C.st.rd) return; if (C.stone) { C.stone = 0; E.hero().flash('#c8d4cc'); E.bset({ phase: 'wait', say: 'Вы каменный и пропускаете ход' }); send({ k: 'a', r: C.st.rd, a: 'stone', d: 0, x: 'Окаменел и пропускает ход' }); return void drain() } C.mt = now(); E.bset({ phase: 'player', st: { ...G.bs }, left: TURN / 1000 }); if (many()) sfx('coin') }
 function fall() { const c = C; if (!c) return; c.down = 1; E.hero().play('kneel', .9); sfx('fumble'); buzz('bad'); if (c.st.ros.some(m => m.i !== ME && !m.dn)) E.bset({ phase: 'down', say: 'Вы упали. Победят друзья — встанете вместе с ними' }) }
 // действие друга: то же движение и те же вспышки, что видит он сам
 async function show(w, e, mob) {
@@ -184,7 +185,7 @@ async function show(w, e, mob) {
     const far = !!(a.far || a.shot), big = f => { const q = parseFx(f); return `${f.replace(/ x[\d.]+/, '')} x${(q.s * 1.3).toFixed(2)}` }, move = e.c && a.tab === 'hit' && !far ? heroCrit(w.p.c, icon, false) : e.c ? [a.v[0], ...a.v.slice(1).map(big), 'ring #ffffff x1.5'] : a.v
     await E.strike({ who: 'ally', rig: w.rig, from, frig: m.rig, to, move, dodges: MOVES[m.kind].d, fatal: e.hp <= 0, far, shots: a.shots || 1, ranged: a.shot, big: a.big, speed: 1.15, run: v => { w.run = v }, outcome: e.c ? 'crit' : e.o ? 'hit' : 'miss', onHit() { if (e.o) e.p.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx('hit'); E.pop([to[0] + (i - (e.p.length - 1) / 2) * .5, to[1]], '−' + n, e.c ? 'crit' : 'ally') }, i * (G.fast ? 1 : 130))); else { sfx('miss'); E.pop(to, 'мимо', 'miss') } } }); if (e.u) E.stars(m)
   } else if (a?.self) { const at = a.onFoe ? to : from, q = w.rig.play(a.v[0], 1.2); await q.hit; sfx(a.self.heal ? 'heal' : 'warp'); for (const f of a.v.slice(1)) fx.play({ ...parseFx(f), x: at[0], z: at[1], dx: 0, dz: 1, ang: 0 }); await q.done }
-  else if (e.a === 'guard' || e.a === 'run') { w.rig.play('block'); await E.wait(380) } else { const q = w.rig.play('drink', 1.2); await q.done }
+  else if (e.a === 'stone') { w.rig.flash('#c8d4cc'); await E.wait(300) } else if (e.a === 'guard' || e.a === 'run') { w.rig.play('block'); await E.wait(380) } else { const q = w.rig.play('drink', 1.2); await q.done }
   if (e.hl) E.pop(from, '+' + e.hl, 'heal'); if (e.b) { E.pop(to, '−' + e.b, 'burn'); m.rig.flash('#ff7a2e') } w.busy = 0
 }
 // бой для меня закончен: победа, поражение или побег

@@ -1,0 +1,12 @@
+// Трофеи: маленькие фигурки побеждённых хозяев на полке у героя дома
+import * as THREE from 'three'
+import { creature } from './voxel.js'
+export const TROPHY = [['bigslime', 'Ест полку. Медленно'], ['alpha', 'Смотрит на луну, которой нет'], ['spinner', 'Уже сплела салфетку'], ['warlord', 'Требует полку повыше'], ['kingbone', 'Скрипит по ночам'], ['broodqueen', 'Никого больше не выведет. Наверное'], ['ashlord', 'Тёплый на ощупь'], ['frostgiant', 'На самом деле великан'], ['abyss', 'Пахнет морем'], ['oldroot', 'Весной пустил листок'], ['ataman', 'Пересчитывает ложки'], ['elflord', 'Всё ещё не спит'], ['countess', 'Накройте её днём платком'], ['captain', 'Стоит ровно. Всегда'], ['baron', 'Недоволен соседями'], ['foreman', 'Подпирает полку, говорит, плохо прибита'], ['overseer', 'Тикает'], ['confessor', 'Всё про вас знает'], ['dragon', 'Последний. Теперь самый маленький'], ['cobraking', 'Корону сняли для полировки'], ['blindgorgon', 'Безопасно. Почти'], ['twins', 'Спорят, кто левый'], ['piper', 'Тишина ему идёт'], ['mirewurm', 'Держите подальше от воды'], ['ssaera', 'Она улыбается. Вы так и вырезали'], ['oldskin', 'Пустая внутри, как и была']]
+export const won = (h, k) => !!(h?.felled?.includes(k) || h?.slain?.[k])
+// полка вдоль стены: side −1 слева, 1 справа; x у стены, z0..z1 длина
+export function shelf(W, h, { x, z0, z1, side, ys = [.95, 1.65], bx }) {
+  const len = z1 - z0, zc = (z0 + z1) / 2, per = Math.floor(len / .36), got = TROPHY.filter(([k]) => won(h, k)).slice(-per * ys.length), box = new THREE.Box3(), v = new THREE.Vector3()
+  for (const y of ys) { bx(.44, .07, len, '#5a3e28', x, y, zc); bx(.46, .03, len + .04, '#8a6a3a', x, y - .05, zc); for (const z of [z0 + .1, z1 - .1]) bx(.3, .24, .06, '#3a2618', x + side * .06, y - .16, z) }
+  got.forEach(([k], i) => { const rig = creature(k), row = (i / per) | 0, z = z1 - .2 - (i % per) * .36, y = ys[ys.length - 1 - row]; rig.update(.05, 0); if (rig.blob) rig.blob.visible = false; box.setFromObject(rig.g).getSize(v); const s = Math.min(.5 / v.y, .34 / v.z, .44 / v.x) * rig.g.scale.x; rig.g.scale.setScalar(s); W.add(rig.g, x - side * .02, y + .05, z); rig.g.rotation.y = -side * .95; bx(.26, .04, .24, '#2e2016', x, y + .045, z) })
+  W.box(x, zc, .26, len / 2); W.triggers.push({ x: x - side * .95, z: zc, r: .72, panel: 'trophies' }); W.labels.push({ x: x - side * .1, y: ys.at(-1) + .85, z: zc, text: 'Трофеи', kind: 'door', far: 1 })
+}

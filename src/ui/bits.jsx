@@ -21,7 +21,7 @@ export function ItemRow({ it, children, cmp }) {
   return <li className="item"><Ico id={it.icon} rar={it.rar} size={40} /><div><b style={{ color: RARITY_COLOR[it.rar] }}>{it.name}</b><small>{RARITY[it.rar]}, ур. {it.lvl}. {itemLines(it).join(', ')}</small>{cmp}</div><div className="acts">{children}</div></li>
 }
 // окно одевается под край, где стоит герой: город, лес, поле, Сад, подземелье, арена, деревня
-export const regionOf = loc => !loc ? 'town' : loc === 'garden' || loc === 'in_wake' || loc.startsWith('in_g_') ? 'garden' : loc === 'in_arena' ? 'arena' : loc.startsWith('vil_') ? 'village' : ['forest', 'field', 'dungeon'].includes(loc) ? loc : 'town'
+export const regionOf = loc => !loc ? 'town' : loc === 'garden' || loc === 'in_wake' || loc.startsWith('in_g_') ? 'garden' : loc === 'in_arena' ? 'arena' : loc.startsWith('vil_') ? 'village' : ['in_l_mill', 'in_l_hunt'].includes(loc) ? 'forest' : ['in_l_sut', 'in_l_chap'].includes(loc) ? 'field' : ['forest', 'field', 'dungeon'].includes(loc) ? loc : 'town'
 export function Panel({ title, onClose, children, skin = '' }) {
   const r = useRef(), loc = use(s => s.loc); useEffect(() => { r.current?.focus() }, [title])
   return <div className="veil" onPointerDown={e => e.target === e.currentTarget && onClose?.()}><section ref={r} tabIndex={-1} className={'panel reg-' + regionOf(loc) + ' ' + skin} role="dialog" aria-label={title}><i className="pcorner tl" /><i className="pcorner tr" /><i className="pcorner bl" /><i className="pcorner br" /><header><h2>{title}</h2>{onClose && <button className="x" onClick={onClose} aria-label="Закрыть">×</button>}</header><div className="body">{children}</div></section></div>

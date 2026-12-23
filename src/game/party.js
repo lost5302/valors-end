@@ -14,6 +14,7 @@ import * as X from './expedition.js'
 import { ME } from './arena.js'
 import * as CO from './coop.js'
 import { DELVES } from './delve.js'
+import { hutLand } from './kindle.js'
 import { cloud } from '../net/cloud.js'
 import { locked, inGarden } from './gardenplay.js'
 export const MAX = 4
@@ -38,6 +39,8 @@ export function invite(p) { if (!p?.i || !create()) return; inv = { to: p.i, id,
 export function answer(yes) { const a = S.partyAsk; if (!a) return; off = [...off, a.id + a.from].slice(-20); set({ partyAsk: null }); if (yes) { join(a.id); toast(`Вы в группе с игроком ${a.n}`, 'good') } else sfx('miss') }
 export const isMate = p => !!id && p?.pt?.id === id
 export const all = () => [...mates.values()].filter(live).map(m => m.p)
+// друзья, которые сейчас в Саду: [номер, концовка, имя]
+export const gardens = () => (id ? all().filter(p => inGarden(p.l) && typeof p.pt.ge === 'string').map(p => [p.i, ['kill', 'spare', 'throne'].includes(p.pt.ge) ? p.pt.ge : '', p.n]) : [])
 export const size = () => [...mates.values()].filter(live).length
 // приглашение из адреса страницы или из Telegram
 export function boot() {
@@ -48,7 +51,7 @@ export function boot() {
 // моё состояние для рассылки
 export function state() {
   const h = G.hero, o = {}; if (inv && now() - inv.t < 15000) o.pi = { to: inv.to, id: inv.id }; if (!id) return o
-  ev = ev.filter(e => now() - e.t < 12000); o.pt = { id, hp: Math.max(0, h.hp), mh: R.derive(h).hp, ...(S.loc === 'dungeon' && G.run?.party && { q: [G.run.id, G.run.seed, G.run.floor], kd: G.run.kd || [] }), ...(ev.length && { ev: ev.map(e => e.v) }) }; return o
+  ev = ev.filter(e => now() - e.t < 12000); o.pt = { id, hp: Math.max(0, h.hp), mh: R.derive(h).hp, ...(h.garden && { ge: h.garden.end || '' }), ...(S.loc === 'dungeon' && G.run?.party && { q: [G.run.id, G.run.seed, G.run.floor], kd: G.run.kd || [] }), ...(ev.length && { ev: ev.map(e => e.v) }) }; return o
 }
 // пришли новости от игроков
 export function hear(list) {
@@ -104,7 +107,7 @@ function call() {
 export function follow(yes) { const g = S.partyGo; if (!g) return; set({ partyGo: null }); if (yes && g.can) { call.t = now() + 9000; void go(g.i) } else { stay.add(g.k); sfx('miss') } }
 const OK = ['town', 'forest', 'field', 'garden']
 // прыгнуть к другу: в то же место или в его поход
-export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
+export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (hutLand(m.l) !== 'field' || !!G.hero.field) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
 export async function go(i) {
   const m = mates.get(i), p = m?.p; if (!p || S.battle || S.cine) return; set({ panel: null }); if (p.l === 'dungeon' && p.pt.q) { const [d, seed, fl] = p.pt.q; stay.delete(seed); if (d !== 'forest' && !G.hero.field) return toast('Сначала дойдите до Поля Тысячи Знамён сами', 'warn'); return X.enter(d, 'torch', { seed, party: 1, floor: fl, kd: p.pt.kd }) }
   if (p.l.startsWith('in_')) return E.travel(p.l); const at = [p.x, p.z]; if (p.l === S.loc) return E.warp({ warp: at, force: 1 }); await E.travel(p.l, { at }); if (G.W.blocked(G.pos.x, G.pos.z)) E.place(...G.W.spawn)
