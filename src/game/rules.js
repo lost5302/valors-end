@@ -170,7 +170,17 @@ export function gainXp(h, n) {
   return up
 }
 export const buyPrice = (h, p) => Math.max(1, Math.round(p * (1 - derive(h).disc)))
-export const sellPrice = it => Math.max(2, Math.round(it.price * .35))
+export const sellPrice = it => Math.max(2, Math.round(it.price * .25))
+// ─── Лавки ─── в лавке нет простых вещей; чем выше уровень героя, тем лучше полки и тем дороже хорошее
+// наценка по редкости: редкое и выше нужно копить, а не брать после пары врагов
+export const MARK = [1.6, 2.2, 3, 4, 5.5]
+export const shopPrice = (h, it) => buyPrice(h, Math.round(it.price * (MARK[it.rar] || 1)))
+// какие редкости лежат на полках: n мест. Эпик с 7-го уровня, легенда с 12-го и не всегда
+export function shopRars(lvl, n, rand = Math.random) {
+  const o = []; for (let i = 0; i < n; i++) { const q = rand(); o.push(lvl >= 12 && q < .07 ? 4 : lvl >= 7 && q < .25 ? 3 : lvl >= 3 && q < .6 ? 2 : 1) } return o
+}
+// вещь лавки подтягивается к силе самой дальней земли, где герой уже был
+export function tune(it, land) { const k = landPower(land) / landPower(it.land || 1); if (k <= 1.001) return it; if (it.dmg) it.dmg = Math.round(it.dmg * k); if (it.hp) it.hp = Math.round(it.hp * k); if (it.mp) it.mp = Math.round(it.mp * k); it.price = Math.round(it.price * k); it.land = land; return it }
 export const POTION = { hp: { name: 'Зелье здоровья', icon: 'hpot', base: 18 }, mp: { name: 'Зелье маны', icon: 'mpot', base: 22 } }
 export const potPrice = (h, k) => buyPrice(h, POTION[k].base + h.lvl * 3)
 
@@ -208,7 +218,7 @@ export const FX = { poison: 'отравление', burn: 'вы горите', c
 export function makeMob(kind, lvl) {
   const m = MOBS[kind], grow = Math.min(1, (lvl - 1) / 9), hp = Math.round((9 + lvl * 7.5 + lvl * lvl * .25) * m.hp * (1 + grow * (m.boss ? 1.15 : 1.3))) // звёзды делают героя сильнее, поэтому и враги крепчают
   const LP = landPower(), hpL = Math.round(hp * (1 + (LP - 1) * .9))
-  return { kind, as: m.as, name: m.name, lvl, boss: !!m.boss, hp: hpL, max: hpL, ac: 10 + m.ac + Math.floor(lvl * .55), hit: 2 + Math.floor(lvl * .68) + (m.boss ? 1 : 0), dmg: [1, 4 + Math.floor(lvl * .9)], flat: Math.round(lvl * 1.15 * m.dmg * (1 + grow * (lvl > 4 ? .95 : .2)) * (1 + (LP - 1) * .6)), k: m.dmg, xp: Math.round((10 + lvl * 7) * m.xp), gold: Math.round(rnd(3, 7) * (1 + lvl * .45) * (m.boss ? 7 : m.elite ? 4 : 1)), elite: !!m.elite, run: 10 + Math.floor(lvl / 2) + (m.boss ? 6 : m.elite ? 3 : 0) }
+  return { kind, as: m.as, name: m.name, lvl, boss: !!m.boss, hp: hpL, max: hpL, ac: 10 + m.ac + Math.floor(lvl * .55), hit: 2 + Math.floor(lvl * .68) + (m.boss ? 1 : 0), dmg: [1, 4 + Math.floor(lvl * .9)], flat: Math.round(lvl * 1.15 * m.dmg * (1 + grow * (lvl > 4 ? .95 : .2)) * (1 + (LP - 1) * .6)), k: m.dmg, xp: Math.round((10 + lvl * 7) * m.xp), gold: Math.round(rnd(3, 7) * (1 + lvl * .45) * (m.boss ? 7 : m.elite ? 4 : 1) * LP), elite: !!m.elite, run: 10 + Math.floor(lvl / 2) + (m.boss ? 6 : m.elite ? 3 : 0) }
 }
 
 // ─── Действия в бою. У каждого своя сложность проверки (DC) ───

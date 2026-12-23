@@ -46,6 +46,7 @@ import * as SW from './swim.js'
 import * as SF from './serpfight.js'
 import * as SKY from './sky.js'
 import * as PET from './pet.js'
+import * as BS from './beasts.js'
 import { hutLand } from './kindle.js'
 import * as SEA from '../sea/voyage.js'
 import { buildPort } from '../sea/port.js'
@@ -91,6 +92,7 @@ export function load(name) {
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.have = G.hero ? [...(G.hero.inv || []), ...Object.values(G.hero.eq || {})].filter(Boolean).map(i => i.icon) : []
   R.where.land = HB.inPort(name) || name === 'sea_deck' ? 4 : GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
+  if (G.hero && R.where.land > (G.hero.land || 1)) G.hero.land = R.where.land // самая дальняя земля: по ней лавки подбирают силу вещей
   const W = (G.W = name === 'town' ? buildTown() : name === 'sea_deck' ? buildDeck(G.hero) : name === 'port' ? buildPort(G.hero) : name.startsWith('in_g_') || name.startsWith('in_l_') || name.startsWith('in_p_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
   W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
@@ -241,8 +243,9 @@ export function tick(dt) {
   } else if (!swim) { stepT = 0; G.yaw = YAW[G.dir] }
   if (heroM) { if (!S.battle) { if (!S.cine?.ride) heroM.g.position.copy(G.pos); heroM.face(preview ? preview.turn : G.yaw); walked += preview ? 0 : Math.hypot(mx, mz) * 5.4 * dt } heroM.update(fdt, S.battle ? (G.runH || 0) : mx || mz ? 5 : 0) }
   if (G.hero && S.screen === 'game' && heroM) PET.follow(scene, 'me', S.duelView ? null : PET.mine(G.hero), S.battle ? { x: G.bh[0], z: G.bh[1] } : G.pos, fdt, W, { yaw: heroM.yaw, hide: !!S.swim || !!S.cine || !!S.battle?.duel, tight: !!S.battle, gap: S.battle ? 1.35 : 1.25, ...(S.battle && { look: Math.atan2(G.bm[0] - G.bh[0], G.bm[1] - G.bh[1]) }) })
-  for (const [id, e] of G.peers) PET.follow(scene, id, PET.clean(e.p?.pe), e.g.position, dt, W, { yaw: e.rig.yaw || 0, hide: !e.g.visible || !!S.battle })
-  for (const k of petKeys) if (k !== 'me' && !G.peers.has(k)) { PET.drop(k); petKeys.delete(k) } for (const id of G.peers.keys()) petKeys.add(id)
+  if (G.hero && S.screen === 'game' && heroM) { const k = BS.cur(G.hero); PET.follow(scene, 'beast', S.duelView || !k ? null : [k, 0], S.battle ? { x: G.bh[0], z: G.bh[1] } : G.pos, fdt, W, { yaw: heroM.yaw, hide: !!S.swim || !!S.cine || !!S.battle?.duel, ang: -.75, gap: 1.4, size: BS.BEASTS[k]?.size }) }
+  for (const [id, e] of G.peers) PET.follow(scene, id, PET.clean(e.p?.pe), e.g.position, dt, W, { yaw: e.rig.yaw || 0, hide: !e.g.visible || !!S.battle }); for (const [id, e] of G.peers) { const k = BS.clean(e.p?.pb); PET.follow(scene, 'b' + id, k ? [k, 0] : null, e.g.position, dt, W, { yaw: e.rig.yaw || 0, hide: !e.g.visible || !!S.battle, ang: -.75, gap: 1.4, size: BS.BEASTS[k]?.size }) }
+  for (const k of petKeys) if (k !== 'me' && !G.peers.has(k)) { PET.drop(k); PET.drop('b' + k); petKeys.delete(k) } for (const id of G.peers.keys()) petKeys.add(id)
   aura(heroM, G.hero?.eq?.weapon?.icon, dt); clad(heroM, outfit, dt); for (const e of G.peers.values()) { aura(e.rig, e.p?.e?.w?.[0], dt); clad(e.rig, e.p?.e, dt) }
   if (S.fish) AN.update(dt); sparks.update(dt); flyShots(fdt); fx.update(fdt)
   if (S.screen === 'game') { mobs(dt, free && !swim, fdt); if (free && !swim && !S.battle) touch() }
@@ -267,7 +270,7 @@ export function tick(dt) {
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
   lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
-  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
+  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
 let look = null, tiltC = PITCH, liftC = 0
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
@@ -419,6 +422,11 @@ export async function act(id) {
   if (r.fled) { toast('Вы сбежали'); m.calm = 4.5; return end() }
   const hot = G.bs.burn, red = G.bs.bleed, tick3 = hot ? ['#ff7a2e', '#ff8a2e', '#ffd65a', 'Огонь жжёт врага'] : red ? ['#e2304a', '#c8203a', '#ff6a8a', 'Враг истекает кровью'] : ['#8be05a', '#8be05a', '#c8ff9a', 'Яд точит врага']; const burn = mob.hp > 0 ? R.burnTick(h, mob, G.bs) : 0; if (burn) { pop(G.bm, '−' + burn, 'burn'); m.rig.flash(tick3[0]); sparks.emit(G.bm[0], .8, G.bm[1], [tick3[1], tick3[2]], 12, { v: .8, up: 2.2, g: -1 }); bset({ mob: { ...mob }, say: `${tick3[3]}: ${burn} урона` }); await wait(420) }
   const pet = a.mult && mob.hp > 0 && !b.duel && !b.dm ? PET.bite(h, R.avgHit(h), G.bs) : null; let bitten = 0
+  const pal = v === 20 && !b.duel && !b.dm && !mob.dummy && (mob.hp > 0 || BS.cur(h) === 'cat') ? BS.on20(h, R.avgHit(h), R.derive(h).hp) : null
+  if (pal) { const B = BS.BEASTS[pal.k], rig = PET.rigOf('beast'); if (rig) { const q = rig.play(pal.heal ? 'roar' : 'bite'); await Promise.race([q.hit, wait(420)]) }
+    if (pal.heal) { const n = Math.min(R.derive(h).hp - h.hp, pal.heal); h.hp += n; sfx('heal'); pop(G.bh, '+' + n, 'heal'); sparks.emit(G.bh[0], .8, G.bh[1], [B.c, '#ffffff'], 22, { v: .8, up: 1.8, g: -1, size: .09, life: 1 }); bset({ say: `${B.says}: +${n} здоровья` }) }
+    else { const n = Math.min(mob.hp, pal.dmg); bitten += n; mob.hp -= n; sfx('hit'); shake = pal.k === 'wolf' ? .7 : .4; pop([G.bm[0] + .4, G.bm[1]], '−' + n, 'crit'); m.rig.flash(B.c); sparks.emit(G.bm[0], 1, G.bm[1], [B.c, '#ffffff', '#ffe08a'], pal.k === 'wolf' ? 40 : 22, { v: 2.2, up: 2.4, size: .11, life: .7 }); bset({ mob: { ...mob }, say: `${B.says}: ${n} урона, критический укус` }) }
+    await wait(380) }
   if (pet) { const rig = PET.rigOf('me'), p0 = rig && [rig.g.position.x, rig.g.position.z]; if (rig) { const q = rig.play(pet.far ? 'zap' : 'bite'); await Promise.race([q.hit, wait(420)]) } for (let i = 0; i < pet.hits; i++) { const n = Math.min(mob.hp, pet.n); bitten += n; mob.hp -= n; sfx('hit'); pop([G.bm[0] + (i ? .5 : -.4), G.bm[1]], '−' + n, 'ally'); m.rig.flash(pet.c); if (p0) sparks.emit(G.bm[0], 1, G.bm[1], [pet.c, '#ffffff'], 12, { v: 1.6, up: 2, size: .09, life: .6 }); await wait(170) } bset({ mob: { ...mob }, st: { ...G.bs }, say: `${h.pet.n || PET.BREED[h.pet.k].name} ${pet.say}: ${bitten} урона` }); await wait(260) }
   if (mob.dummy) return AR.afterHit(m, r, burn + bitten, !!a.mult)
   if (b.co) return CO.acted(a, r, burn + bitten, stone)
@@ -451,7 +459,7 @@ const place0 = (x, z) => { G.pos.set(x, 0, z); G.runH = G.runM = 0; G.yaw = YAW[
 async function win(m, shared) {
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
   PT.won(m, shared); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
-  if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
+  if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100) * BS.goldMul(h)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
   h.gold += mob.gold
   // первый хозяин лесного подземелья — побратим Ерёмы: узнаёт героя и отдаёт осколок
   if (mob.boss && dg && !G.W.delve && THEME_IDS.includes(G.W.theme) && !h.shards?.includes('forest')) setTimeout(() => { toast(`${mob.name}, падая: «Ерёма? Нет. У тебя его глаза, но ты не боишься»`, 'warn'); X.giveShard('forest') }, 1200)
@@ -460,6 +468,7 @@ async function win(m, shared) {
   // у каждого врага своя добыча и свой шанс
   const D = L.drop(m.kind, h.cls); got.mats = D.mats; for (const [id, n] of D.mats) L.add(h, id, n); (h.slain ||= {})[m.kind] = (h.slain[m.kind] || 0) + 1
   if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(dg ? 10 : 0), R.garb(D.gear, h.cls)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
+  const wl = BS.wolfLoot(h); if (wl) { const E = L.drop(m.kind, h.cls, 1.5); for (const [id, n] of E.mats) { L.add(h, id, n); got.mats.push([id, n]) } if (wl.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(6), R.lootBase(h.cls)), got); got.wolf = 1 }
   const dr = DROPS[m.kind]; if (dr && Math.random() < dr[1]) { give(R.makeUnique(dr[0], h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   const rl = relicDrop(m.kind, R.where.land); if (rl) { give(R.makeUnique(rl, h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   if ((mob.boss || mob.elite) && !mob.pit && !h.felled?.includes(m.kind)) { (h.felled ||= []).push(m.kind); got.star = 1 }
@@ -551,9 +560,9 @@ function drawMini() {
   g.fillStyle = '#0c080e'; g.fillRect(s / 2 - 4, s / 2 - 4, 8, 8); g.fillStyle = '#fff6df'; g.fillRect(s / 2 - 3, s / 2 - 3, 6, 6)
 }
 // снимок модели для плашек и листовок: close — крупно лицо
-function shoot3d(q, n, close, z = 1) {
+function shoot3d(q, n, close, z = 1, min = 1.3) {
   const rt = new THREE.WebGLRenderTarget(n, n), sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(22, 1, .1, 60), L = new THREE.DirectionalLight('#fff', 2.4); L.position.set(-3, 5, 6); sc.add(q.g, L, new THREE.HemisphereLight('#dfe0ff', '#5a4a5a', 1.8)); q.blob.visible = false; q.yaw = q.yawT = .45; for (let i = 0; i < 6; i++) q.update(.05)
-  const h = Math.max(z, 1.3); if (close) { c2.position.set(0, 2.15 * q.size, 4.1); c2.lookAt(0, 1.62 * q.size, 0) } else { c2.position.set(0, h * .95 + (q.hover || 0) * .6, h * 4.1); c2.lookAt(0, h * .5 + (q.hover || 0) * .35, 0) } ren.setRenderTarget(rt); ren.setClearColor(0, 0); ren.clear(); ren.render(sc, c2); const d = new Uint8Array(n * n * 4); ren.readRenderTargetPixels(rt, 0, 0, n, n, d); ren.setRenderTarget(null); rt.dispose()
+  const h = Math.max(z, min); if (close) { c2.position.set(0, 2.15 * q.size, 4.1); c2.lookAt(0, 1.62 * q.size, 0) } else { c2.position.set(0, h * .95 + (q.hover || 0) * .6, h * 4.1); c2.lookAt(0, h * .5 + (q.hover || 0) * .35, 0) } ren.setRenderTarget(rt); ren.setClearColor(0, 0); ren.clear(); ren.render(sc, c2); const d = new Uint8Array(n * n * 4); ren.readRenderTargetPixels(rt, 0, 0, n, n, d); ren.setRenderTarget(null); rt.dispose()
   const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = (y * n + x) * 4, b = ((n - 1 - y) * n + x) * 4; for (let k = 0; k < 3; k++) im.data[a + k] = Math.round(255 * Math.pow(d[b + k] / 255, 1 / 2.2)); im.data[a + 3] = d[b + 3] } g.putImageData(im, 0, 0)
   return cv.toDataURL()
 }
@@ -561,7 +570,7 @@ function shoot3d(q, n, close, z = 1) {
 const thumbs = {}
 export function thumb(kind) {
   if (thumbs[kind]) return thumbs[kind]
-  return (thumbs[kind] = shoot3d(creature(kind), 96, 0, R.MOBS[kind].size))
+  const pz = { hamster: .34, cat: .5, dog: .6, hen: .5 }[kind]; return (thumbs[kind] = shoot3d(creature(kind), 96, 0, R.MOBS[kind]?.size || pz || 1, R.MOBS[kind] ? 1.3 : pz || 1.3)) // питомцы мелкие: камера ближе
 }
 // снимок постройки для каталога
 export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m = building(id), g = new THREE.Group(), s = m.geometry.boundingSphere; m.castShadow = false; g.add(m); m.position.y = 0; return (thumbs['#' + id] = shoot3d({ g, blob: {}, update() { m.rotation.y = -.45 }, size: 1 }, 128, 0, (s.center.y + s.radius) * .64)) }
