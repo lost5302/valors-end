@@ -26,13 +26,13 @@ vec3 wv(vec4 w,float A,vec2 p){float q=dot(w.xy,p)-w.z*uT,e=exp(sin(q)-1.);float
 float rog(vec2 p){vec2 q=p-uRg.xy;float s=dot(q,uRg.zw),l=dot(q,vec2(-uRg.w,uRg.z)),w=s>0.?uRh.y*.55:uRh.y;return uRh.x*exp(-(s/w)*(s/w))*exp(-(l/95.)*(l/95.));}
 vec3 waves(vec2 p,float far){float a=uSw,b=sqrt(uSw)*.62;vec3 h=vec3(0.);${F.map((f, i) => `h+=wv(${f},${i < 3 ? 'a' : 'b'}${i > 3 ? '*far' : ''},p);`).join('')}
  if(uRh.x>.01){float r=rog(p);h.x+=r;h.y+=(rog(p+vec2(.6,0.))-r)/.6;h.z+=(rog(p+vec2(0.,.6))-r)/.6;}return h;}`
-const VS = `${WAVE}varying vec3 vW;varying vec3 vH;varying float vD;void main(){vec3 p=position;p.x+=modelMatrix[3].x;p.z+=modelMatrix[3].z;vD=length(p.xz-cameraPosition.xz);float far=1.-smoothstep(70.,150.,vD);vec3 h=waves(p.xz,far);p.y=h.x;vW=p;vH=vec3(h.y,h.x,h.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
+const VS = `${WAVE}uniform float uY;varying vec3 vW;varying vec3 vH;varying float vD;void main(){vec3 p=position;p.x+=modelMatrix[3].x;p.z+=modelMatrix[3].z;vD=length(p.xz-cameraPosition.xz);float far=1.-smoothstep(70.,150.,vD);vec3 h=waves(p.xz,far);p.y=h.x+uY;vW=p;vH=vec3(h.y,h.x,h.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
 // два корабля вырезают воду под собой и гонят пену вдоль борта
 const FS = `
-precision highp float;uniform float uT,uSw,uGlow,uFlash,uRain,uCalm;uniform vec4 uRg;uniform vec2 uRh;uniform sampler2D uF;uniform vec3 uDeep,uShal,uHor,uZen,uFoam,uSunC,uSun,uFog;uniform vec2 uFd;uniform vec4 uS[2];uniform vec4 uSd[2];varying vec3 vW;varying vec3 vH;varying float vD;
+precision highp float;uniform float uT,uSw,uGlow,uFlash,uRain,uCalm;uniform vec4 uRg;uniform vec2 uRh;uniform sampler2D uF;uniform vec3 uDeep,uShal,uHor,uZen,uFoam,uSunC,uSun,uFog;uniform vec2 uFd;uniform float uEdge;uniform vec4 uS[2];uniform vec4 uSd[2];varying vec3 vW;varying vec3 vH;varying float vD;
 float hull(vec2 p,vec4 s,vec4 d){vec2 q=p-s.xy;vec2 l=vec2(q.x*s.z+q.y*s.w,-q.x*s.w+q.y*s.z);float u=clamp((l.y+d.x)/(d.x+d.y),0.,1.);float w=d.z*min(1.,pow(u/.42,.62))*(1.-.24*smoothstep(.6,1.,u));float e=max(-d.x-l.y,l.y-d.y);return max(abs(l.x)-w,e);}
 void main(){
- float n0=1.-smoothstep(25.,120.,vD);vec2 P=vW.xz;
+ if(vW.z>uEdge)discard;float n0=1.-smoothstep(25.,120.,vD);vec2 P=vW.xz;
  float d0=hull(P,uS[0],uSd[0]),d1=hull(P,uS[1],uSd[1]),dh=min(d0,d1);if(dh<-.35)discard;
  vec3 a=texture2D(uF,P*.043+vec2(uT*.012,uT*.008)).rgb,b=texture2D(uF,P*.091-vec2(uT*.019,-uT*.011)).rgb,c=texture2D(uF,P*.0125+vec2(-uT*.003,uT*.002)).rgb;
  vec2 rp=(vec2(a.g,b.g)-.5)*(.5+.5*min(1.,uSw*2.))*(.35+.65*n0)*uCalm;
@@ -66,7 +66,7 @@ export function makeWater(n = 116) {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; idx.push(a, c, b, b, c, c + 1) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx)
   const C = c => ({ value: new THREE.Color(c) }), V4 = (...a) => new THREE.Vector4(...a)
-  const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uT: { value: 0 }, uSw: { value: .3 }, uGlow: { value: 0 }, uFlash: { value: 0 }, uRain: { value: 0 }, uCalm: { value: 1 }, uRg: { value: V4(0, 0, 0, -1) }, uRh: { value: new THREE.Vector2(0, 15) }, uF: { value: foam() }, uDeep: C('#0a2a3a'), uShal: C('#2a8a8a'), uHor: C('#e8c8a0'), uZen: C('#4a7ab0'), uFoam: C('#f4f0e4'), uSunC: C('#ffe0a0'), uSun: { value: new THREE.Vector3(0, .3, -1).normalize() }, uFog: C('#e8c8a0'), uFd: { value: new THREE.Vector2(80, 300) }, uS: { value: [V4(0, 0, 1, 0), V4(0, 9999, 1, 0)] }, uSd: { value: [V4(14, 12, 3.6, 0), V4(14, 12, 3.6, 0)] } } })
+  const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uEdge: { value: 1e9 }, uY: { value: 0 }, uT: { value: 0 }, uSw: { value: .3 }, uGlow: { value: 0 }, uFlash: { value: 0 }, uRain: { value: 0 }, uCalm: { value: 1 }, uRg: { value: V4(0, 0, 0, -1) }, uRh: { value: new THREE.Vector2(0, 15) }, uF: { value: foam() }, uDeep: C('#0a2a3a'), uShal: C('#2a8a8a'), uHor: C('#e8c8a0'), uZen: C('#4a7ab0'), uFoam: C('#f4f0e4'), uSunC: C('#ffe0a0'), uSun: { value: new THREE.Vector3(0, .3, -1).normalize() }, uFog: C('#e8c8a0'), uFd: { value: new THREE.Vector2(80, 300) }, uS: { value: [V4(0, 0, 1, 0), V4(0, 9999, 1, 0)] }, uSd: { value: [V4(14, 12, 3.6, 0), V4(14, 12, 3.6, 0)] } } })
   const w = new THREE.Mesh(g, m); w.frustumCulled = false; w.renderOrder = -1
   w.sync = (cx, cz) => { w.position.set(Math.round(cx / 2) * 2, 0, Math.round(cz / 2) * 2); const u = m.uniforms, r = sea.rg; u.uT.value = sea.t; u.uSw.value = sea.sw; u.uRg.value.set(r.x, r.z, r.dx, r.dz); u.uRh.value.set(r.h, r.w) }
   return w

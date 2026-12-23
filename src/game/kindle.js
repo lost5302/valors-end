@@ -113,7 +113,7 @@ const HUT = {
 }
 export const HUTS = { forest: [['mill', 24, 54.4, 'В мельницу'], ['hunt', -14, 98, 'Сруб охотницы']], field: [['sut', -38, 90, 'Шатёр маркитантки'], ['chap', 80, 60, 'Часовня без крыши']] }
 export const HUT_NAME = Object.fromEntries(Object.values(HUTS).flat().map(([id, , , n]) => ['in_l_' + id, n]))
-export const hutLand = l => (['in_l_mill', 'in_l_hunt'].includes(l) ? 'forest' : ['in_l_sut', 'in_l_chap'].includes(l) ? 'field' : '')
+export const hutLand = l => l?.startsWith?.('in_p_') ? 'port' : (['in_l_mill', 'in_l_hunt'].includes(l) ? 'forest' : ['in_l_sut', 'in_l_chap'].includes(l) ? 'field' : '')
 export function huts(W, C, r, land, clear, spot) {
   W.doors ||= {}; for (const [id, x0, z0, name] of HUTS[land]) {
     let x = x0, z = z0, h = 5.4, F = 2, c = '#ffb45a'; if (HUT[id]) { [x, z] = spot(x0, z0, 3.2); clear(x, z, 5.4); clear(x, z + 5, 4.4); clear(x - 2, z + 7, 2.6); clear(x + 2, z + 7, 2.6); const [w, d, H, col] = HUT[id](C.at(x, z, 0, 1), W, x, z, r); W.box(x, z, w, d); h = H; F = d; c = col } else { const a = C.at(x, z, 0, 1, false); a('leaf', 2.56, 1.4, .5, .1, 2.2, 1.5, '#4a2c1c'); a('glow', 2.62, 1.3, .5, .05, 1.8, 1.05, c); a('leaf', 3.1, .1, .5, 1, .2, 1.8, '#8a8290'); a('solid', 2.8, 2.7, .5, .8, .14, 1.9, '#7a4b33'); const X = x + 3.4, Z2 = z + .7; W.triggers.push({ x: X, z: Z2, r: .85, to: 'in_l_mill' }); W.doors.in_l_mill = [x + 4.9, z + 2.4]; W.labels.push({ x: x + 3, y: 3.1, z: Z2, text: name, kind: 'door', far: 1 }); W.lights.push({ x: x + 4, y: 2, z: z + 1.2, color: c, power: 24, dist: 10 }); (W.pools ||= []).push([x + 4, z + 1, 5, c, 1.2]); halo(W, x + 3, 1.3, Z2, c, 3, .36); continue }

@@ -48,6 +48,8 @@ import * as SKY from './sky.js'
 import * as PET from './pet.js'
 import { hutLand } from './kindle.js'
 import * as SEA from '../sea/voyage.js'
+import { buildPort } from '../sea/port.js'
+import * as HB from '../sea/portplay.js'
 import { buildDeck } from '../sea/deck.js'
 import * as GP from './gardenplay.js'
 
@@ -88,9 +90,9 @@ export function load(name) {
   if (G.W) { SW.reset(); scene.remove(G.W.group); G.W.dispose() }
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.have = G.hero ? [...(G.hero.inv || []), ...Object.values(G.hero.eq || {})].filter(Boolean).map(i => i.icon) : []
-  R.where.land = GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
-  const W = (G.W = name === 'town' ? buildTown() : name === 'sea_deck' ? buildDeck(G.hero) : name.startsWith('in_g_') || name.startsWith('in_l_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
+  R.where.land = GP.inGarden(name) || HB.inPort(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
+  const W = (G.W = name === 'town' ? buildTown() : name === 'sea_deck' ? buildDeck(G.hero) : name === 'port' ? buildPort(G.hero) : name.startsWith('in_g_') || name.startsWith('in_l_') || name.startsWith('in_p_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
+  W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
   if (W.delve) {
@@ -108,7 +110,7 @@ function spawn(kind, lvl, x, z, home) { const rig = creature(kind), g = rig.g; g
 export async function travel(to, opt = {}) {
   if (busy) return; if (GP.inGarden(S.loc) && !GP.inGarden(to) && to !== 'sea_deck' && GP.locked(G.hero)) { G.run = null; toast('Сад не отпускает. Сначала дойдите до Матери Кож', 'warn'); return } busy = true; if (to === 'village') { G.pad.x = G.pad.z = 0; to = await ST.prepare(); if (!to) { armed = false; busy = false; return } } const vill = to.startsWith('vil_') || S.loc.startsWith('vil_'), door = to.startsWith('in_') || S.loc.startsWith('in_'); set({ fade: true, panel: null, near: null }); sfx(door ? 'door' : 'warp'); await wait(door ? 300 : 420)
   const from = S.loc, out = G.run?.id; load(to)
-  let p = G.W.spawn; if (to === 'town' && from === 'forest') p = [0, -13.6]; if (to === 'town' && from.startsWith('vil_')) p = [0, 49.6]; if (to === 'forest' && from === 'dungeon') p = G.W.portalSpawn; if (to === 'forest' && from === 'field') p = G.W.fieldSpawn; if (to === 'field' && from === 'dungeon') p = out === 'castle' ? [-6, -77.6] : [82, -51.4]; if (['town', 'garden', 'forest', 'field'].includes(to) && G.W.doors?.[from]) p = G.W.doors[from]; if (opt.revive) p = [-2.6, -1.2]; if (opt.room) p = G.W.roomSpawn; if (opt.at) p = opt.at
+  let p = G.W.spawn; if (to === 'town' && from === 'forest') p = [0, -13.6]; if (to === 'town' && from.startsWith('vil_')) p = [0, 49.6]; if (to === 'forest' && from === 'dungeon') p = G.W.portalSpawn; if (to === 'forest' && from === 'field') p = G.W.fieldSpawn; if (to === 'field' && from === 'dungeon') p = out === 'castle' ? [-6, -77.6] : [82, -51.4]; if (['town', 'garden', 'forest', 'field', 'port'].includes(to) && G.W.doors?.[from]) p = G.W.doors[from]; if (opt.revive) p = [-2.6, -1.2]; if (opt.room) p = G.W.roomSpawn; if (opt.at) p = opt.at
   place(...p); G.dir = vill ? 1 : to === 'town' || from === 'dungeon' || opt.revive ? 0 : 1; armed = false
   commit(); await wait(120); set({ fade: false }); busy = false; IN.onLoad(to)
   if (to === 'vil_demo') toast('Пробный участок: всё можно строить, время идёт в 60 раз быстрее, но ничего не сохранится', 'warn'); else if (G.W.delve) void X.arrived(); else if (!G.W.wild) toast(to === 'dungeon' ? `${G.W.title}. ${THEMES[G.W.theme].hint}` : G.W.title); if (to === 'field' && !G.hero.field) void X.fieldIntro(); if (to === 'dungeon') { toast('Найдите ключ от комнаты босса', 'warn') }
@@ -129,7 +131,7 @@ async function warp(t) {
 // находки: цветы, бутылки, знамёна, светильники
 function finds() {
   const W = G.W, h = G.hero, { x, z } = G.pos
-  for (const f of W.finds) { if (f.night && !SKY.isNight()) continue; if (Math.hypot(f.x - x, f.z - z) > f.r || !TL.wants(h, f.tale, f.ev) || TL.got(h, f.tale, f.ev, f.id)) continue; const n = h.tales[f.tale].k; note(TL.bump(h, f.ev, f.id), 1); sfx(f.lamp ? 'heal' : f.tale === 'banner' ? 'door' : 'coin'); buzz('light'); heroM.play('cheer', 1.6); sparks.emit(f.x, 1, f.z, [f.c || '#9fffd0', '#ffffff'], 22, { v: 1.6, up: 3, g: 3, size: .1, life: .8 }); if (S.loc === 'garden') GP.found(f, n); if (f.tale === 'mail') toast(TL.LETTERS[n]); if (f.tale === 'hundred') toast(TL.TOKENS[n] || ''); if (f.tale === 'wolf') toast(['Задранная овца, мясо не тронуто. Рядом пучок травы, пахнет мёдом. Трава объедена', 'Ещё одна. Та же трава, с корнями. Тут такая не растёт: её принесли', 'Третья. В траве обрывок мешковины с клеймом: волчий клык'][n] || ''); if (f.tale === 'graves') toast(GRAVES[n] || `${h.name}. Дата завтрашняя`); if (f.dog) toast('Шарик облизал вам руку и пошёл следом', 'good'); commit() }
+  for (const f of W.finds) { if (f.night && !SKY.isNight()) continue; if (Math.hypot(f.x - x, f.z - z) > f.r || !TL.wants(h, f.tale, f.ev) || TL.got(h, f.tale, f.ev, f.id)) continue; const n = h.tales[f.tale].k; note(TL.bump(h, f.ev, f.id), 1); sfx(f.lamp ? 'heal' : f.tale === 'banner' ? 'door' : 'coin'); buzz('light'); heroM.play('cheer', 1.6); sparks.emit(f.x, 1, f.z, [f.c || '#9fffd0', '#ffffff'], 22, { v: 1.6, up: 3, g: 3, size: .1, life: .8 }); if (S.loc === 'garden') GP.found(f, n); if (S.loc === 'port') HB.found(f, n); if (f.tale === 'mail') toast(TL.LETTERS[n]); if (f.tale === 'hundred') toast(TL.TOKENS[n] || ''); if (f.tale === 'wolf') toast(['Задранная овца, мясо не тронуто. Рядом пучок травы, пахнет мёдом. Трава объедена', 'Ещё одна. Та же трава, с корнями. Тут такая не растёт: её принесли', 'Третья. В траве обрывок мешковины с клеймом: волчий клык'][n] || ''); if (f.tale === 'graves') toast(GRAVES[n] || `${h.name}. Дата завтрашняя`); if (f.dog) toast('Шарик облизал вам руку и пошёл следом', 'good'); commit() }
 }
 // если герой оказался внутри препятствия, сдвигаем на ближайшее свободное место
 function unstick() { for (let r = .1; r < 4; r += .1) for (let a = 0; a < 16; a++) { const x = G.pos.x + Math.cos(a * .393) * r, z = G.pos.z + Math.sin(a * .393) * r; if (!G.W.blocked(x, z)) { G.pos.x = x; G.pos.z = z; return } } }
@@ -145,7 +147,7 @@ let pzoom = 0
 export const closePreview = on => { if (preview) preview.close = !!on }
 export const turnPreview = d => { if (preview) heroM.yawT = preview.turn += d }
 const STAND = [-1.2, 6.6]
-const SPOT_OK = l => l === 'town' || l === 'garden' || l === 'forest' || l === 'field' || (typeof l === 'string' && l.startsWith('in_'))
+const SPOT_OK = l => l === 'town' || l === 'port' || l === 'garden' || l === 'forest' || l === 'field' || (typeof l === 'string' && l.startsWith('in_'))
 let spotT = 0
 export function start(hero) {
   preview = null; G.hero = hero; if (heroM) scene.remove(heroM.g); QB.tickBoard(hero); heroM = null; dress()
@@ -153,7 +155,7 @@ export function start(hero) {
   const d = R.derive(hero); hero.hp = clamp(hero.hp || 1, 1, d.hp); hero.mp = clamp(hero.mp || 0, 0, d.mp)
   // герой возвращается туда, где вышел из игры: город, его дома, лес или поле (из подземелья — к последнему месту снаружи)
   if (GP.locked(hero) && !GP.inGarden(hero.spot?.loc)) hero.spot = null
-  const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' && hutLand(sp.loc) !== 'field' || hero.field) && (!GP.inGarden(sp.loc) || hero.garden)
+  const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' && hutLand(sp.loc) !== 'field' || hero.field) && (!GP.inGarden(sp.loc) || hero.garden) && (!HB.inPort(sp.loc) || SEA.allowed(hero))
   let at = null; if (IN.wants(hero) && hero.intro === 0) { load('in_home'); at = [-1.2, -1.5] } else if (ok) { try { load(sp.loc); if (!G.W.blocked?.(sp.x, sp.z, .38)) at = [sp.x, sp.z] } catch { at = null } } if (!at) { if (GP.locked(hero)) { load('garden'); at = G.W.roomSpawn } else { load('town'); at = [0, 4.6] } }
   place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); if (/[?&]sea\b/.test(location.search)) setTimeout(() => S.screen === 'game' && !S.cine && set({ panel: { id: 'seapier' } }), 600); if (IN.wants(hero)) { if (hero.intro === 0) setTimeout(() => void IN.wake(), 400); else IN.onLoad(S.loc) } beat = 0; if (hero.vil) ST.publish()
 }
@@ -230,7 +232,7 @@ export function tick(dt) {
   if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && !swim && G.W && !(G.W.water?.(G.pos.x, G.pos.z) < .1 && S.loc === 'garden') && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
   DETAIL.uT.value = (DETAIL.uT.value + dt) % 10000
   IN.tick(dt)
-  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); GP.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
+  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); GP.watch(); void HB.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp
     if (!W.blocked(nx, G.pos.z)) G.pos.x = nx; if (!W.blocked(G.pos.x, nz)) G.pos.z = nz
@@ -469,15 +471,15 @@ async function win(m, shared) {
 }
 async function lose(mob) {
   if (!mob.dummy && !mob.pit) GP.oilUsed();  CO.closed()
-  const h = G.hero, atSea = S.loc === 'sea_deck' ? 1 : 0, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || atSea || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, sea: atSea, lost, rope, room: GP.locked(h) && S.loc === 'garden' ? 1 : 0, pit: mob.pit } }); commit(true)
+  const h = G.hero, atSea = S.loc === 'sea_deck' ? 1 : 0, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || atSea || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, sea: atSea, lost, rope, room: GP.locked(h) && S.loc === 'garden' ? 1 : 0, pit: mob.pit, port: S.loc === 'port' ? 1 : 0 } }); commit(true)
 }
-export function revive() { const d = S.dead; set({ dead: null }); if (d?.sea) return void ashore(false); d?.room ? travel('garden', { room: 1 }) : d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_home', { revive: true }).then(() => X.dream()) }
+export function revive() { const d = S.dead; set({ dead: null }); if (d?.sea) return void ashore(false); d?.room ? travel('garden', { room: 1 }) : d?.port ? travel('in_p_tavern', { at: [0, 1.6] }).then(() => toast('Вас принесли в «Кверху килем». Дарена говорит, что вы легче, чем кажетесь')) : d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_home', { revive: true }).then(() => X.dream()) }
 export function closeLoot() { const l = S.loot; set({ loot: null }); if (S.loc === 'sea_deck' && l?.kind === 'seacap') setTimeout(() => void ashore(true), G.fast ? 20 : 500); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1))); l?.quests?.forEach(q => q.msg ? toast(q.msg, q.full ? 'good' : '') : toast(q.full ? `«${q.q.name}»: готово, вернитесь к доске` : `«${q.q.name}»: ${q.n} из ${q.q.n}`, q.full ? 'good' : '')); GP.lootClosed(l); if (l?.boss && S.loc === 'dungeon') toast('Открылся портал наружу', 'good'); else if (S.dungeon?.delve && S.dungeon.boss && !S.dungeon.last) toast('Лестница вниз свободна', 'good') }
 
 // ─── Море ───
 let boarding = null
 async function ashore(won) { const b = boarding; if (!b) return void travel('forest'); boarding = null; G.hero.hp = Math.max(G.hero.hp, Math.round(R.derive(G.hero).hp * (won ? .5 : 1))); await travel(b.loc, { at: b.at }); G.sea = b.sea; set({ sea: { ...S.sea, board: false } }); b.r(won) }
-SEA.link(G, { gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
+SEA.link(G, { deed: k => HB.deed(k).forEach(q => toast(q.msg, 'good')), port: async () => { const h = G.hero; (h.sea ||= {}).port = 1; commit(true); await travel('port') }, gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
   board: () => new Promise(async r => { boarding = { r, sea: G.sea, loc: S.loc, at: [G.pos.x, G.pos.z] }; G.sea = null; post.m.uniforms.mood.value = 1; const d = R.derive(G.hero); G.hero.hp = d.hp; G.hero.mp = d.mp; set({ sea: { ...S.sea, board: true } }); await travel('sea_deck') }),
   spoils: () => { const n = 60 + G.hero.lvl * 12; G.hero.gold += n; commit(); toast(`С воды подобрали ${n} золота`, 'good') } })
 

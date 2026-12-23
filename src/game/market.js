@@ -55,10 +55,10 @@ const own = cls => R.CLASSES[cls].weapon
 // первый взгляд решает: у прилавков лежит то, что подходит герою, а запас меняется раз в десять минут
 const shelves = {}
 export function stock(kind, h, land = 3) {
-  const s = shelves[kind]; if (s && s.lvl === h.lvl && s.id === h.id && Date.now() - s.t < 6e5) return s.items; const was = R.where.land; R.where.land = land; let items
+  const key = kind; const s = shelves[kind]; if (s && s.lvl === h.lvl && s.id === h.id && Date.now() - s.t < 6e5) return s.items; const was = R.where.land; R.where.land = land; let items
   const wear = (gen, n) => { const l = []; for (let i = 0; i < 200 && l.length < n; i++) { const rar = Math.min(3, R.rollRarity(14)), id = pickWear(gen, h.cls, rar, Math.random, land); if (!l.some(x => x.icon === id)) l.push(R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), rar, id)) } return l }
-  try { items = kind === 'hunt' ? wear('armor', 8) : kind === 'sut' ? [...wear('armor', 5), ...[own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 7).map(b => R.makeItem(h.lvl, Math.max(1, Math.min(3, R.rollRarity(16))), b))] : kind === 'blade' ? [own(h.cls), own(h.cls), own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 10).map(b => R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), Math.max(1, Math.min(3, R.rollRarity(20))), b)) : kind === 'scale' ? wear('armor', 12) : wear('amulet', 6) } finally { R.where.land = was }
-  items.sort((a, b) => a.price - b.price); shelves[kind] = { lvl: h.lvl, id: h.id, t: Date.now(), items }; return items
+  kind = { psail: 'scale', panchor: 'blade', plost: 'gems' }[kind] || kind; try { items = kind === 'hunt' ? wear('armor', 8) : kind === 'sut' ? [...wear('armor', 5), ...[own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 7).map(b => R.makeItem(h.lvl, Math.max(1, Math.min(3, R.rollRarity(16))), b))] : kind === 'blade' ? [own(h.cls), own(h.cls), own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 10).map(b => R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), Math.max(1, Math.min(3, R.rollRarity(20))), b)) : kind === 'scale' ? wear('armor', 12) : wear('amulet', 6) } finally { R.where.land = was }
+  items.sort((a, b) => a.price - b.price); shelves[key] = { lvl: h.lvl, id: h.id, t: Date.now(), items }; return items
 }
 export const taken = (kind, it) => { const s = shelves[kind]; if (s) s.items = s.items.filter(x => x !== it) }
 // шесть клинков на день, по одному каждого рода, чтобы нашлось любому классу

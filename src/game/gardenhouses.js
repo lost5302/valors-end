@@ -12,6 +12,8 @@ import { WEAR } from './wear.js'
 import { HUT_NAME, hutLand } from './kindle.js'
 import { HUT_FOLK } from './hutfolk.js'
 import { BREED, age } from './pet.js'
+import { PORT_LOOK, PORT_ROOM } from '../sea/porthouses.js'
+import { PORT_DEN, PORT_DEN_FOLK, PORT_CHATS } from '../sea/porttales.js'
 const { sin, cos, hypot, abs, min, max, PI } = Math, WH = 3.2, GOLD = '#d8a83a'
 const LOOK = { // пол, стены, главный свет, второй свет
   tree: { fl: 'rings', f: ['#5a4030', '#664a36', '#4e3628', '#70523c'], w: 'bark', c: ['#4a3628', '#3a2a20', '#5a4434'], a: '#ffb060', b: '#3ff0d8' }, blade: { fl: 'stone', f: ['#3e3640', '#463c48', '#362e38', '#4e4450'], w: 'scale', c: ['#5a2a34', '#48202a', '#6a3440'], a: '#ff7a4a', b: '#ffd06a' },
@@ -40,8 +42,9 @@ const WALL = {
   bamboo: (g, w, h, r, C) => { for (let x = 0; x < w; x += 7) { const c = C[(r() * 3) | 0]; px(g, c, x, 0, 6, h); px(g, '#ffffff1c', x + 1, 0, 1, h); px(g, '#00000040', x + 5, 0, 2, h); for (let y = (x * 5) % 14; y < h; y += 14) { px(g, '#00000050', x, y, 6, 1); px(g, '#ffffff18', x, y + 1, 6, 1) } } },
   crystal: (g, w, h, r, C) => { px(g, C[0], 0, 0, w, h); for (let i = 0; i < w / 3; i++) { const x = r() * w, y = r() * h, s = 5 + r() * 14; g.fillStyle = shade(C[(r() * 3) | 0], .8 + r() * .7); g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s * .45, y); g.lineTo(x, y + s); g.lineTo(x - s * .45, y); g.fill(); px(g, '#ffffff33', x - 1, y - s * .5, 1, s * .6) } },
 }
+Object.assign(LOOK, PORT_LOOK)
 export function buildGardenHouse(name, hero) {
-  const kind = name.slice(5), K = LOOK[kind], big = kind === 'tree' || kind === 'race' || kind === 'bath', hw = big ? 8.4 : 7, hd = big ? 6 : 5.2, r = rng(kind.length * 77 + kind.charCodeAt(0)), W = base(name, DEN_NAME[name] || HUT_NAME[name]), out = hutLand(name) || 'garden', A = K.a, B = K.b
+  const kind = name.slice(5), K = LOOK[kind], big = kind === 'tree' || kind === 'race' || kind === 'bath' || kind === 'tavern', hw = big ? 8.4 : 7, hd = big ? 6 : 5.2, r = rng(kind.length * 77 + kind.charCodeAt(0)), W = base(name, DEN_NAME[name] || HUT_NAME[name] || PORT_DEN[name]), out = hutLand(name) || 'garden', A = K.a, B = K.b
   Object.assign(W, { inside: true, bounds: [-hw, hw, -hd, hd + .9], sky: '#071216', fog: [30, 62], hemi: [new THREE.Color(A).lerp(new THREE.Color('#a8c8d8'), .62).getStyle(), '#101c24', .66], sun: null, spawn: [0, hd - 1.3] })
   const M = (c, e) => lam(e ? { color: c, emissive: c, emissiveIntensity: e } : { color: c }), hotM = c => new THREE.MeshBasicMaterial({ color: c })
   const bx = (w, h, d, c, x, y, z, ry = 0, rz = 0, rx = 0) => { const m = boxM(w, h, d, typeof c === 'string' ? M(c) : c); m.rotation.set(rx, ry, rz); W.add(m, x, y, z); return m }
@@ -70,8 +73,9 @@ export function buildGardenHouse(name, hero) {
   const goods = (x, z, s = .7, c = '#7a5236') => { bx(s, s, s, c, x, s / 2, z, r() * .5); bx(s + .06, .08, s + .06, dark, x, s * .3, z); W.circle(x, z, s * .6) }, keg = (x, z) => { cyl(.4, .36, .9, '#7a5236', x, .45, z, 8); for (const y of [.2, .7]) cyl(.42, .42, .07, '#4a4a50', x, y, z, 8); W.circle(x, z, .42) }
   const rug = (x, z, w, d, c1, c2) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lam({ map: tex(cv(w * 12 | 0, d * 12 | 0, (g, a, b) => { px(g, c2, 0, 0, a, b); px(g, c1, 3, 3, a - 6, b - 6); for (let i = 0; i < a; i += 2) { const y = b / 2 + sin(i * .22) * b * .22; px(g, c2, i, y - 2, 2, 5); px(g, '#ffffff44', i, y - 1, 1, 1) } px(g, '#ffe08a', a - 8, b / 2 + sin(a * .22) * b * .22 - 3, 5, 6) })) })); m.rotation.x = -PI / 2; m.receiveShadow = true; W.add(m, x, .03, z) }
   const ped = (x, z, id, s = 1, c = A, h = .8) => { cyl(.42, .52, h, '#4a5a60', x, h / 2, z, 8); cyl(.5, .5, .1, GOLD, x, h, z, 8); show(id, x, h + .62, z, s, { spin: 1 }); halo(x, h + .55, z, c, 2.2, .4); light(x, h + .8, z + .5, c, 7, 6); W.circle(x, z, .55); motes(x, h + .2, z, [c, '#ffffff'], 1.6) }
-  const mat = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), M(shade(A, .5))); mat.rotation.x = -PI / 2; W.add(mat, 0, .03, hd + .3); W.triggers.push({ x: 0, z: hd + .55, r: .85, to: out, door: name }); W.labels.push({ x: 0, y: .9, z: hd + .9, text: out === 'garden' ? 'На Рынок' : out === 'forest' ? 'В лес' : 'На Поле', kind: 'gate' })
-  for (const s of [-1, 1]) { shroom(s * (hw - .5), hd - .4, .9, s < 0 ? A : B); shroom(s * (hw - .9), hd - .1, .55, s < 0 ? B : A); vines(s * (hw - 1.2), -hd + .3, 5) } lamp(-hw * .5, 2.5, .6, A); lamp(hw * .5, 2.5, .6, B); lamp(-3.1, 2.6, -hd + 1.6, B, .9); lamp(3.1, 2.6, -hd + 1.6, A, .9)
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), M(shade(A, .5))); mat.rotation.x = -PI / 2; W.add(mat, 0, .03, hd + .3); W.triggers.push({ x: 0, z: hd + .55, r: .85, to: out, door: name }); W.labels.push({ x: 0, y: .9, z: hd + .9, text: out === 'port' ? 'В порт' : out === 'garden' ? 'На Рынок' : out === 'forest' ? 'В лес' : 'На Поле', kind: 'gate' })
+  if (out !== 'port') for (const s of [-1, 1]) { shroom(s * (hw - .5), hd - .4, .9, s < 0 ? A : B); shroom(s * (hw - .9), hd - .1, .55, s < 0 ? B : A); vines(s * (hw - 1.2), -hd + .3, 5) }
+  lamp(-hw * .5, 2.5, .6, A); lamp(hw * .5, 2.5, .6, B); lamp(-3.1, 2.6, -hd + 1.6, B, .9); lamp(3.1, 2.6, -hd + 1.6, A, .9)
   // светлячки по всей комнате
   { const n = 16, l = Array.from({ length: n }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .05), new THREE.MeshBasicMaterial({ color: i % 3 ? A : B, transparent: true, fog: false })); W.group.add(m); return [m, r() * 6, r() * 6, r() * hw * 1.6 - hw * .8, r() * hd * 1.6 - hd * .8, .6 + r() * 1.8] }); W.anim.push(t => { for (const [m, a, b, x, z, y] of l) { m.position.set(x + sin(t * .4 + a) * .9, y + sin(t * .7 + b) * .3, z + cos(t * .33 + b) * .8); m.material.opacity = .25 + .75 * max(0, sin(t * 1.7 + a * 3)) } }) }
 
@@ -181,7 +185,7 @@ export function buildGardenHouse(name, hero) {
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, 2.1, 5, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#c8f0ff', transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); W.add(beam, 0, 2.5, .6); W.anim.push(t => { beam.material.opacity = .09 + sin(t * .6) * .03 }); motes(0, .2, .6, ['#e8f8ff', '#ffffff'], 6, { w: 3, d: 2.4, up: .5, life: 3 }); light(0, 3.4, 1, '#c8f0ff', 18, 10); for (let i = 0; i < 10; i++) { const a = i * 2.4; bx(.4, .3, .34, shade('#7a7886', .8 + r() * .3), cos(a) * 1.5, .14, .6 + sin(a) * 1.1, a) } for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { bx(2.6, .12, .5, '#5a4030', s * 4.4, .48, -.6 + k * 1.5); bx(2.6, .5, .1, '#4a3428', s * 4.4, .8, -.36 + k * 1.5); W.box(s * 4.4, -.5 + k * 1.5, 1.3, .32); for (const p of [-1.1, 1.1]) bx(.14, .46, .4, dark, s * 4.4 + p, .22, -.6 + k * 1.5) } for (const s of [-1, 1]) { const m = lit(.06, 1.6, 1, s < 0 ? '#3fae98' : '#c89a3a', s * 6.9, 2, 0); void m; for (let i = 0; i < 5; i++) lit(.08, .3, .24, ['#7affe0', '#ffd97a', '#ff8a8a'][i % 3], s * 6.86, 1.5 + i * .24, -.3 + (i % 3) * .3); light(s * 5.8, 2, 0, s < 0 ? '#7affe0' : '#ffd97a', 10, 7) }
     },
   })
-  MAKE[kind]()
-  W.folk = makeFolk(W, [], (DEN_FOLK[kind] || HUT_FOLK[kind]).map(([p, x, z, dir]) => { if (abs(z) < hd - 1.3) W.circle(x, z, .35); return { p, x, z, dir } }), { NODES: [], EDGES: [], DOORS: {}, chats: GARDEN_CHATS, greet: out === 'garden' ? gardenGreet : (h, says) => says[(Math.random() * says.length) | 0] }); for (const s of W.folk.all) if (s.p.naga) nagafy(s.rig, s.p.tail, { cape: 0 })
+  if (PORT_ROOM[kind]) PORT_ROOM[kind]({ W, hw, hd, A, B, M, hotM, r, bx, cyl, lit, halo, light, show, motes, win, lamp, counter, shelf, table, goods, keg, rug, ped, flame, wood, dark, hero }); else MAKE[kind]()
+  W.folk = makeFolk(W, [], (DEN_FOLK[kind] || HUT_FOLK[kind] || PORT_DEN_FOLK[kind]).map(([p, x, z, dir]) => { if (abs(z) < hd - 1.3) W.circle(x, z, .35); return { p, x, z, dir } }), { NODES: [], EDGES: [], DOORS: {}, chats: out === 'port' ? PORT_CHATS : GARDEN_CHATS, greet: out === 'garden' ? gardenGreet : (h, says) => says[(Math.random() * says.length) | 0] }); for (const s of W.folk.all) if (s.p.naga) nagafy(s.rig, s.p.tail, { cape: 0 })
   void hero; void DENS; return W
 }

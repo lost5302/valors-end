@@ -3,7 +3,7 @@
 import { S, set, toast } from '../store.js'
 import { G, travel } from '../game/engine.js'
 import { cloud } from './cloud.js'
-const ME = typeof __BUILD__ === 'string' ? __BUILD__ : '', RK = 'valor:resume', TK = 'valor:tried', OUT = ['forest', 'field', 'garden'], EVERY = +(import.meta.env.VITE_UPDATE_SEC || 60) * 1000
+const ME = typeof __BUILD__ === 'string' ? __BUILD__ : '', RK = 'valor:resume', TK = 'valor:tried', OUT = ['forest', 'field', 'garden', 'port'], EVERY = +(import.meta.env.VITE_UPDATE_SEC || 60) * 1000
 const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)) } catch { return null } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)) } catch { } } }
 // спокойно: стоим в мире без открытых окон. Бой, подземелье, обмен, рыбалку и стройку не прерываем
 const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict', 'sea'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')

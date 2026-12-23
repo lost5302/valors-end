@@ -11,6 +11,8 @@ import { WEATHER } from './heaven.js'
 import { CREW } from './crew.js'
 MOBS.seacap = { name: 'Капитан Осип', hp: 1.9, ac: 3, dmg: 1.15, xp: 3.6, size: 2.9, elite: 1, as: 'knight', heavy: 'снимает перчатку и смотрит на часы' }; MOVES.seacap = MOVES.captain || MOVES.knight; LOOT.seacap = { ...(LOOT.captain || LOOT.knight) }
 addCreature('seacap', ['H', { skin: '#d0a488', hair: '#c8c8d0', beard: 1, eye: '#2a2a34', plate: '#3a2a34', trim: '#e0b44c', cloak: '#8a1f28', tint: '#8a1f28', nocape: 0 }, 1.16, 'w_short', { style: 'slash' }])
+MOBS.portguard = { name: 'Старшина таможни', hp: 1.45, ac: 2, dmg: 1.05, xp: 2.4, size: 2.4, elite: 1, as: 'knight', heavy: 'разворачивает приказ и читает его вслух' }; MOVES.portguard = MOVES.knight; LOOT.portguard = { ...LOOT.knight }
+addCreature('portguard', ['H', { skin: '#c89878', hair: '#3a3a40', eye: '#2a2a34', helm: '#4a5264', plate: '#4a4a5a', trim: '#c8a83a', cloak: '#a82a3a', tint: '#a82a3a' }, 1.08, 'w_short', { style: 'slash' }])
 void uid
 export function buildDeck(hero) {
   const W = base('sea_deck', 'Палуба «Безмятежного»'), P = WEATHER.blood, { sin, cos, PI, abs } = Math
@@ -19,7 +21,7 @@ export function buildDeck(hero) {
   const M = makeShip('mine'); M.sail = 0; M.g.position.set(9.1, -2.35, 1); M.g.rotation.y = PI + .05; W.group.add(M.g); for (let i = 0; i < 60; i++) M.update(.1, 0)
   const w = makeWater(64), u = w.material.uniforms, C = (k, c) => u[k].value.set(c); C('uDeep', P.deep); C('uShal', P.shal); C('uHor', P.hor); C('uZen', P.zen); C('uSunC', P.sunC); C('uFog', P.hor); u.uSun.value.set(-.4, .22, -.9).normalize(); u.uFd.value.set(70, 190); u.uS.value[0].set(0, 0, -1, 0); u.uS.value[1].set(9.1, 1, -1, 0); w.sync(0, 0); w.position.set(0, 0, 0); W.group.add(w)
   // море ниже палубы: опускаем через матрицу, высота берётся в шейдере
-  w.material.vertexShader = w.material.vertexShader.replace('p.y=h.x;', 'p.y=h.x-2.2;'); w.material.customProgramCacheKey = () => 'deckwater'
+  u.uY.value = -2.2
   for (let z = -4.5; z < 8; z += .5) for (const s of [-1, 1]) if (!(s > 0 && z > 4.2 && z < 6.4)) W.circle(s * (halfAt(-z) - .1), z, .3)
   W.circle(0, .9, .5); W.circle(0, 6.5, .45); W.box(0, -1.8, 1.25, 1.35); for (const g of [-4.7, -2.3, .1, 2.5]) for (const s of [-1, 1]) if (!(s > 0 && g < -4)) W.box(s * (halfAt(g) - .7), -g, .55, .35)
   // мостик между кораблями и крючья

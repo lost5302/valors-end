@@ -105,9 +105,9 @@ function call() {
   const left = Math.max(0, Math.ceil(6 - (now() - call.t) / (G.fast ? 100 : 1000))); if (!left) return void follow(1); if (left !== g.left) set({ partyGo: { ...g, left } })
 }
 export function follow(yes) { const g = S.partyGo; if (!g) return; set({ partyGo: null }); if (yes && g.can) { call.t = now() + 9000; void go(g.i) } else { stay.add(g.k); sfx('miss') } }
-const OK = ['town', 'forest', 'field', 'garden']
+const OK = ['town', 'forest', 'field', 'garden', 'port']
 // прыгнуть к другу: в то же место или в его поход
-export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (hutLand(m.l) !== 'field' || !!G.hero.field) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
+export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (hutLand(m.l) !== 'field' || !!G.hero.field) && (m.l !== 'port' && hutLand(m.l) !== 'port' || !!G.hero.sea?.port) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
 export async function go(i) {
   const m = mates.get(i), p = m?.p; if (!p || S.battle || S.cine) return; set({ panel: null }); if (p.l === 'dungeon' && p.pt.q) { const [d, seed, fl] = p.pt.q; stay.delete(seed); if (d !== 'forest' && !G.hero.field) return toast('Сначала дойдите до Поля Тысячи Знамён сами', 'warn'); return X.enter(d, 'torch', { seed, party: 1, floor: fl, kd: p.pt.kd }) }
   if (p.l.startsWith('in_')) return E.travel(p.l); const at = [p.x, p.z]; if (p.l === S.loc) return E.warp({ warp: at, force: 1 }); await E.travel(p.l, { at }); if (G.W.blocked(G.pos.x, G.pos.z)) E.place(...G.W.spawn)

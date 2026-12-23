@@ -27,7 +27,7 @@ function Sell({ h, slots }) {
   const l = h.inv.filter(i => !slots || slots.includes(i.slot)), junk = l.filter(i => i.rar === 0)
   return <><h3>Продать</h3>{junk.length > 1 && <button onClick={() => sell(junk)}>Продать все обычные ({junk.length})</button>}{l.length ? <ul className="list">{l.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => sell([it])}><Gold n={R.sellPrice(it)} /></button></ItemRow>)}</ul> : <p className="hint">Продавать пока нечего.</p>}</>
 }
-const Shop = (kind, title, who, story, slots, land = 3, More) => function ShopPanel({ h }) {
+export const Shop = (kind, title, who, story, slots, land = 3, More) => function ShopPanel({ h }) {
   const items = M.stock(kind, h, land), cost = it => M.priced(h, kind, R.buyPrice(h, it.price))
   const buy = it => { if (H().inv.length >= R.BAG) return toast('Сумка полна', 'warn'); if (!pay(cost(it))) return; M.taken(kind, it); H().inv.push(it); toast(`${it.name}: теперь ваше`, 'good'); commit() }
   return <Panel title={title} onClose={close}><p className="story">{story}</p><Purse h={h} /><Haggle h={h} shop={kind} who={who} /><h3>Купить</h3><ul className="list">{items.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => buy(it)} disabled={h.gold < cost(it)}><Gold n={cost(it)} /></button></ItemRow>)}</ul>{!items.length && <p className="hint">Всё раскупили. Новый товар привезут через десять минут.</p>}{More && <More h={h} />}<Sell h={h} slots={slots} /></Panel>

@@ -3,6 +3,7 @@
 import { FIELD_TALES, FIELDERS, FIELD_WALKERS, DELVERS } from './fieldtales.js'
 import { GARDEN_TALES } from './serpents.js'
 import { S as ST } from '../store.js'
+import { PORT_TALES } from '../sea/porttales.js'
 const S = (ev, n, goal, say) => ({ ev, n, goal, ...(say && { say }) })
 export const TALES = [
   // ── Пролог, Старый Бор ──
@@ -94,11 +95,11 @@ export const TALES = [
         thanks: h => `Он слушал. Долго. Потом снял царский плащ и бросил в огонь. Клык уходит на запад. Без Царя.${h.tales?.mill?.c === 'go' ? ' Отец отдал мне женщину с мукой в волосах. Добраву. Я отвёл её к мосту. Мельник плакал.' : ''} Он дал мне это для тебя. Сказал: «Отдай тому, кто не побоялся дать мне выбор».`, after: ['Отец ушёл со своими. Обнял меня. Первый раз за двадцать лет.', 'Царь пришлёт других. Но Клык ему больше не служит.'] }],
     steps: [S('find:banner', 3, 'Сорвать знамёна Царя в лагере орков')] },
   ...FIELD_TALES,
-  ...GARDEN_TALES,
+  ...GARDEN_TALES, ...PORT_TALES,
 ]
 // жителя с одним и тем же id можно встретить в разных землях: берём задание той земли, где герой сейчас
 const LOC = t => t.loc || 'forest', whoList = {}; for (const t of TALES) (whoList[t.who] ||= []).push(t)
-const pickFor = (w, loc) => { const l = whoList[w]; if (!l) return undefined; const here = loc?.startsWith?.('in_') ? 'town' : loc; return l.find(t => LOC(t) === loc) || l.find(t => LOC(t) === here) || (l.length === 1 ? l[0] : undefined) }
+const pickFor = (w, loc) => { const l = whoList[w]; if (!l) return undefined; if (loc === 'port' || loc?.startsWith?.('in_p_')) { const q = l.filter(t => t.loc === 'port'), h = ST.hero || {}; return q.find(t => ['on', 'full'].includes(state(h, t.id))) || q.find(t => state(h, t.id) === 'new') || q.filter(t => h.tales?.[t.id]?.done).at(-1) || q[0] } const here = loc?.startsWith?.('in_') ? 'town' : loc; return l.find(t => LOC(t) === loc) || l.find(t => LOC(t) === here) || (l.length === 1 ? l[0] : undefined) }
 export const byWho = new Proxy({}, { get: (_, w) => pickFor(w, ST.loc), has: (_, w) => !!whoList[w] })
 // для земли, которая строится прямо сейчас (S.loc ещё может указывать на прошлую)
 export const at = loc => new Proxy({}, { get: (_, w) => pickFor(w, loc) })

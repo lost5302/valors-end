@@ -2,20 +2,22 @@ import React, { useEffect, useRef, useState } from 'react'
 import { use, set, S } from '../store.js'
 import { Pad, touch } from './Hud.jsx'
 import { Panel, Face, Gold } from './bits.jsx'
+import { travel } from '../game/engine.js'
 import * as V from '../sea/voyage.js'
 import { CREW } from '../sea/crew.js'
 import * as SN from '../sea/sound.js'
+import { shipName } from '../sea/portplay.js'
 const hold = k => ({ onPointerDown: e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch { } V.press(k, true) }, onPointerUp: () => V.press(k, false), onPointerCancel: () => V.press(k, false), onContextMenu: e => e.preventDefault() })
 const KEY = { Space: 'fire', KeyQ: 'brace', ShiftLeft: 'brace', KeyE: 'act', Enter: 'act', KeyR: 'ammo', KeyF: 'barrel' }
 export default function Sea() {
-  const s = use(s => s.sea), [pad] = useState(touch), mk = useRef(), wr = useRef(), [bye, setBye] = useState(false), on = !!s && !s.board
+  const s = use(s => s.sea), h0 = use(s => s.hero), [pad] = useState(touch), mk = useRef(), wr = useRef(), [bye, setBye] = useState(false), on = !!s && !s.board
   useEffect(() => { if (!on) return; V.els.mark = mk.current; V.els.warn = wr.current; const h = d => e => { const k = KEY[e.code]; if (!k || e.repeat || /INPUT|BUTTON/.test(e.target.tagName) && e.code === 'Enter') return; e.preventDefault(); V.press(k, d) }, a = h(true), b = h(false); addEventListener('keydown', a); addEventListener('keyup', b); return () => { removeEventListener('keydown', a); removeEventListener('keyup', b); V.els.mark = V.els.warn = null } }, [on])
   if (!on) return null
   const c = s.say && CREW[s.say.k], low = s.hp < 35, helm = s.mode === 'helm', steer = s.mode !== 'deck'
   return <div className={'seaui' + (s.cine ? ' film' : '') + (s.fight ? ' war' : '')}>
     <div className="sbars" aria-hidden="true"><i /><i /></div>
     {!s.cine && !s.card && <div className="stop">
-      {s.mode !== 'boat' && <div className="shull"><b>«Второе Утро»</b><span className={'sbar' + (low ? ' low' : '')} key={'h' + (s.hit || 0)}><i style={{ width: s.hp + '%' }} /></span>{helm && <p className="ssail" aria-label={`Паруса ${s.sail} из 3`}>{[1, 2, 3].map(i => <i key={i} className={i <= s.sail ? 'on' : ''} />)}<small>{['паруса убраны', 'малый ход', 'средний ход', 'полный ход'][s.sail]}</small></p>}</div>}
+      {s.mode !== 'boat' && <div className="shull"><b>«{shipName(h0)}»</b><span className={'sbar' + (low ? ' low' : '')} key={'h' + (s.hit || 0)}><i style={{ width: s.hp + '%' }} /></span>{helm && <p className="ssail" aria-label={`Паруса ${s.sail} из 3`}>{[1, 2, 3].map(i => <i key={i} className={i <= s.sail ? 'on' : ''} />)}<small>{['паруса убраны', 'малый ход', 'средний ход', 'полный ход'][s.sail]}</small></p>}</div>}
       {s.foe && s.fight && <div className="shull foe"><b>{s.foe.n}</b><span className="sbar"><i style={{ width: s.foe.hp / s.foe.max * 100 + '%' }} /></span></div>}
     </div>}
     {!s.card && <button className="sexit" onClick={() => setBye(true)} aria-label="Закончить плавание">✕</button>}
@@ -35,15 +37,16 @@ export default function Sea() {
         <button className={'sbrace' + (s.warn ? ' now' : '')} {...hold('brace')}>Пригнись{!pad && <kbd>Q</kbd>}</button>
         <button className="sam" onClick={() => V.press('ammo', true)}>{V.FIRE[s.ammo].n}{!pad && <kbd>R</kbd>}</button><button className="sam" disabled={!s.keg} onClick={() => V.press('barrel', true)}>Бочка{!pad && <kbd>F</kbd>}</button></div>}
       {!pad && steer && <p className="skeys">{helm ? 'W и S паруса, A и D поворот' : 'W грести, A и D поворот'}</p>}</>}
-    {s.card && <div className="scard"><h1>Продолжение следует</h1><p>Это проба четвёртой главы. Дальше порт, своя команда и дно, где горят окна.</p><button className="cta" onClick={() => V.finish()}>Сойти на берег</button><button onClick={() => V.finish('again')}>Ещё раз морской бой</button></div>}
-    {bye && <Panel title="Закончить плавание?" onClose={() => setBye(false)}><p>Вы вернётесь туда, откуда отплыли. Начать можно с любой части.</p><button className="cta" onClick={() => { setBye(false); V.leave() }}>Вернуться на берег</button><button onClick={() => setBye(false)}>Плыть дальше</button></Panel>}
+    {s.card && <div className="scard"><h1>Продолжение следует</h1><p>Вода унесла голос, но не слова. Дальше будут острова, дно, где горят окна, и тот, кто носит корону под водой. Это ещё строится.</p><button className="cta" onClick={() => V.finish()}>Вернуться в порт</button><button onClick={() => V.finish('again')}>Ещё раз морской бой</button></div>}
+    {bye && <Panel title="Закончить плавание?" onClose={() => setBye(false)}><p>Вы вернётесь туда, откуда отплыли.</p><button className="cta" onClick={() => { setBye(false); V.leave() }}>Вернуться на берег</button><button onClick={() => setBye(false)}>Плыть дальше</button></Panel>}
     <div className={'fade' + (s.fade ? ' on' : '')} />
   </div>
 }
-const PARTS = [['river', 'С самого начала', 'Лодка, река и корабль в тумане. Минут десять'], ['ship', 'Открытое море', 'Сразу на палубе «Второго Утра»'], ['storm', 'Шторм', 'Четыре волны-стены подряд'], ['fight', 'Морской бой', 'Сторожевой корабль Царя и абордаж']]
+export const PARTS = [['ship', 'Выйти в море', 'Маяк, плот, шторм, бой и ночь. Минут десять'], ['storm', 'Шторм', 'Четыре волны-стены подряд'], ['fight', 'Морской бой', 'Сторожевой корабль Царя и абордаж']]
 // Море открыто тем, кто закончил историю Сада (любая концовка)
 export function SeaPier() {
   const h = use(s => s.hero); if (!V.allowed(h)) return <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь толщиной с руку перегородила реку от башни до башни. Лодка привязана, вода под ней чёрная. Рыбак Сом не оборачивается: «Рано. Сначала узнай, кто ты. Потом плыви».</p><p className="hint">{h?.garden ? 'Чтобы цепь опустили, закончите историю Сада Сброшенных Кож.' : 'Чтобы цепь опустили, пройдите третью землю, Сад Сброшенных Кож. Вход туда на южном краю Поля Тысячи Знамён.'}</p><button className="cta" onClick={() => set({ panel: null })}>Уйти</button></Panel>
-  return <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь через реку опущена. В лодке сидит Сом и смотрит на воду. «Сом дальше не рыбачит. Но отвезёт».</p><p className="hint">Проба новой главы. Добыча с абордажа настоящая, остальное не сохраняется.</p><ul className="list">{PARTS.map(([k, t, d], i) => <li className="item" key={k}><div><b>{t}</b><small>{d}</small></div><div className="acts"><button className={i ? '' : 'cta'} onClick={() => { SN.wake(); V.open(k) }}>Плыть</button></div></li>)}</ul></Panel>
+  const go = () => { SN.wake(); V.open('river') }
+  return <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь через реку опущена. В лодке сидит Сом и смотрит на воду. «Сом дальше порта не рыбачит. Но отвезёт».</p>{h.sea?.port ? <ul className="list"><li className="item"><div><b>Сразу в порт</b><small>Сом гребёт, вы дремлете</small></div><div className="acts"><button className="cta" onClick={() => { set({ panel: null }); void travel('port') }}>Плыть</button></div></li><li className="item"><div><b>По реке, не торопясь</b><small>Грести самому, минуты две</small></div><div className="acts"><button onClick={go}>Грести</button></div></li></ul> : <><p className="hint">Впереди четвёртая земля. Советуем уровень 12. Вернуться можно в любой момент той же лодкой.</p><button className="cta" onClick={go}>Сесть в лодку</button></>}</Panel>
 }
 void S; void Gold
