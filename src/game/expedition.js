@@ -17,6 +17,7 @@ import * as PT from './party.js'
 import { GARDEN_EGGS } from './serpents.js'
 import { SIGHT } from './kindle.js'
 import { PORT_EGGS } from '../sea/porttales.js'
+import { ISLE_EGGS } from '../sea/seatales.js'
 const wait = ms => E.wait(ms), any = a => a[(Math.random() * a.length) | 0], seen = k => { const h = G.hero, q = (h.seen ||= []); if (q.includes(k)) return true; q.push(k); return false }
 const s = (say, who = '', o = {}) => ({ say, who, ...o })
 
@@ -137,7 +138,7 @@ export async function inspect(q) {
     h.stone = 1; const it = R.makeItem(h.lvl, 3, 'w_hammer'); it.name = 'Меч в камне'; it.made = 1; h.inv.length < R.BAG ? h.inv.push(it) : (h.gold += R.sellPrice(it)); E.commit(); return say(EGGS.stone[0], 'Он поддался! Вместе с камнем. Что ж, молотом это тоже можно назвать.', { it, note: x })
   }
   if (q.id === 'mygrave') return say(`Здесь лежит ${h.name}`, 'Камень свежий, а дата завтрашняя. Ниже приписано другой рукой: «Опять не сегодня».', { note: egg('mygrave') })
-  const e = EGGS[q.id] || GARDEN_EGGS[q.id] || PORT_EGGS[q.id] || SIGHT[q.id.slice(2)]; sfx('coin'); say(e[0], e[1], { note: egg(q.id) })
+  const e = EGGS[q.id] || GARDEN_EGGS[q.id] || PORT_EGGS[q.id] || ISLE_EGGS[q.id] || SIGHT[q.id.slice(2)] || [q.name || 'Находка', q.text || 'Ничего особенного. Но вы запомнили это место.']; sfx('coin'); say(e[0], e[1], { note: egg(q.id) })
 }
 export { DELVES, DEEP }
 // ─── Путевые камни трёх мест ───
