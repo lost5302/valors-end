@@ -62,7 +62,7 @@ export function iconMesh(id, rar, s = .9) { id = FACE[id] || id; const A = ART[i
 const mute = (c, s = .62, v = .82) => { C.set(c); const h = {}; C.getHSL(h); return '#' + C.setHSL(h.h, h.s * s, h.l * v).getHexString() }
 
 // ─── Лицо, причёски, украшения и бороды из редактора внешности ───
-const EW = '#cfc3b2'
+const EW = '#cfc3b2', mixc = (a, b2, k) => { const A = new THREE.Color(a), B = new THREE.Color(b2); return '#' + A.lerp(B, k).getHexString() }
 function face(b, L, sk, sd, hr, hd, t) {
   const es = L.es | 0, br = L.br | 0, no = L.no | 0, mo = L.mo | 0, mk = L.mk | 0, eg = L.glowEyes, bc = shade(hr, .55), lip = L.fem ? '#94504e' : shade(sk, .5)
   if (es === 1) { b(-3, 3, 3, 2, 1, 1, shade(sk, .78)); b(1, 3, 3, 2, 1, 1, shade(sk, .78)); b(-2, 3, 3, 1, 1, 1, shade(L.eye, .7)); b(1, 3, 3, 1, 1, 1, shade(L.eye, .7)) }
@@ -116,7 +116,7 @@ function acc(b, L, hr, t) {
   if (a === 1) { b(-5, 6, -5, 10, 1, 10, t); b(-4, 6, -4, 8, 1, 8, null); b(-6, 4, -6, 1, 3, 1, t) }
   else if (a === 2) { b(-7, 6, -1, 2, 2, 2, '#ff8ac8'); b(-7, 7, 0, 1, 1, 1, '#ffe07a', 1); b(-7, 5, -1, 1, 1, 1, '#3f8a5c') }
   else if (a === 3) { b(4, 7, -3, 1, 6, 1, '#efe8dc'); b(5, 9, -3, 1, 4, 1, '#c8b8a0'); b(4, 13, -3, 1, 1, 1, '#8a3a2a') }
-  else if (a === 4) { b(-5, 0, 0, 1, 2, 1, G1, 1); b(4, 0, 0, 1, 2, 1, G1, 1) }
+  else if (a === 4) for (const x of [-6, 5]) { b(x, 3, 0, 1, 1, 1, G1, 1); b(x, 1, -1, 1, 2, 1, G1, 1); b(x, 1, 1, 1, 2, 1, G1, 1); b(x, 0, 0, 1, 1, 1, G1, 1); b(x, 1, 0, 1, 1, 1, '#ff5a6a', 1) }
   else if (a === 5) { b(-5, 8, -5, 10, 1, 10, G1); b(-4, 8, -4, 8, 1, 8, null); b(-1, 8, 4, 2, 2, 1, '#e8484a', 1) }
   else if (a === 6) { const f = '#2a2430'; b(-4, 2, 4, 3, 1, 1, f); b(-4, 4, 4, 3, 1, 1, f); b(1, 2, 4, 3, 1, 1, f); b(1, 4, 4, 3, 1, 1, f); b(-4, 3, 4, 1, 1, 1, f); b(-2, 3, 4, 1, 1, 1, f); b(1, 3, 4, 1, 1, 1, f); b(3, 3, 4, 1, 1, 1, f); b(-1, 3, 4, 2, 1, 1, f) }
   else if (a === 7) for (const x of [-4, 2]) { b(x, 8, -1, 2, 2, 2, '#e8dcc0'); b(x + (x < 0 ? -1 : 1), 10, -1, 1, 2, 1, '#f4ecd8') }
@@ -126,7 +126,7 @@ function acc(b, L, hr, t) {
 }
 function beard2(b, L, sk, hr, hl, hd) {
   const d = L.bd
-  if (d === 4) { for (let x = -4; x < 4; x++) for (let y = -1; y < 2; y++) if (hash(x, y, 7) > .45) b(x, y, 3, 1, 1, 1, shade(hr, .85)) }
+  if (d === 4) { const a = mixc(sk, hr, .62), c = mixc(sk, hr, .4); for (let x = -4; x < 4; x++) for (let y = 0; y < 2; y++) { if (y === 1 && (x === -1 || x === 0)) continue; b(x, y, 3, 1, 1, 1, (x + y) & 1 ? a : c) } for (const x of [-4, 3]) b(x, 2, 3, 1, 1, 1, c); b(-1, 2, 3, 2, 1, 1, a); for (const x of [-4, 3]) b(x, 0, -2, 1, 3, 5, c) }
   else if (d === 5) { b(-5, 0, -1, 1, 5, 3, hr); b(4, 0, -1, 1, 5, 3, hd); b(-4, -1, 2, 1, 2, 2, hr); b(3, -1, 2, 1, 2, 2, hd) }
   else if (d === 6) { b(-3, 1, 4, 6, 1, 1, hr); b(-1, -3, 3, 2, 4, 2, hr); b(-1, -4, 4, 1, 1, 1, hl) }
   else if (d === 7) { b(-4, -2, 3, 8, 3, 2, hr); b(-4, 0, 1, 1, 3, 3, hr); b(3, 0, 1, 1, 3, 3, hd); b(-3, -10, 3, 6, 8, 2, hr); b(-2, -12, 3, 4, 2, 2, hd); b(-1, -9, 5, 2, 8, 1, hl); b(-3, 1, 4, 6, 1, 1, hr) }

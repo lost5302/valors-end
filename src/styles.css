@@ -279,7 +279,7 @@ body:has(.moves) .coach.inbattle{opacity:0}
 .panel{position:relative;box-shadow:0 0 0 3px #0d090f,inset 0 0 0 3px var(--pl,var(--line)),inset 0 0 0 5px #0d090f,inset 0 0 0 6px var(--pa,#8a6a3a66),0 16px 0 #0007,0 0 40px #0008}
 .panel header{background:linear-gradient(180deg,var(--ph1,#3d2e4a),var(--ph2,#2a2033));border-bottom:2px solid var(--pa,#8a6a3a);box-shadow:inset 0 -1px #ffffff12,0 2px 0 #0d090f}
 .panel header h2{text-shadow:0 2px 0 #0009;color:var(--pt,var(--bone))}
-.panel>.body{background:var(--pb,none)}
+
 .pcorner{position:absolute;width:14px;height:14px;z-index:3;pointer-events:none;background:var(--pa,#8a6a3a);clip-path:polygon(0 0,100% 0,100% 30%,30% 30%,30% 100%,0 100%);opacity:.95}
 .pcorner.tl{left:4px;top:4px}.pcorner.tr{right:4px;top:4px;transform:scaleX(-1)}.pcorner.bl{left:4px;bottom:4px;transform:scaleY(-1)}.pcorner.br{right:4px;bottom:4px;transform:scale(-1)}
 .reg-town{--pa:#c8964a;--ph1:#4a3424;--ph2:#33231a;--pl:#6a4a32}

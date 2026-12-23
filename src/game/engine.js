@@ -523,10 +523,22 @@ function pop([x, z], text, kind) { const [sx, sy] = project(x, 2.2, z), e = docu
 
 // ─── Мини-карта ───
 export const setMini = c => { mini = c }
+// карта города: один раз снимаем город сверху и подписываем дома
+let townCanvas = null
+function snapTown() {
+  const W = G.W; if (!W || W.name !== 'town' || W.map) return; const b = W.bounds, PX = 8, w = Math.round((b[1] - b[0]) * PX), h = Math.round((b[3] - b[2]) * PX)
+  if (!townCanvas) {
+    const rt = new THREE.WebGLRenderTarget(w, h); rt.texture.colorSpace = THREE.SRGBColorSpace; const oc = new THREE.OrthographicCamera(-(b[1] - b[0]) / 2, (b[1] - b[0]) / 2, (b[3] - b[2]) / 2, -(b[3] - b[2]) / 2, 1, 200), cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2
+    oc.position.set(cx, 120, cz); oc.up.set(0, 0, -1); oc.lookAt(cx, 0, cz); oc.updateProjectionMatrix(); const fog = scene.fog, hid = [heroM?.g, ...[...G.peers.values()].map(e => e.g)].filter(o => o?.visible); scene.fog = null; hid.forEach(o => o.visible = false)
+    try { ren.setRenderTarget(rt); ren.clear(); ren.render(scene, oc); const px = new Uint8Array(w * h * 4); ren.readRenderTargetPixels(rt, 0, 0, w, h, px); townCanvas = document.createElement('canvas'); townCanvas.width = w; townCanvas.height = h; const g = townCanvas.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); g.putImageData(im, 0, 0) } finally { ren.setRenderTarget(null); scene.fog = fog; hid.forEach(o => o.visible = true); rt.dispose() }
+  }
+  const names = W.labels.filter(l => l.text && (l.kind === 'door' || l.kind === 'gate')).map(l => [(l.text.split('«')[0].trim() || l.text).replace(/«|»/g, ''), l.x, l.z + (l.kind === 'gate' ? 1.4 : -1.2)])
+  W.map = { canvas: townCanvas, px: PX, ox: -b[0], oz: -b[2], names, marks: [[0, -16.4, '#7fd08a'], ...Object.values(W.doors || {}).map(d => [d[0], d[1] - 1.6, '#ffd04a'])], legend: [['#7fd08a', 'ворота в лес'], ['#ffd04a', 'двери, куда можно войти']] }
+}
 let goalMarks = []; const near1 = l => l.filter(m => !m[3]).reduce((a, b) => !a || Math.hypot(b[0] - G.pos.x, b[1] - G.pos.z) < Math.hypot(a[0] - G.pos.x, a[1] - G.pos.z) ? b : a, null)
 function drawMini() {
-  const M = G.W?.map; if (!mini || !M) return; const g = mini.getContext('2d'), s = mini.width, z = M.dungeon ? 1.7 : 1.35, kx = M.dungeon ? 1.5 : 2, sc = z, px = (G.pos.x + M.ox) * kx, pz = (G.pos.z + M.oz) * kx
-  g.imageSmoothingEnabled = false; g.fillStyle = M.dungeon ? '#120d16' : '#101a17'; g.fillRect(0, 0, s, s); g.save(); g.translate(s / 2 - px * sc, s / 2 - pz * sc); g.scale(sc, sc); g.drawImage(M.canvas, 0, 0)
+  if (G.W?.name === 'town' && !G.W.map && (G.W.age = (G.W.age || 0) + .12) > .8) snapTown(); const M = G.W?.map; if (!mini || !M) return; const g = mini.getContext('2d'), s = mini.width, z = M.dungeon ? 1.7 : 1.35, kx = M.dungeon ? 1.5 : 2, sc = z, px = (G.pos.x + M.ox) * kx, pz = (G.pos.z + M.oz) * kx
+  g.imageSmoothingEnabled = false; g.fillStyle = M.dungeon ? '#120d16' : '#101a17'; g.fillRect(0, 0, s, s); g.save(); g.translate(s / 2 - px * sc, s / 2 - pz * sc); g.scale(sc, sc); M.px ? g.drawImage(M.canvas, 0, 0, M.canvas.width * kx / M.px, M.canvas.height * kx / M.px) : g.drawImage(M.canvas, 0, 0)
   const dot = (x, z2, c, r) => { g.fillStyle = '#0c080e'; g.fillRect((x + M.ox) * kx - r - .8, (z2 + M.oz) * kx - r - .8, r * 2 + 1.6, r * 2 + 1.6); g.fillStyle = c; g.fillRect((x + M.ox) * kx - r, (z2 + M.oz) * kx - r, r * 2, r * 2) }
   const marks = M.dungeon ? [...(!S.dungeon?.key && G.W.isSeen(...G.W.keyPos) ? [[...G.W.keyPos, '#ffd04a']] : []), ...G.W.chests.filter(c => !c.open && G.W.isSeen(c.x, c.z)).map(c => [c.x, c.z, '#c98a4a']), ...(S.dungeon?.boss ? [[G.W.bossPos[0], G.W.bossPos[1] - 5, '#62d3b0']] : [])] : [...M.marks, ...(G.W.givers?.(G.hero) || []), ...(goalMarks = G.W.goals?.(G.hero) || [])]
   for (const m of marks) dot(m[0], m[1], m[2], 2)
