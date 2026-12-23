@@ -70,7 +70,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 } }
+const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 1 } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -89,7 +89,7 @@ const SW = `#include <begin_vertex>
  #ifdef USE_INSTANCING
  ip = instanceMatrix[3].xyz;
  #endif
- vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg; transformed.x += sw; transformed.z += sw * .45;
+ vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph * (.7 + uWind * .3)) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg * uWind; transformed.x += sw; transformed.z += sw * .45;
  // трава и кусты расступаются перед героем
  vec4 wv = vec4(transformed, 1.);
  #ifdef USE_INSTANCING
@@ -104,7 +104,7 @@ const CF = `#include <color_fragment>
    float wG = smoothstep(.0, .07, bc.g - max(bc.r, bc.b) * .9), wR = smoothstep(.1, .28, bc.r - bc.g) * smoothstep(.15, .35, sat), wW = smoothstep(.04, .16, bc.r - bc.b) * (1. - wG) * (1. - wR), wS = (1. - smoothstep(.1, .3, sat)) * (1. - wG);
    float fl = step(.96, tA.g) * wG * up; float tv = (tA.r - .5) * wS * 1.2 + (min(tA.g, .8) - .5) * wG * 1.4 * (1. - fl);
    float sv = (tS.a - .5) * (wS * .75 + wR) + (tS.b - .5) * wW;
-   float v2 = mix(sv, tv, up), k2 = uDK * dd * 1.25;
+   float v2 = mix(sv, tv, up), k2 = uDK * dd * 1.25; dHt += v2 * k2 * 1.4;
    diffuseColor.rgb *= 1. + v2 * k2 * 3.;
    // большие цветовые пятна: трава то желтеет, то синеет, земля то рыжая, то серая, камень то лиловый, то зеленоватый
    float cn = texture2D(uCL, vDW.xz * .021 + .13).r * .65 + texture2D(uCL, vDW.xz * .057).r * .35; cn = smoothstep(.25, .75, cn); float ck = clamp(uDK * 1.6, 0., 1.);
@@ -115,17 +115,22 @@ const CF = `#include <color_fragment>
    if (fl > .5) { float hh = fract(sin(dot(floor(P.xz * 4.), vec2(12.9898, 78.233))) * 43758.5); vec3 fc = hh < .3 ? vec3(.95, .3, .3) : hh < .55 ? vec3(1., .85, .3) : hh < .8 ? vec3(.98, .96, .9) : vec3(.5, .7, 1.); diffuseColor.rgb = mix(diffuseColor.rgb, fc * (.6 + mxc * .5), .85 * dd); }
    // мох в швах камня и у самой земли
    if (uMoss > 0.) { float mo = up * wS * smoothstep(.36, .2, tA.r) + (1. - up) * wS * (1. - smoothstep(.0, .7, vDW.y)) * smoothstep(.45, .3, tS.a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .36, .16) * (.7 + mxc * .6), clamp(mo * uMoss * .8 * dd, 0., .75)); }
+   // снег ложится на всё, что смотрит вверх: крыши, кроны, землю; в швах и вдали — пятнами
+   if (uSnow > .01) { float wet2 = smoothstep(.1, .22, bc.b - bc.r); float sn = texture2D(uCL, floor(vDW.xz * 8.) / 8. * .07).r * .65 + tA.r * .35; float cov = smoothstep(.2, .55, n.y) * smoothstep(sn - .04, sn + .1, uSnow * .64) * (1. - wet2) * (1. - smoothstep(.12, .2, tA.r) * 0.); float gl2 = fract(sin(dot(floor(vDW.xz * 8.), vec2(91.7, 37.3))) * 43758.5); vec3 sc = vec3(.88, .92, 1.) * (.84 + (tA.g - .5) * .3 + (tA.r - .5) * .25 + step(.985, gl2) * .35); diffuseColor.rgb = mix(diffuseColor.rgb, sc, cov); dHt = mix(dHt, sn * .6, cov); }
    // дождь: всё темнеет и становится насыщеннее, на земле собираются лужи
    if (uWet > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.25)) * .78, uWet * (.4 + up * .6)); } }`
 const EM = `#include <emissivemap_fragment>
  if (uWet > .01) { vec3 n2 = normalize(vDN); if (n2.y > .9) { vec2 pq = floor(vDW.xz * 16.) / 16. * .05; float pm = texture2D(uCL, pq).r * .7 + texture2D(uCL, pq * 2.7 + .3).r * .3; pm = smoothstep(.56, .64, pm) * uWet; vec2 ce = floor(vDW.xz * .9); float hs = fract(sin(dot(ce, vec2(12.99, 78.23))) * 43758.5), rr = fract(uT * .7 + hs), ring = smoothstep(.05, 0., abs(length(fract(vDW.xz * .9) - .5 - (hs - .5) * .3) - rr * .45)) * (1. - rr); totalEmissiveRadiance += vec3(.025, .035, .06) * pm + vec3(.16, .2, .28) * ring * pm * .5; diffuseColor.rgb *= 1. - pm * .62; } }`
+const NM = `#include <normal_fragment_maps>
+ { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dHt), hy = dFdy(dHt); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * uBump * 1.6); }`
 const FS = `#include <map_fragment>
+ float dHt = .5;
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
    float a0 = texture2D(uDT, A).r, b0 = texture2D(uDT, B).g, c0 = texture2D(uDT, C).g;
    a0 += (a0 - texture2D(uDT, A - o).r) * .85; b0 += (b0 - texture2D(uDT, B + vec2(0., o.y)).g) * .7; c0 += (c0 - texture2D(uDT, C + vec2(0., o.y)).g) * .7;
-   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd;
+   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd; dHt = v * k;
    diffuseColor.rgb *= 1. + (v - .5) * k * (2. + n.y * .9);
    // светлое на земле теплее, тёмное холоднее: земля играет цветом, а не только яркостью
    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.9, .96, 1.1), vec3(1.08, 1.03, .88), clamp(v * 1.6 - .3, 0., 1.)), n.y * k * 1.2);
@@ -137,9 +142,9 @@ export function detailize(m, k) {
   if (m.transparent && !m.alphaTest) return
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss
-    s.vertexShader = 'uniform float uT, uSW; uniform vec3 uHP; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
-    s.fragmentShader = 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM) }
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump
+    s.vertexShader = 'uniform float uT, uSW, uWind; uniform vec3 uHP; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
+    s.fragmentShader = 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM) }
   m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true
 }

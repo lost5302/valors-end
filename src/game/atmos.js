@@ -3,8 +3,8 @@
 // споры в Саду, синие искры ночью. Всё лёгкое: один InstancedMesh лучей и одна Points-туча вокруг камеры.
 import * as THREE from 'three'
 
-let scene = null, mist = null, beams = null, motes = null, leaves = null, cfg = null, on = false, inside = false
-const N_BEAM = 14, N_MOTE = 360, N_LEAF = 46
+let scene = null, flakes = null, mist = null, beams = null, motes = null, leaves = null, cfg = null, on = false, inside = false
+const N_FLAKE = 1100, N_BEAM = 14, N_MOTE = 360, N_LEAF = 46
 // палитры мест: луч, пылинки, листья (null — без), плотность лучей
 const LOOK = {
   town: { mist: .12, beam: '#ffe2a8', mote: ['#ffe9b0', '#fff6d8'], leaf: ['#c8742f', '#e0a040', '#8a4a1a'], beams: .8, rise: .05 },
@@ -50,9 +50,28 @@ export function init(sc) {
     fragmentShader: `varying vec3 w;uniform float time,k,lay;uniform vec3 col;uniform vec2 hp;
 float n(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(n(i),n(i+vec2(1,0)),f.x),mix(n(i+vec2(0,1)),n(i+1.),f.x),f.y);}
 void main(){vec2 p=w.xz*.07+vec2(time*.02+lay,time*.008);float f=sn(p)*.5+sn(p*2.1+lay)*.3+sn(p*4.3-time*.03)*.2;f=smoothstep(.38,.85,f);
-float hole=smoothstep(2.2,6.5,length(w.xz-hp));float edge=1.-smoothstep(26.,38.,length(w.xz-hp));float a=f*k*hole*edge;gl_FragColor=vec4(col,a*.4);}` })
+float hole=smoothstep(2.2,6.5,length(w.xz-hp));float edge=1.-smoothstep(26.,38.,length(w.xz-hp));float a=f*k*hole*edge;gl_FragColor=vec4(col,a*.5);}` })
     const q = new THREE.Mesh(fg, m); q.position.y = y; q.frustumCulled = false; q.renderOrder = 7; q.userData.k = k; mist.add(q) }
-  sc.add(beams, motes, leaves, mist)
+  // снег, пепел и светящиеся споры: одна туча точек, что падает или поднимается
+  const fg2 = new THREE.BufferGeometry(), fp = new Float32Array(N_FLAKE * 3), fs = new Float32Array(N_FLAKE).map(() => .6 + Math.random() * .9)
+  for (let i = 0; i < N_FLAKE; i++) { fp[i * 3] = (Math.random() - .5) * 40; fp[i * 3 + 1] = Math.random() * 14; fp[i * 3 + 2] = (Math.random() - .5) * 40 }
+  fg2.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg2.setAttribute('sz', new THREE.BufferAttribute(fs, 1))
+  flakes = new THREE.Points(fg2, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, px: { value: 1 }, col: { value: new THREE.Color('#ffffff') }, col2: { value: new THREE.Color('#ffffff') }, glow: { value: 0 } },
+    vertexShader: 'attribute float sz;uniform float px;varying float s;void main(){s=sz;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=max(2.,sz*px*170./-mv.z);gl_Position=projectionMatrix*mv;}',
+    fragmentShader: 'uniform float k,glow;uniform vec3 col,col2;varying float s;void main(){vec2 q=gl_PointCoord-.5;float d=length(q);if(d>.5)discard;float a=(1.-smoothstep(.25,.5,d))*k;vec3 c=mix(col,col2,step(1.25,s));gl_FragColor=vec4(c*(1.+glow*step(1.25,s)*2.),a*(.9-glow*.3));}' }))
+  flakes.frustumCulled = false; flakes.renderOrder = 10; flakes.userData.ph = new Float32Array(N_FLAKE).map(() => Math.random() * 9)
+  sc.add(beams, motes, leaves, mist, flakes)
+}
+function snowfall(dt, x, z, wx, px) {
+  const amt = Math.max(wx.snow, wx.ash, wx.spores), u = flakes.material.uniforms; flakes.visible = amt > .02; if (!flakes.visible) return
+  const mode = wx.snow >= wx.ash && wx.snow >= wx.spores ? 0 : wx.ash >= wx.spores ? 1 : 2
+  u.k.value = Math.min(1, amt * 1.1); u.px.value = px || 1
+  if (mode === 0) { u.col.value.set('#f4f8ff'); u.col2.value.set('#ffffff'); u.glow.value = 0 } else if (mode === 1) { u.col.value.set('#6a5a5a'); u.col2.value.set('#ff8a3a'); u.glow.value = 1 } else { u.col.value.set('#c8fff0'); u.col2.value.set('#ff9ae0'); u.glow.value = 1 }
+  const P = flakes.geometry.attributes.position.array, ph = flakes.userData.ph, n = Math.floor(N_FLAKE * Math.min(1, amt)), fall = mode === 0 ? 1.1 : mode === 1 ? .35 : -.25, drift = wx.wind * (mode === 1 ? 1.6 : .7)
+  for (let i = 0; i < N_FLAKE; i++) { const j = i * 3; if (i >= n) { P[j + 1] = -50; continue } ph[i] += dt; if (P[j + 1] < -10) P[j + 1] = Math.random() * 14
+    P[j] += (Math.sin(ph[i] * .9 + i) * .4 + drift) * dt; P[j + 1] -= fall * (.7 + (i % 7) * .08) * dt; P[j + 2] += Math.cos(ph[i] * .7 + i * 1.3) * .3 * dt
+    const dx = P[j] - x, dz = P[j + 2] - z; if (P[j + 1] < 0 || P[j + 1] > 15 || dx * dx + dz * dz > 22 * 22) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 20; P[j] = x + Math.cos(a) * r - drift * 3; P[j + 2] = z + Math.sin(a) * r; P[j + 1] = fall > 0 ? 9 + Math.random() * 5 : Math.random() * 1.5 } }
+  flakes.geometry.attributes.position.needsUpdate = true
 }
 const tmp = new THREE.Object3D(), col = new THREE.Color(), cA = new THREE.Color(), cB = new THREE.Color()
 // новое место: палитра и заново рассыпать всё вокруг героя
@@ -60,7 +79,7 @@ export function place(loc, W, x, z) {
   inside = !!W?.inside || loc === 'dungeon' || /^in_/.test(loc)
   on = !!scene && !inside && loc !== 'sea'
   cfg = LOOK[loc] || LOOK.def; if (!scene) return
-  beams.visible = motes.visible = mist.visible = on; leaves.visible = on && !!cfg.leaf; pend = on
+  beams.visible = motes.visible = mist.visible = on; flakes.visible = false; leaves.visible = on && !!cfg.leaf; pend = on
 }
 let pend = false
 function scatter(x, z) {
@@ -78,13 +97,14 @@ let nightNow = 0
 function paintMotes(n) { const C = motes.geometry.attributes.color.array, L = cfg.mote; for (let i = 0; i < N_MOTE; i++) { cA.set(L[i % L.length]); cB.set(NIGHT.mote[i % NIGHT.mote.length]); col.copy(cA).lerp(cB, n); C.set([col.r, col.g, col.b], i * 3) } motes.geometry.attributes.color.needsUpdate = true; nightNow = n }
 
 // rain — 0..1, n — ночь 0..1, sunK — сила солнца в этом месте
-export function tick(dt, T, x, z, n, rain, px, fogCol) {
+export function tick(dt, T, x, z, n, wx, px, fogCol) {
   if (!on || !scene) return
-  mist.position.set(Math.round(x), 0, Math.round(z)); for (const q of mist.children) { const u = q.material.uniforms; u.time.value = T % 2000; u.hp.value.set(x, z); u.k.value += ((cfg.mist * q.userData.k * (.2 + n * .8 + rain * .12)) - u.k.value) * Math.min(1, dt * .5); if (fogCol) u.col.value.copy(fogCol).lerp(cA.set(n > .5 ? '#8aa0d8' : '#f0e8dc'), .55) }
+  const rain = Math.min(1, wx.rain); snowfall(dt, x, z, wx, px)
+  mist.position.set(Math.round(x), 0, Math.round(z)); for (const q of mist.children) { const u = q.material.uniforms; u.time.value = T % 2000; u.hp.value.set(x, z); u.k.value += ((wx.mist * q.userData.k * (1 + n * .25)) - u.k.value) * Math.min(1, dt * .5); if (fogCol) u.col.value.copy(fogCol).lerp(cA.set(n > .5 ? '#8aa0d8' : '#f0e8dc'), .55) }
   if (pend) scatter(x, z)
   const day = 1 - n, wet = 1 - rain * .85
   // лучи: днём золотые, ночью — бледные лунные и реже
-  const bm = beams.material.uniforms; bm.time.value = T % 1000; bm.col.value.set(cfg.beam).lerp(cA.set(NIGHT.beam), n); bm.k.value += ((cfg.beams * (day * .95 + n * .38)) * wet - bm.k.value) * Math.min(1, dt * .8)
+  const bm = beams.material.uniforms; bm.time.value = T % 1000; bm.col.value.set(cfg.beam).lerp(cA.set(NIGHT.beam), n); bm.k.value += ((cfg.beams * (day * .95 + n * .38)) * wet * wx.beams - bm.k.value) * Math.min(1, dt * .8)
   beams.userData.spots.forEach((s, i) => {
     s.life += dt; if (s.life > s.dur || Math.hypot(s.x - x, s.z - z) > 30) respawnBeam(s, x, z, false)
     const f = Math.min(1, s.life / 3, (s.dur - s.life) / 3); tmp.position.set(s.x, 0, s.z); tmp.rotation.set(0, s.yaw, s.a); tmp.scale.set(s.w * Math.max(.01, f), 1, 1); tmp.updateMatrix(); beams.setMatrixAt(i, tmp.matrix)
@@ -97,7 +117,7 @@ export function tick(dt, T, x, z, n, rain, px, fogCol) {
   motes.geometry.attributes.position.needsUpdate = true; const mu = motes.material.uniforms; mu.time.value = T % 1000; mu.px.value = px || 1; mu.k.value += ((day * .75 + n * 1) * (1 - rain * .6) - mu.k.value) * Math.min(1, dt)
   if (Math.abs(n - nightNow) > .08) paintMotes(n)
   // листья
-  if (cfg.leaf) { const L = leaves.userData.p; L.forEach((p, i) => { p.ph += dt; p.y += p.vy * dt * (1 + rain); p.x += (Math.sin(p.ph * 1.6) * .55 + .35) * dt; p.z += Math.cos(p.ph * 1.2) * .3 * dt; p.r += p.rs * dt
+  if (cfg.leaf) { const L = leaves.userData.p; L.forEach((p, i) => { p.ph += dt; p.y += p.vy * dt * (1 + rain); p.x += (Math.sin(p.ph * 1.6) * .55 + .35 * wx.wind * wx.wind) * dt; p.z += Math.cos(p.ph * 1.2) * .3 * dt; p.r += p.rs * dt
     if (p.y < .02) { p.y = .02; p.vy = 0; p.rs = 0; p.lay = (p.lay || 0) + dt; if (p.lay > 6) { p.lay = 0; p.vy = -(.45 + Math.random() * .5); p.rs = (Math.random() - .5) * 5; respawnLeaf(p, x, z, false) } }
     if (Math.hypot(p.x - x, p.z - z) > 20) respawnLeaf(p, x, z, false)
     tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.vy ? Math.sin(p.ph * 2.3) * 1.2 : -Math.PI / 2, p.r, p.vy ? Math.cos(p.ph * 1.7) * .9 : 0); tmp.scale.setScalar(1); tmp.updateMatrix(); leaves.setMatrixAt(i, tmp.matrix) }); leaves.instanceMatrix.needsUpdate = true }

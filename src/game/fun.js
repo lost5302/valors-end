@@ -146,10 +146,30 @@ const free = () => !S.battle && !S.cine
 
 // ─── Погода: дождь с брызгами и громом, свет от фонаря героя ночью ───
 export const wxl = { h: 1, s: 1, fn: 1, ff: 1 }
-let rain = null, wx = { st: 'clear', t: rnd(240, 480), k: 0, flash: 0, next: 9 }, base = null, lamp = null
+let rain = null, wx = { st: 'clear', t: rnd(150, 260), k: 0, flash: 0, next: 9, loc: null }, base = null, lamp = null
+// Погода у каждого места своя. P — текущие значения, к которым плавно подтягиваемся
+export const WX = {
+  clear: { name: 'Ясно', rain: 0, snow: 0, mist: 0, light: 1, beams: 1, wind: 1, ash: 0, spores: 0 },
+  cloudy: { name: 'Пасмурно', msg: 'Небо затянуло тучами', rain: 0, snow: 0, mist: .12, light: .78, beams: .15, wind: 1.4, ash: 0, spores: 0 },
+  rain: { name: 'Дождь', msg: 'Пошёл дождь. Камни заблестели', rain: 1, snow: 0, mist: .15, light: .72, beams: 0, wind: 1.6, ash: 0, spores: 0 },
+  storm: { name: 'Гроза', msg: 'Надвигается гроза', rain: 1.5, snow: 0, mist: .22, light: .5, beams: 0, wind: 2.8, ash: 0, spores: 0, thunder: 1 },
+  snow: { name: 'Снегопад', msg: 'Пошёл снег. Всё вокруг белеет', rain: 0, snow: 1, mist: .2, light: .92, beams: .25, wind: 1.2, ash: 0, spores: 0 },
+  fog: { name: 'Туман', msg: 'Опустился туман', rain: 0, snow: 0, mist: 1, light: .84, beams: .9, wind: .5, ash: 0, spores: 0 },
+  wind: { name: 'Ветер', msg: 'Поднялся ветер, летят листья', rain: 0, snow: 0, mist: 0, light: .95, beams: .6, wind: 3.4, ash: 0, spores: 0, leaves: 1 },
+  ash: { name: 'Пепельная буря', msg: 'С Поля несёт пепел и искры', rain: 0, snow: 0, mist: .35, light: .7, beams: .4, wind: 2.2, ash: 1, spores: 0 },
+  bloom: { name: 'Цветение', msg: 'Сад зацвёл: в воздухе светится пыльца', rain: 0, snow: 0, mist: .1, light: 1.05, beams: 1, wind: .8, ash: 0, spores: 1 },
+  seafog: { name: 'Морской туман', msg: 'С моря пришёл туман', rain: 0, snow: 0, mist: .85, light: .85, beams: .5, wind: 1, ash: 0, spores: 0 }
+}
+const BY = { town: [['clear', 4], ['cloudy', 2], ['rain', 2], ['snow', 3], ['fog', 1], ['storm', 1]], forest: [['clear', 3], ['rain', 2], ['storm', 1], ['fog', 2], ['snow', 2], ['wind', 2]], field: [['clear', 2], ['ash', 3], ['storm', 2], ['fog', 1], ['wind', 1]], garden: [['clear', 3], ['rain', 2], ['bloom', 3], ['fog', 2]], port: [['clear', 3], ['seafog', 2], ['storm', 2], ['rain', 2]] }
+export const wxP = { ...WX.clear }
 export const weatherNow = () => wx.st
-export const wet = () => wx.k
-export function setRain(on) { wx.st = on ? 'rain' : 'clear'; wx.t = on ? rnd(120, 220) : rnd(300, 600) }
+export const wet = () => Math.min(1, wxP.rain)
+let snowAcc = 0
+export const snowy = () => snowAcc
+function pickWx(loc) { const L = BY[loc] || BY.town, tot = L.reduce((a, q) => a + q[1], 0); let r = Math.random() * tot; for (const [k, w] of L) if ((r -= w) < 0) return k; return 'clear' }
+export function setWx(k, quiet) { if (!WX[k]) return; const was = wx.st; wx.st = k; wx.t = k === 'clear' ? rnd(170, 300) : rnd(130, 240); if (!quiet && was !== k && WX[k].msg && OUT(S.loc)) toast(WX[k].msg, '') }
+export function forceWx(k) { setWx(k, true); for (const q in WX[k]) if (typeof WX[k][q] === 'number') wxP[q] = WX[k][q]; for (const q in wxP) if (!(q in WX[k]) && typeof wxP[q] === 'number') wxP[q] = 0; snowAcc = k === 'snow' ? 1 : 0 }
+export function setRain(on) { setWx(on ? 'rain' : 'clear', true) }
 function makeRain() {
   const N = 900, geo = new THREE.BoxGeometry(.018, .55, .018), mat = new THREE.MeshBasicMaterial({ color: '#b8c8e0', transparent: true, opacity: .42, depthWrite: false }), im = new THREE.InstancedMesh(geo, mat, N); im.frustumCulled = false
   const P = Array.from({ length: N }, () => ({ x: rnd(-20, 20), y: rnd(0, 16), z: rnd(-20, 20), v: rnd(17, 23) }))
@@ -157,18 +177,21 @@ function makeRain() {
   return { im, P, rings, ri: 0, o: new THREE.Object3D() }
 }
 export function weather(dt, t) {
-  const G = E?.G, W = G?.W; if (!W || !E.hemi) return; const out = OUT(S.loc) && S.loc !== 'garden'
-  if ((wx.t -= dt) < 0) setRain(wx.st !== 'rain')
-  const want = out && wx.st === 'rain' ? 1 : 0; wx.k += (want - wx.k) * Math.min(1, dt * .4)
+  const G = E?.G, W = G?.W; if (!W || !E.hemi) return; const out = (OUT(S.loc) || S.loc === 'port') && !W.inside
+  if (wx.loc !== S.loc) { const first = !wx.loc; wx.loc = S.loc; if (BY[S.loc] && !(BY[S.loc].some(q => q[0] === wx.st))) setWx(first ? 'clear' : pickWx(S.loc), true) }
+  if ((wx.t -= dt) < 0) setWx(wx.st === 'clear' ? pickWx(S.loc) : Math.random() < .55 ? 'clear' : pickWx(S.loc))
+  const tg = out ? WX[wx.st] : WX.clear, kk = Math.min(1, dt * .25); for (const q in wxP) if (typeof wxP[q] === 'number') wxP[q] += ((tg[q] || 0) - wxP[q]) * kk
+  if (!out) { wxP.mist = 0 } snowAcc += ((out && wxP.snow > .3 ? 1 : 0) - snowAcc) * Math.min(1, dt * (wxP.snow > .3 ? .02 : .012))
+  wx.k = Math.min(1.5, wxP.rain); const thunder = out ? (WX[wx.st].thunder || (wx.st === 'rain' ? .25 : 0)) : 0
   if (base?.W !== W) { base = { W, hemi: E.hemi.intensity, sun: E.sun.intensity, fog: W.fog ? [...W.fog] : null } }
   // свет: в дождь тускнеет, вспышка молнии
-  if (wx.k > .02 && out) { if ((wx.next -= dt) < 0) { wx.next = rnd(10, 28); if (Math.random() < .7) { wx.flash = 1; setTimeout(() => sfx('thunder'), rnd(300, 1400)) } } }
+  if (thunder > 0 && wx.k > .3) { if ((wx.next -= dt) < 0) { wx.next = rnd(6, 26) / thunder; if (Math.random() < .5 + thunder * .4) { wx.flash = 1; setTimeout(() => sfx('thunder'), rnd(300, 1400)) } } }
   wx.flash = Math.max(0, wx.flash - dt * 3.2); const fl = wx.flash > .5 ? 2.4 : wx.flash > .2 ? .4 : wx.flash * 3
-  wxl.h = 1 - wx.k * .28; wxl.s = 1 - wx.k * .55; if (fl > .05) { E.hemi.intensity += fl * .5; if (E.sun) E.sun.intensity += fl * .3 }
-  wxl.fn = 1 - wx.k * .45; wxl.ff = 1 - wx.k * .32
-  if (wx.k > .02 && out) { if (!rain) rain = makeRain(); if (rain.im.parent !== E.scene) { E.scene.add(rain.im); for (const r of rain.rings) E.scene.add(r.m) } rain.im.visible = true; rain.im.material.opacity = .42 * wx.k
-    const cx = G.pos.x, cz = G.pos.z, o = rain.o; let shown = Math.floor(rain.P.length * wx.k)
-    for (let i = 0; i < rain.P.length; i++) { const p = rain.P[i]; p.y -= p.v * dt; if (p.y < 0) { if (i < shown && Math.random() < .25 && !W.inside) { const r = rain.rings[rain.ri = (rain.ri + 1) % rain.rings.length]; r.m.position.set(cx + p.x, .04, cz + p.z); r.k = 0; r.m.visible = true } p.y = 16 + Math.random() * 3; p.x = rnd(-20, 20); p.z = rnd(-20, 20) } o.position.set(cx + p.x, i < shown ? p.y : -50, cz + p.z); o.rotation.set(.08, 0, .05); o.updateMatrix(); rain.im.setMatrixAt(i, o.matrix) } rain.im.instanceMatrix.needsUpdate = true
+  wxl.h = .3 + .7 * wxP.light; wxl.s = Math.max(.25, wxP.light * 1.6 - .6) * (1 - wxP.mist * .25); if (fl > .05) { E.hemi.intensity += fl * .5; if (E.sun) E.sun.intensity += fl * .3 }
+  wxl.fn = Math.max(.2, 1 - wx.k * .35 - wxP.mist * .6 - wxP.snow * .25 - wxP.ash * .3); wxl.ff = Math.max(.35, 1 - wx.k * .25 - wxP.mist * .45 - wxP.snow * .2 - wxP.ash * .25)
+  if (wx.k > .02 && out) { if (!rain) rain = makeRain(); if (rain.im.parent !== E.scene) { E.scene.add(rain.im); for (const r of rain.rings) E.scene.add(r.m) } rain.im.visible = true; rain.im.material.opacity = .42 * Math.min(1, wx.k)
+    const cx = G.pos.x, cz = G.pos.z, o = rain.o; let shown = Math.floor(rain.P.length * Math.min(1, wx.k / 1.5 + .2)); const slant = .08 + wxP.wind * .05
+    for (let i = 0; i < rain.P.length; i++) { const p = rain.P[i]; p.y -= p.v * dt; if (p.y < 0) { if (i < shown && Math.random() < .25 && !W.inside) { const r = rain.rings[rain.ri = (rain.ri + 1) % rain.rings.length]; r.m.position.set(cx + p.x, .04, cz + p.z); r.k = 0; r.m.visible = true } p.y = 16 + Math.random() * 3; p.x = rnd(-20, 20); p.z = rnd(-20, 20) } o.position.set(cx + p.x, i < shown ? p.y : -50, cz + p.z); o.rotation.set(slant, 0, slant * .6); o.updateMatrix(); rain.im.setMatrixAt(i, o.matrix) } rain.im.instanceMatrix.needsUpdate = true
     for (const r of rain.rings) if (r.k < 1) { r.k += dt * 2.2; r.m.scale.setScalar(1 + r.k * 4); r.m.material.opacity = (1 - r.k) * .5 * wx.k; if (r.k >= 1) r.m.visible = false } }
   else if (rain) { rain.im.visible = false; for (const r of rain.rings) r.m.visible = false }
   // фонарь героя: ночью на улице тёплый круг света, банка светлячков — ярче и зеленее

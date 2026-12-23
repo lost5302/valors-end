@@ -238,7 +238,9 @@ export function tick(dt) {
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } [mx, mz] = FUN.steer(G.hero, mx, mz, dt, T) }
   if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5); FUN.weather(dt, T) }
-  if (G.W) { const out = !G.W.inside && S.loc !== 'dungeon' && S.loc !== 'sea', n = G.W.dusk || 0, wet = FUN.wet(), u = post.m.uniforms; ATM.tick(dt, T, G.pos.x, G.pos.z, n, wet, ren.getPixelRatio() * post.k, scene.fog?.color); DETAIL.uHP.value.set(G.pos.x, G.pos.y, G.pos.z); DETAIL.uWet.value = out ? wet : 0; u.dof.value += ((quality > .45 && !S.build ? .9 : 0) - u.dof.value) * Math.min(1, dt * 2); u.focus.value = dist }
+  if (G.W) { const out = !G.W.inside && S.loc !== 'dungeon' && S.loc !== 'sea', n = G.W.dusk || 0, wet = FUN.wet(), u = post.m.uniforms; ATM.tick(dt, T, G.pos.x, G.pos.z, n, FUN.wxP, ren.getPixelRatio() * post.k, scene.fog?.color); DETAIL.uHP.value.set(G.pos.x, G.pos.y, G.pos.z); DETAIL.uWet.value = out ? wet : 0; DETAIL.uSnow.value = out ? FUN.snowy() : 0; DETAIL.uWind.value = out ? FUN.wxP.wind : 1; u.dof.value += ((quality > .45 && !S.build ? .9 : 0) - u.dof.value) * Math.min(1, dt * 2); u.focus.value = dist
+    const gb = GRADE[S.loc] || (G.W.inside ? GRADE.inside : S.loc === 'dungeon' ? GRADE.dungeon : GRADE.town), wk = FUN.wxP, gw = out ? (wk.snow > .4 ? GRADE.w_snow : wk.ash > .4 ? GRADE.w_ash : wk.rain > 1.1 ? GRADE.w_storm : wk.rain > .4 ? GRADE.w_rain : wk.mist > .5 ? GRADE.w_fog : wk.spores > .4 ? GRADE.w_bloom : null) : null, gt = Math.min(1, dt * .6)
+    u.gLo.value.lerp(gA.set(gb[0]).lerp(gB.set(gw ? gw[0] : gb[0]), gw ? .7 : 0), gt); u.gHi.value.lerp(gA.set(gb[1]).lerp(gB.set(gw ? gw[1] : gb[1]), gw ? .7 : 0), gt); u.gSat.value += ((gw ? gw[2] : gb[2]) - u.gSat.value) * gt; u.gk.value += (.32 - u.gk.value) * gt }
   const swim = S.screen === 'game' && SW.tick(dt, free && !S.fade, mx, mz); if (swim) mx = mz = 0
   if (S.screen === 'game' && ACT.tick(dt)) mx = mz = 0
   if (free && !swim && W.blocked(G.pos.x, G.pos.z)) unstick()
@@ -283,6 +285,10 @@ export function tick(dt) {
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
   if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
+// цвет каждого места: [тени, свет, насыщенность]; погода подмешивает своё
+const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
+  w_snow: ['#5878b8', '#f4f8ff', .82], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .78], w_rain: ['#2a3a58', '#d8e4f8', .88], w_fog: ['#506070', '#e8ecf0', .8], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
+const gA = new THREE.Color(), gB = new THREE.Color()
 let look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
 export function draw() {
