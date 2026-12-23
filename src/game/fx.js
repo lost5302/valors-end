@@ -1,5 +1,7 @@
 // Эффекты ударов: следы когтей, пасть, шипы, столб огня и прочее. Всё из кубиков, чтобы подходило к миру.
 import * as THREE from 'three'
+import { MARKS } from '../style/marks.js'
+import '../style/signs.js'
 const cube = new THREE.BoxGeometry(1, 1, 1), mats = {}, PITCH = 47 * Math.PI / 180, PI = Math.PI, sin = Math.sin, cos = Math.cos
 const mat = (c, top) => (mats[c + (top ? 1 : 0)] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.12), depthTest: !top, fog: false }))
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (k, a, b) => cl((k - a) / (b - a)), ease = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, rnd = (a, b) => a + Math.random() * (b - a), pk = a => a[(Math.random() * a.length) | 0]
@@ -76,7 +78,7 @@ const FX = {
 export const FX_NAMES = Object.keys(FX)
 export class Effects {
   constructor(scene) { this.scene = scene; this.list = [] }
-  play(o) { const e = FX[o.n]({ ...o, c: o.c.length ? o.c : ['#ffffff'] }); e.t = -(o.at || 0); e.g.position.set(o.x, e.y * (o.h || 1), o.z); e.g.visible = false; this.scene.add(e.g); this.list.push(e); e.step(0, 0) }
-  update(dt) { for (let i = this.list.length - 1; i >= 0; i--) { const e = this.list[i]; e.t += dt; if (e.t < 0) continue; const k = Math.min(1, e.t / e.dur); e.g.visible = true; e.step(k, e.t); if (k >= 1) { this.scene.remove(e.g); this.list.splice(i, 1) } } }
-  clear() { for (const e of this.list) this.scene.remove(e.g); this.list = [] }
+  play(o) { const e = (FX[o.n] || MARKS[o.n])({ ...o, c: o.c.length ? o.c : ['#ffffff'] }); e.t = -(o.at || 0); e.g.position.set(o.x, e.y * (o.h || 1), o.z); e.g.visible = false; this.scene.add(e.g); this.list.push(e); e.step(0, 0) }
+  update(dt) { for (let i = this.list.length - 1; i >= 0; i--) { const e = this.list[i]; e.t += dt; if (e.t < 0) continue; const k = Math.min(1, e.t / e.dur); e.g.visible = true; e.step(k, e.t); if (k >= 1) { this.scene.remove(e.g); e.free?.(); this.list.splice(i, 1) } } }
+  clear() { for (const e of this.list) { this.scene.remove(e.g); e.free?.() } this.list = [] }
 }

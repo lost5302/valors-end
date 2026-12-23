@@ -8,7 +8,8 @@ import * as D from './duel.js'
 import { stat } from './journal.js'
 import { heroRig, gearOf } from './voxel.js'
 import { appear } from './looks.js'
-import { HERO_DODGE, heroCrit, parseFx } from './moves.js'
+import { HERO_DODGE } from './moves.js'
+import { style } from '../style/index.js'
 import { G, E, roll, commit } from './engine.js'
 export const ME = R.uid().slice(-10)
 const now = () => Date.now(), nonce = () => Math.random().toString(36).slice(2, 9)
@@ -60,13 +61,13 @@ async function run(a) {
   if (cur === a) finish(a)
 }
 async function show(a, r, mine) {
-  const A = r.a, q = r.r, hero = E.hero(), [rig, oth, from, to] = mine ? [hero, a.m.rig, G.bh, G.bm] : [a.m.rig, hero, G.bm, G.bh], me = a.d.h[r.who], foe = a.d.h[1 - r.who], fx = E.fx(), pop = E.pop
+  const A = r.a, q = r.r, hero = E.hero(), [rig, oth, from, to] = mine ? [hero, a.m.rig, G.bh, G.bm] : [a.m.rig, hero, G.bm, G.bh], me = a.d.h[r.who], foe = a.d.h[1 - r.who], pop = E.pop
   G.force = [r.roll]; await roll({ who: mine ? 'me' : 'foe', title: `${me.name}: ${A.name}`, bonus: A.bonus, dc: A.dc, crit: A.crit })
   if (A.mult) {
-    const wp = me.eq.weapon?.icon, far = !!(A.far || A.shot), big = f => { const z = parseFx(f); return `${f.replace(/ x[\d.]+/, '')} x${(z.s * 1.3).toFixed(2)}` }, mv = q.crit && A.tab === 'hit' && !far ? heroCrit(me.cls, wp, false) : q.crit ? [A.v[0], ...A.v.slice(1).map(big), 'ring #ffffff x1.5'] : A.v
-    await E.strike({ who: mine ? 'me' : 'foe', rig, from, frig: oth, to, move: mv, dodges: HERO_DODGE[foe.cls], fatal: foe.hp <= 0, far, shots: A.shots || 1, ranged: A.shot, big: A.big, outcome: q.crit ? 'crit' : q.ok ? 'hit' : 'miss', onHit() { if (q.ok) { if (q.crit) { E.shake(.6); G.W.cheer?.() } q.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx(mine ? 'hit' : 'hurt'); pop([to[0] + (i - (q.parts.length - 1) / 2) * .5, to[1]], r.ward ? 'щит' : '−' + n, r.ward ? 'miss' : q.crit ? 'crit' : mine ? 'dmg' : 'hurt') }, i * (G.fast ? 1 : 150))); if (!mine) buzz('heavy') } else { sfx('miss'); pop(to, 'мимо', 'miss') } } })
+    const sty = style(me.cls, A, me.eq.weapon?.icon, q.crit)
+    await E.strike({ who: mine ? 'me' : 'foe', rig, from, frig: oth, to, move: sty, dodges: HERO_DODGE[foe.cls], fatal: foe.hp <= 0, outcome: q.crit ? 'crit' : q.ok ? 'hit' : 'miss', onHit() { if (q.ok) { if (q.crit) { E.shake(.6); G.W.cheer?.() } q.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx(mine ? 'hit' : 'hurt'); pop([to[0] + (i - (q.parts.length - 1) / 2) * .5, to[1]], r.ward ? 'щит' : '−' + n, r.ward ? 'miss' : q.crit ? 'crit' : mine ? 'dmg' : 'hurt') }, (sty.gaps[i] ?? i * .15) * (G.fast ? 6 : 1000))); if (!mine) buzz('heavy') } else { sfx('miss'); pop(to, 'мимо', 'miss') } } })
     if (q.stun) pop(to, 'оглушён', 'crit')
-  } else if (A.self) { const at = A.onFoe ? to : from, z = rig.play(A.v[0]); await z.hit; sfx(A.self.heal ? 'heal' : 'warp'); for (const f of A.v.slice(1)) fx.play({ ...parseFx(f), x: at[0], z: at[1], dx: 0, dz: 1, ang: 0 }); await z.done }
+  } else if (A.self) { const z = await E.selfAct(rig, A, style(me.cls, A, me.eq.weapon?.icon), A.onFoe ? to : from, from); await z.done }
   else { rig.play('block'); if (q.ok) pop(from, 'оборона', 'heal'); await E.wait(420) }
   if (q.heal) pop(from, '+' + q.heal, 'heal'); if (r.rip) { pop(from, '−' + r.rip, 'burn'); rig.flash() } if (r.saved) pop(to, 'второе дыхание', 'heal')
   bset({ ...face(), say: `${mine ? '' : me.name + '. '}${q.text}${r.ward ? `. Щит поглотил ${r.ward}` : ''}` }); await E.wait(360)

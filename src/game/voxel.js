@@ -1,4 +1,5 @@
 // Объёмные пиксельные модели. Каждая деталь собрана из кубиков-«пикселей», детали соединены суставами.
+import { pose as stylePose } from '../style/motion.js'
 import * as THREE from 'three'
 import { ART } from './uniques.js'
 import { SIG } from './relics.js'
@@ -386,6 +387,14 @@ const silM = new THREE.MeshBasicMaterial({ color: '#7fb8ac', transparent: true, 
 const own = m => { m.geometry.userData.keep = true; return m }; blobG.userData.keep = true
 
 const PV = new THREE.Vector3()
+const WQ = new THREE.Quaternion(), WR = new THREE.Quaternion(), WE = new THREE.Euler(), WX = new THREE.Vector3(), WS = new THREE.Vector3()
+// кисть: поворачивает оружие в руке так, чтобы клинок смотрел туда, куда велит удар
+function wrist(r, p, L) {
+  const J0 = r.j, st = r.act?.st, bow = st && r.act.st.form.kind === 'bow'
+  for (const [w, arm] of [[r.weapon, 'aR'], [r.weapon2, 'aL']]) { if (!w) continue; const o = w.userData.r0 ||= [w.rotation.x, w.rotation.y, w.rotation.z]; if (bow && !st.melee) { WQ.setFromEuler(WE.set((p.bl - .2) * .6, r.yaw, 0, 'YXZ')).multiply(WR.setFromEuler(WE.set(0, 0, 0))).multiply(WR.setFromAxisAngle(WX.set(0, 0, 1), p.bq)).multiply(WR.setFromAxisAngle(WX.set(0, 1, 0), -PI / 2 - (w.userData.y0 || 0))); w.parent.updateWorldMatrix(true, false); w.parent.matrixWorld.decompose(WX, WR, WS); w.quaternion.slerp(WR.invert().multiply(WQ), Math.min(1, L * 1.1)); w.userData.free = 1; w.userData.p0 ||= w.position.clone(); w.position.lerp(PV.set(.24, -6.4 * U + .16, .5 * U + .62), L * .8); continue }
+    if (w.userData.free) { w.userData.free = 0; w.rotation.set(o[0], o[1], o[2]); w.position.copy(w.userData.p0) } let x = o[0], z = o[2]; if (st && !bow) { x = p.bl - J0[arm].rotation.x - J0.torso.rotation.x + p.bw; z += p.bq } else if (st) z += p.bq
+    let d = x - w.rotation.x; if (!st) { w.rotation.x -= Math.round((w.rotation.x - o[0]) / (PI * 2)) * PI * 2; d = x - w.rotation.x } const q = st ? Math.min(1, L * 1.15) : L; w.rotation.x += d * q; w.rotation.z += (z - w.rotation.z) * q }
+}
 export class Rig {
   constructor(size = 1, shadow = .8) {
     this.g = new THREE.Group(); this.g.userData.rig = this; this.j = {}; this.mat = voxMat(); this.yaw = 0; this.yawT = 0; this.speed = 0; this.ph = Math.random() * 6; this.t = Math.random() * 20; this.size = size; this.act = null; this.task = null; this.extra = []; this.smooth = 14
@@ -398,7 +407,7 @@ export class Rig {
   silhouette() { const list = []; this.j.body.traverse(o => o.isMesh && list.push(o)); for (const m of list) { if (m.material === sharedMat) m.material = this.mat2 ||= voxMat(.22); m.renderOrder = 4; Object.assign(m.material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }); const s = new THREE.Mesh(m.geometry, silM); s.renderOrder = 5; m.add(s) } return this }
   face(yaw) { this.yawT = yaw } dir(d) { this.yawT = [0, PI, PI / 2, -PI / 2][d] ?? 0 }
   // проиграть действие; hit срабатывает в момент удара, done — в конце
-  play(name, speed = 1, lead = 0) { this.act?.end(); const a = { name, t: 0, lead, sgn: Math.random() < .5 ? -1 : 1, strike: !CALM.has(name), last: FINAL.has(name), dur: (DUR[name] || .8) / speed, at: IMPACT[name] ?? .5 }; a.hit = new Promise(r => (a.onHit = r)); a.cue = new Promise(r => (a.onCue = r)); a.done = new Promise(r => (a.onDone = r)); a.end = () => { a.onCue(); a.onHit(); a.onDone() }; this.act = a; return a }
+  play(name, speed = 1, lead = 0) { this.act?.end(); const st = name.beats ? name : null; if (st) name = st.name; const a = { name, st, t: 0, lead, sgn: Math.random() < .5 ? -1 : 1, strike: !CALM.has(name), last: FINAL.has(name), dur: (st ? st.dur : DUR[name] || .8) / speed, at: st ? st.at : IMPACT[name] ?? .5 }; a.hit = new Promise(r => (a.onHit = r)); a.cue = new Promise(r => (a.onCue = r)); a.done = new Promise(r => (a.onDone = r)); a.end = () => { a.onCue(); a.onHit(); a.onDone() }; this.act = a; return a }
   flash(c = '#ffffff') { this.mat.userData.flash.value.set(c).multiplyScalar(.55); this.fl = .13 }
   base(p, dt) { // человекоподобные
     const w = clamp(this.speed / 2, 0, 1), run = clamp((this.speed - 2.5) / 3, 0, 1), s = sin(this.ph), am = (.62 + run * .35) * w
@@ -415,11 +424,12 @@ export class Rig {
     if (this.talk > 0) { this.talk -= dt; if (!this.act && this.speed < 1) { const k = this.t * 5; p.aR.x = -.9 - Math.max(0, sin(k)) * .6; p.aR.z = -.25 + sin(k * .7) * .25; p.head.x = sin(k * 1.3) * .1; p.head.z = sin(k * .6) * .08; if (!this.task) p.aL.x = -.5 - Math.max(0, cos(k * .8)) * .5 } } else if (this.listen && !this.act) p.head.x += Math.max(0, sin(this.t * 2.4)) * .16
     if (this.act) {
       const a = this.act, set = this.human ? ACT : BEAST; a.t += dt; const k = Math.min(1, a.t / a.dur), f = set[a.name] || (this.human ? BEAST : ACT)[a.name] || (this.human ? ACT.slash : BEAST.bite)
-      const q = rest(); q.cloak.x = .25; f(q, k, a.sgn); p.sc = q.sc; p.pv = q.pv; p.ex = q.ex; for (const n of J) if (n !== 'cloak') p[n] = q[n]; p.cloak.x = q.cloak.x + Math.abs(q.torso.x) * .5; p.up = q.up; p.fwd = q.fwd; p.side = q.side; p.sq = q.sq; sm = 32
+      const q = rest(); q.cloak.x = .25; if (a.st) stylePose(q, k, a.st); else f(q, k, a.sgn); p.sc = q.sc; p.pv = q.pv; p.ex = q.ex; for (const n of J) if (n !== 'cloak') p[n] = q[n]; p.cloak.x = q.cloak.x + Math.abs(q.torso.x) * .5; p.up = q.up; p.fwd = q.fwd; p.side = q.side; p.sq = q.sq; sm = a.st ? 58 : 32; p.bl = q.bl; p.bq = q.bq; p.bw = q.bw
       if (a.t >= a.dur * a.at - a.lead) a.onCue(); if (k >= a.at) a.onHit(); if (k >= 1 && !a.last) { this.act = null; a.end(); const br = this.j.body.rotation; for (const n of ['x', 'y', 'z']) br[n] -= Math.round(br[n] / (PI * 2)) * PI * 2; p.body.x = p.body.y = p.body.z = 0 } else if (k >= 1) a.onDone()
     }
     const L = Math.min(1, dt * sm), J0 = this.j
     for (const n of J) { const o = J0[n], q = p[n]; if (!o || n === 'body') continue; o.rotation.x += (q.x - o.rotation.x) * L; o.rotation.y += (q.y - o.rotation.y) * L; o.rotation.z += (q.z - o.rotation.z) * L }
+    if (this.weapon) wrist(this, p, L)
     const b = J0.body, fast = this.act ? 1 : L; b.rotation.x += (p.body.x - b.rotation.x) * fast; b.rotation.y += (p.body.y - b.rotation.y) * fast; b.rotation.z += (p.body.z - b.rotation.z) * fast
     b.position.y += (p.up * this.size + (this.hover || 0) - b.position.y) * (this.act ? 1 : Math.min(1, dt * 20)); b.position.z = p.fwd * this.size; b.position.x = p.side * this.size; if (p.pv) { PV.set(0, p.pv * this.size, 0).applyEuler(b.rotation); b.position.x -= PV.x; b.position.y += p.pv * this.size - PV.y; b.position.z -= PV.z } const sc = this.size * p.sc, wd = Math.min(1.75, 2 - p.sq); b.scale.set(sc * wd, sc * p.sq, sc * wd); this.blob.position.set(p.side * this.size, .035, p.fwd * this.size); if (this.ex) { for (const n in this.ex) { const o = J0[n], q = this.ex[n]; if (o) { o.rotation.x -= q.x || 0; o.rotation.y -= q.y || 0; o.rotation.z -= q.z || 0 } } this.ex = null }
     if (this.jaw) this.jaw(p, this.t, this)
@@ -450,7 +460,7 @@ export function heroRig(race, cls, look, gear) {
   if (cape) { const up = !hat, q = geo['wc' + cape + up] ||= W3.capeWear(cape, { up }); if (q.over) put('wco' + cape + up, () => q.over, 'torso'); if (q.arm) both('wca' + cape, () => q.arm, 'aL', 'aR'); if (q.head) put('wch' + cape, () => q.head, 'head'); if (q.tail) { r.part('cloak', null, 'torso', 0, 7 * U, -2.2 * U); sew('wct' + cape, () => q.tail, 'cloak', 't' + cape, () => W3.tailSheet(cape), 1) } }
   if (t[3] && WEAR[t[3]]) put('wn' + t[3], () => W3.neckWear(t[3]), 'torso', 0, 0, (cape ? { fur: 6.3 }[cape.slice(3, 6)] || (/pauldrons/.test(cape) ? 3.1 : /scarf/.test(cape) ? 4.6 : 5.6) : body ? 2.85 : 3.2) * U)
   const gw = gear ? gear.w : [WEAPON[cls], 1]
-  if (WEAPON[cls] && !look?.nowep && gw) { r.armed = true; const w = gw[0], q = gw[1]; const lean = leanOf(FACE[w] || w), far = lean < 1; r.weapon = r.hold(weaponMesh(w, q), 'aR', lean, 0, far && w !== 'w_censer' ? -.16 : 0, w === 'w_bow' ? .24 : far ? .1 : 0, w === 'w_censer' || w === 'w_bow' ? .16 : ART[w]?.up ? .1 : 0, !far ? 0 : w === 'w_bow' ? .62 : w === 'w_censer' ? .5 : ART[w]?.up ? .4 : .14); if (cls === 'rogue' && kindOf(w) === 'dagger') r.hold(weaponMesh(w, q), 'aL', 1.15) }
+  if (WEAPON[cls] && !look?.nowep && gw) { r.armed = true; const w = gw[0], q = gw[1]; const lean = leanOf(FACE[w] || w), far = lean < 1; r.weapon = r.hold(weaponMesh(w, q), 'aR', lean, 0, far && w !== 'w_censer' ? -.16 : 0, w === 'w_bow' ? .24 : far ? .1 : 0, w === 'w_censer' || w === 'w_bow' ? .16 : ART[w]?.up ? .1 : 0, !far ? 0 : w === 'w_bow' ? .62 : w === 'w_censer' ? .5 : ART[w]?.up ? .4 : .14); r.weapon.userData.y0 = lean === 1.15 ? -PI / 2 : w === 'w_bow' ? -1.2 : -.6; if (cls === 'rogue' && kindOf(w) === 'dagger') r.weapon2 = r.hold(weaponMesh(w, q), 'aL', 1.15) }
   return r
 }
 
