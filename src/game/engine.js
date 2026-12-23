@@ -212,7 +212,7 @@ function adapt(dt) {
 const AURA_MODE = { rise: { v: .25, up: 1.3, g: -1.2, size: .055, life: .9 }, drip: { v: .1, up: 0, g: 5, size: .05, life: .7 }, twinkle: { v: .12, up: .2, g: .3, size: .045, life: .6 }, snow: { v: .2, up: .1, g: .8, size: .045, life: 1 }, orbit: { v: .6, up: .5, g: -.4, size: .05, life: .8 }, wisp: { v: .35, up: 1, g: -.8, size: .06, life: 1.1 }, rings: { v: .5, up: .6, g: -.2, size: .05, life: .9 }, zap: { v: 2.4, up: .8, g: 0, size: .035, life: .14 }, petal: { v: .3, up: .3, g: 1.4, size: .05, life: 1.3 } }
 const auraBox = new THREE.Box3()
 function aura(rig, icon, dt) {
-  const A = SIG[icon]?.aura, w = rig?.weapon; if (!A || !w || !w.visible || (w.__t = (w.__t || 0) - dt) > 0) return; w.__t = 1 / A.rate
+  const A = SIG[icon]?.aura, w = rig?.weapon; if (!A || !w || !w.visible || (w.__t = (w.__t || 0) - dt) > 0) return; w.__t = 1 / Math.max(A.rate, 7)
   auraBox.setFromObject(w); if (auraBox.isEmpty()) return; const { min: a, max: b } = auraBox, r = Math.random, o = AURA_MODE[A.mode] || AURA_MODE.rise
   sparks.emit(a.x + (b.x - a.x) * r(), a.y + (b.y - a.y) * (.3 + .7 * r()), a.z + (b.z - a.z) * r(), A.c, A.mode === 'zap' ? 2 : 1, { ...o, spread: .05 })
 }

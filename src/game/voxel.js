@@ -1,6 +1,7 @@
 // Объёмные пиксельные модели. Каждая деталь собрана из кубиков-«пикселей», детали соединены суставами.
 import * as THREE from 'three'
 import { ART } from './uniques.js'
+import { SIG } from './relics.js'
 import { FACE, kindOf } from './arms.js'
 import { WEAR, OLD_BODY } from './wear.js'
 import { CLOAK } from './loot.js'
@@ -50,7 +51,7 @@ export function iconGeo(id, rar = 0, u = .06, grip) {
 }
 // Рисунок оружия в объёме: край тоньше, середина толще, поэтому древки круглые, а шары выпуклые
 export function armGeo(id) {
-  return G('arm' + id, () => { const A = ART[id], on = (x, y) => (A.rows[y]?.[x] || '.') !== '.', cap = Math.abs(A.d)
+  return G('arm' + id, () => { const A = ART[id], on = (x, y) => (A.rows[y]?.[x] || '.') !== '.', cap = Math.max(Math.abs(A.d), A.h > 90 ? 9 : 0) // крупные рисунки Сада и моря тоже объёмные: клинок с гранью посередине
     const near = (x, y) => { let r = 1; for (; r < cap; r++) for (let i = -r; i <= r; i++) if (!on(x + i, y - r + Math.abs(i)) || !on(x + i, y + r - Math.abs(i))) return r; return r }
     return vox(b => A.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '.') return; const run = (r.slice(0, x).match(/[^.]*$/)[0] + r.slice(x).match(/^[^.]*/)[0]).length, d = A.d < 0 && run > 6 ? cap : Math.min(A.d < 0 ? 4 : cap, near(x, y) * 2); b(x - A.grip[0], A.grip[1] - y, -(d >> 1), 1, 1, Math.max(1, d), A.pal[c], A.gl.includes(c)) })), 1, .05) })
 }
@@ -223,10 +224,31 @@ export const prop = name => ARM_PROP[name] || /^[ws]_/.test(name) ? (() => { con
 const WEAPON = { warrior: 'sword', rogue: 'dagger', mage: 'staff', priest: 'staff', ranger: 'bow' }
 // древковое и посохи держат почти прямо, остальное наклоняют вперёд
 const UPRIGHT = new Set('w_fork w_spear w_shovel w_hoe w_broom w_oar w_orb w_book w_scroll'.split(' ')), leanOf = id => id === 'w_censer' ? .1 : ART[id]?.up || id === 'w_bow' ? .4 : kindOf(id) === 'staff' || UPRIGHT.has(id) ? .72 : 1.15
-function weaponMesh(id, rar = 1) { // лезвием вверх, рукоять в ладони
+export function weaponMesh(id, rar = 1) { // лезвием вверх, рукоять в ладони
   id = FACE[id] || id; if (ART[id]) rar = 0
   const g = G('w' + id + rar, () => { const A = ART[id]; if (A?.arm) { const q = armGeo(id === 'w_censer' ? 'w_censer_held' : id).clone(), z = A.k ? A.k : id === 'w_censer' ? .021 : A.up ? .027 : kindOf(id) === 'dagger' || id === 'w_bow' ? .029 : .032; q.scale(z, z, z); q.rotateY(leanOf(id) === 1.15 ? -Math.PI / 2 : id === 'w_bow' ? -1.2 : -.6); q.userData.keep = true; return q } if (A) { const u = .0185, q = vox(b => A.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { const thick = y > 72 && x > 33 && x < 46; b(x - A.grip[0], A.grip[1] - y, thick ? -2 : -1, 1, 1, thick ? 4 : 2, A.pal[c]) } })), u, .04); q.rotateY(-Math.PI / 2); q.userData.keep = true; return q } const q = iconGeo(id, rar, .085).clone(); if (id === 'bow') q.rotateZ(-.5), q.translate(.1, 0, 0); else { q.rotateZ(Math.PI / 4); q.translate(0, id === 'staff' ? .32 : .5, 0) } q.rotateY(Math.PI / 2); q.userData.keep = true; return q })
-  const m = new THREE.Mesh(g, sharedMat); m.castShadow = true; return m
+  const m = new THREE.Mesh(g, sharedMat); m.castShadow = true; if (ART[id]?.arm) alive(m, id); return m
+}
+
+// Оружие живёт в руке, как Ледяная Присяга: светящийся ореол дышит, вокруг клинка кружат осколки.
+// Всё двигается само при каждой отрисовке, поэтому работает и в мире, и в окне героя.
+const SHARD = new THREE.OctahedronGeometry(1, 0), glowCol = id => { const A = ART[id]; return A.tint || SIG[id]?.aura?.c?.[0] || '#bfe8ff' }
+function alive(m, id) {
+  const g = m.geometry; g.computeBoundingBox(); const bb = g.boundingBox, c = bb.getCenter(new THREE.Vector3()), z = bb.getSize(new THREE.Vector3()), H = Math.max(z.x, z.y, z.z), col = new THREE.Color(glowCol(id)), lt = col.clone().lerp(new THREE.Color('#ffffff'), .55)
+  // ореол: та же модель изнутри наружу, чуть больше и светится сквозь края
+  const hm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .35, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false }), halo = new THREE.Mesh(g, hm), e = H * .03, K = new THREE.Vector3(1 + 2 * e / Math.max(z.x, .01), 1 + 2 * e / Math.max(z.y, .01), 1 + 2 * e / Math.max(z.z, .01))
+  const place = q => { halo.scale.set(1 + (K.x - 1) * q, 1 + (K.y - 1) * q, 1 + (K.z - 1) * q); halo.position.set(c.x * (1 - halo.scale.x), c.y * (1 - halo.scale.y), c.z * (1 - halo.scale.z)) }; place(1); halo.renderOrder = 2; m.add(halo)
+  const sm = new THREE.MeshBasicMaterial({ color: lt, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }), shards = []
+  const axis = z.y >= z.x && z.y >= z.z ? 'y' : z.x >= z.z ? 'x' : 'z', lo = bb.min[axis], len = bb.max[axis] - lo, R = Math.max(.1, Math.min(z.x, z.z) * .5 + H * .16)
+  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(SHARD, sm); s.scale.set(H * .03, H * .062, H * .03); s.userData.o = [i / 5 * 6.283, .4 + i * .13, i % 2 ? 1 : -1]; s.renderOrder = 3; shards.push(s); m.add(s) }
+  const seed = Math.random() * 10
+  halo.onBeforeRender = () => {
+    const t = performance.now() / 1000 + seed, p = .5 + .5 * Math.sin(t * 2.6)
+    hm.opacity = .2 + .34 * p; place(.8 + .4 * p); sm.opacity = .6 + .4 * Math.sin(t * 5.3) ** 2
+    for (const s of shards) { const [a, h, dir] = s.userData.o, A = a + t * 1.4 * dir, along = lo + len * (h + .06 * Math.sin(t * 1.7 + a)), u = Math.cos(A) * R, v = Math.sin(A) * R
+      if (axis === 'y') s.position.set(c.x + u, along, c.z + v); else if (axis === 'x') s.position.set(along, c.y + u, c.z + v); else s.position.set(c.x + u, c.y + v, along)
+      s.rotation.set(t * 2 + a, t * 3, 0) }
+  }
 }
 
 // ─── Скелет и анимации ───
