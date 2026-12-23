@@ -53,7 +53,15 @@ def sea():
 def looks():
     q = page(); q.click('text=Внешность'); q.wait_for_timeout(600); [q.click('.looks .turn button:last-child') for _ in range(4)]; q.query_selector_all('.looks .dots button')[4].click(); q.query_selector_all('.looks .dots button')[24].click(); q.wait_for_timeout(2500); q.screenshot(path=f'{out}/looks.png')
 def garden(): q = world('garden', 'garden', 0, 0, .8, "", 4); [ (q.evaluate(f"()=>{{at({x},{z},.5);sim(2)}}"), snap(q, f'garden{i}')) for i, (x, z) in enumerate([(0, 30), (0, -30), (25, 0), (-25, 10), (10, 60)]) ]
-ALL = dict(combat=combat, shelter=shelter, music=music, forge=forge, lock=lock, loot=loot, rain=rain, town=town, weapon=weapon, stars=stars, port=port, map=cmap, dive=dive, sea=sea, looks=looks, garden=garden)
+def free(name, boot, x, z, acts):
+    q = game("const h=__game.G.hero;h.lvl=16;const D=await import('/src/sea/isledata.js');h.sea={port:1,launched:1,v1:1,sunk:1,sailed:1,whale:1};const s=D.sea(h);" + boot + ";await to('port');__game.SEA.open('free',{port:1});window.V=()=>__game.SEA.voyage();window.go=async(t,f)=>{for(let i=0;i<t/.05;i++){const v=V();v.p.hp=v.p.max;f&&f(v);__game.G.sea&&__game.G.sea.tick(.05);if(i%8==0)await nap()}for(let k=0;k<3;k++)__game.dbg.seaDraw()};await go(2)")
+    q.evaluate("async([x,z])=>{const v=V(),F=v.fm.F;Object.assign(v.p,{x,z,yaw:0,v:6,sail:2});v.cut=1;F.wt=0;F.next=F.nextShip=F.talk=F.row=F.storm=F.whaleT=9999;await go(2)}", [x, z])
+    for i, a in enumerate(acts): q.evaluate('async()=>{' + a + '}'); snap(q, f'{name}{i}', True, False)
+def pirates(): free('pirates', "s.kit={ram:1,mortar:1,lamp:1};s.tro=['crabking'];s.crew={umka:{h:1},yuna:{h:1},klim:{h:1}};h.sea.ship={up:{hull:4,guns:4,sails:4},sail:'linen',ink:3}", -300, -980, ["await go(5)", "await go(3)", "await go(2.6)", "await go(3)"])
+def crew():
+    q = game("const h=__game.G.hero;h.lvl=16;const D=await import('/src/sea/isledata.js');h.sea={port:1,launched:1,v1:1,sunk:1};const s=D.sea(h);for(const k in D.ISLES)s.isles[k]=1;s.mate='umka';s.crew={umka:{h:2}};arm('u_frost','warrior');await to('isle_turtle');SKY.pin(.75);at(1.6,4.2,.5);sim(3)"); snap(q, 'crew0')
+    q.evaluate("async()=>{const V3=await import('/src/game/voxel.js'),T=await import('/src/sea/seatales.js'),W=__game.G.W;let i=0;for(const k of ['yuna','klim','lada','soika','omut']){const r=V3.creature('mate_'+k),a=-2.3+i*.95;r.g.position.set(1.6+Math.sin(a)*2.9,0,1.6+Math.cos(a)*2.3);r.yaw=r.yawT=a+Math.PI;W.group.add(r.g);W.anim.push((t,dt)=>r.update(dt,0));i++}at(1.6,4.6,Math.PI);__game.dbg.setZoom(.9);sim(2.5);__game.dbg.setZoom(.9);sim(.3)}"); snap(q, 'crew1')
+ALL = dict(pirates=pirates, crew=crew, combat=combat, shelter=shelter, music=music, forge=forge, lock=lock, loot=loot, rain=rain, town=town, weapon=weapon, stars=stars, port=port, map=cmap, dive=dive, sea=sea, looks=looks, garden=garden)
 for n in only or ALL:
     try: ALL[n]()
     except Exception as e: print('!!', n, str(e)[:500])

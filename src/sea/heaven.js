@@ -9,6 +9,15 @@ export const WEATHER = {
   blood: { zen: '#3a2c5a', hor: '#ff8a4a', cl: '#ffb070', cd: '#6a2c4a', sunC: '#ff9a50', sun: S(.55, .1), sI: 3, hs: '#c89ac0', hg: '#4a3040', hI: 1.35, deep: '#1a1c3c', shal: '#b0586a', cover: .58, fd: [130, 360], star: .15, glow: 0, sw: .62, rain: 0, wind: .7, mood: .5 },
   night: { zen: '#060a1e', hor: '#1c3a58', cl: '#2c4468', cd: '#0c1428', sunC: '#a8c8ff', sun: S(-.3, .42), sI: 1.1, hs: '#6f90d0', hg: '#0c2430', hI: 1.15, deep: '#020c1c', shal: '#0d4a5c', cover: .42, fd: [110, 340], star: 1, glow: 1, sw: .16, rain: 0, wind: .25, mood: .55 },
 }
+Object.assign(WEATHER, {
+  day: { ...WEATHER.open, zen: '#2a7ac8', hor: '#a4d4e8', cl: '#f4faff', cd: '#94bcd4', sunC: '#fff0c8', sun: S(-.42, .55), hs: '#c8e4ff', deep: '#07486a', shal: '#25c0b0', cover: .42, mood: .3 }, dusk: { ...WEATHER.open, zen: '#3a4a8a', hor: '#ffab70', cl: '#ffc8a0', cd: '#8a5a7a', sun: S(-.42, .16), sI: 2.5, deep: '#122a4c', shal: '#3a9a9a' },
+  mist: { ...WEATHER.open, zen: '#5a7078', hor: '#8fa4a8', cl: '#a8b8bc', cd: '#6a7c84', sunC: '#d8e8e8', sun: S(.3, .4), sI: 1, hs: '#a8c0c8', hI: 1.2, deep: '#143038', shal: '#3f7a78', cover: .9, fd: [18, 135], sw: .22, wind: .3, mood: .6 },
+  ash: { ...WEATHER.open, zen: '#4a3a48', hor: '#e08a5a', cl: '#c87a5a', cd: '#4a343c', sunC: '#ffb070', sun: S(.6, .2), sI: 1.9, hs: '#d8a898', deep: '#1c2434', shal: '#5a7a7a', cover: .72, fd: [90, 330], mood: .5 },
+  rose: { ...WEATHER.open, zen: '#7a5ab0', hor: '#ffb8c8', cl: '#ffe0e8', cd: '#b87aa8', sunC: '#ffd8d0', sun: S(-.5, .24), hs: '#f0c8e8', deep: '#2a2a6a', shal: '#6ac8d0', sw: .3, mood: .4 },
+  moss: { ...WEATHER.open, zen: '#4a6a58', hor: '#a8c08a', cl: '#c8d8a8', cd: '#5a7258', sunC: '#e8ffb0', sun: S(.4, .3), sI: 1.5, hs: '#b0d0a8', deep: '#12301f', shal: '#4f8a4a', cover: .7, fd: [50, 250], sw: .2, mood: .5 },
+  polar: { ...WEATHER.open, zen: '#4a78b8', hor: '#d8ecf8', cl: '#ffffff', cd: '#a0b8d0', sunC: '#f0f6ff', sun: S(-.3, .2), sI: 1.9, hs: '#d0e4ff', deep: '#0c3454', shal: '#6ad0e0', cover: .55, sw: .5, wind: .8, mood: .4 },
+  still: { ...WEATHER.open, zen: '#1c2a5a', hor: '#5a7ab0', cl: '#8aa0d0', cd: '#2a3a68', sunC: '#d8e8ff', sun: S(.2, .4), sI: 1.4, hs: '#90a8e0', deep: '#050c24', shal: '#1a4a6a', cover: .5, fd: [80, 300], star: .7, glow: .7, sw: .2, mood: .6 },
+})
 const COL = ['zen', 'hor', 'cl', 'cd', 'sunC', 'hs', 'hg', 'deep', 'shal'], NUM = ['sI', 'hI', 'cover', 'star', 'glow', 'sw', 'rain', 'wind', 'mood']
 const pack = w => { const o = {}; for (const k of COL) o[k] = new THREE.Color(w[k]); for (const k of NUM) o[k] = w[k]; o.sun = new THREE.Vector3(...w.sun).normalize(); o.fd = new THREE.Vector2(...w.fd); return o }
 export class Heaven {

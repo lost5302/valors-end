@@ -30,6 +30,12 @@ export const PAINT = {
   mine: { hull: ['#7a5232', '#6c4629', '#85603a'], tar: ['#2c241f', '#332a24'], band: '#2f7f86', trim: '#b07c2c', deck: ['#a37a4c', '#96703f', '#ae8656', '#8c673a'], mast: '#6e4a2c', sail: ['#eadfc4', '#dccfb0'], ink: '#2f7f86', lamp: '#ffc46a' },
   tsar: { hull: ['#2c2528', '#352c2f', '#251f23'], tar: ['#17131a', '#1d1820'], band: '#8a1f28', trim: '#a87c2a', deck: ['#6a5140', '#5d4738', '#745a47', '#533f32'], mast: '#3a2c28', sail: ['#8a2430', '#741c28'], ink: '#e8c25a', lamp: '#ff6a4a' },
 }
+Object.assign(PAINT, {
+  rat: { ...PAINT.mine, hull: ['#6a5a3a', '#5c4e32', '#786642'], band: '#8a7a2a', trim: '#8a7a4a', sail: ['#a89a70', '#988a62'], ink: '#3a2a1a', flag: '#4a4a2a', mark: 'skull' }, goose: { ...PAINT.mine, hull: ['#c8a878', '#b89868', '#d8b888'], band: '#c8623a', trim: '#e8c05a', sail: ['#fff4dc', '#f4e4c4'], ink: '#d88a3a', flag: '#c8623a', mark: 'sun' },
+  widow: { ...PAINT.tsar, hull: ['#241c2c', '#2c2234', '#1e1726'], band: '#6a4a9a', trim: '#8a6ab0', sail: ['#1e1826', '#2a2234'], ink: '#b08af0', lamp: '#b08aff', flag: '#1a1420', mark: 'star' }, silent: { ...PAINT.tsar, hull: ['#5a5a64', '#50505a', '#66666f'], band: '#3a3a44', trim: '#7a7a86', sail: ['#8a8a94', '#7c7c86'], ink: '#3a3a44', lamp: '#d8e8f0', flag: '#4a4a54', mark: 'wave' },
+  law: { ...PAINT.tsar, hull: ['#4a1820', '#561e28', '#3e141a'], band: '#e8c25a', trim: '#e8c25a', sail: ['#e8dcc0', '#d8ccb0'], ink: '#a82a3a', lamp: '#ffd86a' }, ghost: { hull: ['#4a7a74', '#406c66', '#548a82'], tar: ['#24403e', '#1e3634'], band: '#8affe8', trim: '#8ac8bc', deck: ['#5a8a82', '#4e7c74', '#66968e', '#46706a'], mast: '#3a625c', sail: ['#9adcd0', '#84c8bc'], ink: '#2a5a54', lamp: '#8affe8', flag: '#2a5a54', mark: 'crown' },
+  trade: { ...PAINT.mine, hull: ['#8a5a3a', '#7c5034', '#986444'], band: '#3a8a5a', trim: '#d8b45a', sail: ['#f4e0b0', '#e4d0a0'], ink: '#3a8a5a', flag: '#3a8a5a', mark: 'anchor' }, corsair: { ...PAINT.mine, hull: ['#3a2c28', '#443430', '#30241f'], band: '#a83a34', trim: '#8a6a3a', sail: ['#2a2428', '#221d21'], ink: '#d8c8a8', flag: '#141014', mark: 'skull', lamp: '#ff8a4a' },
+})
 const tex = c => { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; return t }
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c }
 const CROWN = ['..#...#...#..', '..##..#..##..', '..###.#.###..', '..#########..', '.............', '..####.####..', '..####..###..'], EYE = ['....#.#.#....', '...#######...', '.............', '...#######...', '.##.......##.', '#...#####...#', '.##.......##.', '...#######...']
@@ -53,7 +59,7 @@ export const SAILS = { linen: ['Лён', ['#eadfc4', '#dccfb0']], night: ['Но�
 export const INKS = ['#2f7f86', '#e8dcc0', '#1c2028', '#c8a83a', '#a83a34', '#7affe8', '#d8a0e0', '#5a8a3a'], FLAGS = ['#1c2a38', '#a83a34', '#e8dcc0', '#2f7f86', '#3a2a4a', '#c8a83a', '#2f5a3a', '#0f0d12']
 export const FIGS = { horse: 'Деревянный конь', whale: 'Кит', serpent: 'Змея Сада', maid: 'Женщина с фонарём', wolf: 'Седой волк', nail: 'Последний Гвоздь' }
 export const DEF = { name: 'Второе Утро', hull: 'oak', sail: 'linen', ink: 0, flag: 0, mark: 'crown', fig: 'horse', up: {} }
-export const lookOf = o => { const q = { ...DEF, ...o }; return { paint: { hull: (HULLS[q.hull] || HULLS.oak)[1], sail: (SAILS[q.sail] || SAILS.linen)[1], ink: INKS[q.ink] || INKS[0], band: INKS[q.ink] || INKS[0], flag: FLAGS[q.flag] || FLAGS[0] }, mark: MARKS[q.mark] ? q.mark : 'crown', fig: FIGS[q.fig] ? q.fig : 'horse' } }
+export const lookOf = (o, save) => { const q = { ...DEF, ...o }; return { kit: save?.kit || {}, tro: save?.tro || [], up: q.up || {}, paint: { hull: (HULLS[q.hull] || HULLS.oak)[1], sail: (SAILS[q.sail] || SAILS.linen)[1], ink: INKS[q.ink] || INKS[0], band: INKS[q.ink] || INKS[0], flag: FLAGS[q.flag] || FLAGS[0] }, mark: MARKS[q.mark] ? q.mark : 'crown', fig: FIGS[q.fig] ? q.fig : 'horse' } }
 const FIG = {
   horse(b, P) { b(0, 3.9, -14.3, .62, 1.4, .8, '#b8854a', .5); b(0, 4.7, -14.9, .56, .7, .8, '#c49254', .2); b(0, 4.5, -15.5, .46, .46, .8, '#c49254', .35); for (const s of [-1, 1]) { b(s * .2, 5.2, -14.7, .14, .36, .14, '#b8854a'); b(s * .29, 4.8, -15.1, .06, .13, .15, '#7affe8', 0, 0, 0, 1) } for (let i = 0; i < 5; i++) b(0, 5 - i * .34, -14.35 + i * .13, .16, .36, .34, P.band) },
   whale(b, P) { b(0, 4.2, -14.9, 1.3, 1.1, 1.9, '#37606f', .25); b(0, 3.75, -15.1, 1.1, .4, 1.7, '#c8d8d8', .25); for (const s of [-1, 1]) { b(s * .67, 4.3, -15.4, .06, .18, .22, '#ffc85a', 0, 0, 0, 1); b(s * .9, 3.7, -14.6, .7, .12, .5, '#2f5260', 0, 0, -s * .5) } b(0, 5, -14.6, .2, .6, .2, '#8affe8', 0, 0, 0, 1); void P },
@@ -62,11 +68,31 @@ const FIG = {
   wolf(b, P) { b(0, 4, -14.4, .8, 1.2, 1, '#8a8a94', .45); b(0, 4.8, -14.9, .72, .7, .8, '#a0a0aa'); b(0, 4.62, -15.45, .4, .34, .6, '#c8c8d0'); b(0, 4.7, -15.77, .18, .14, .1, '#1a1a20'); for (const s of [-1, 1]) { b(s * .24, 5.3, -14.75, .18, .36, .14, '#8a8a94'); b(s * .2, 4.95, -15.28, .12, .1, .08, '#ffe08a', 0, 0, 0, 1) } void P },
   nail(b, P) { b(0, 4.4, -15.3, .34, .34, 3.2, '#c8d0d8', .3); b(0, 3.95, -13.8, .9, .9, .26, '#9aa4b0', .3); b(0, 4.92, -17, .18, .18, .7, '#e8f0f8', .3); void P },
 }
+// Снаряжение и трофеи: каждая вещь видна на корабле
+function KITS(b, line, r, P, o) {
+  const K = o.kit || {}, U = o.up || {}, Tr = o.tro || []
+  if (K.ram) { for (let i = 0; i < 6; i++) b(0, .5 + i * .12, -13.6 - i * .55, 1.1 - i * .17, .9 - i * .12, .62, i % 2 ? '#8a94a0' : '#6a7480', -.1); b(0, 1.24, -17, .2, .24, .6, '#e8f0f8') }
+  if (K.copper) for (let z = -10; z < 11; z += 1.3) for (const s of [-1, 1]) { const w = halfAt(z) * .86; for (let y = 0; y < 3; y++) b(s * (w + .08 + y * .12), .3 + y * .5, z, .1, .46, 1.24, ['#c87a4a', '#b86a3e', '#d88a58'][(y + (z | 0) + 20) % 3]) }
+  if (K.mortar) { b(0, 3.35, -11.2, 1.5, .5, 1.3, P.mast); b(0, 3.95, -11.2, 1, 1, 1, '#33333c', -.6); b(0, 4.4, -11.55, 1.1, .3, 1.1, '#4a4a56', -.6); b(0, 4.5, -11.62, .6, .2, .6, '#0c0c10', -.6) }
+  if (K.lamp) { b(0, 8.4, -7.4, .9, .16, .9, P.trim); b(0, 7.9, -7.4, .7, .9, .7, '#8affe8', 0, 0, 0, 1); b(0, 7.35, -7.4, .9, .16, .9, P.trim) }
+  if (K.hold) for (const [x, z] of [[-1.9, -4.9], [2, -5.4], [-2.4, 6.9], [2.3, 7.2]]) { const y = z > 5 ? 3.7 : 2.2; b(x, y + .42, z, .84, .84, .84, '#8a6240'); b(x, y + .42, z, .9, .14, .9, '#5a3e28') }
+  if (K.fire) for (const z of GUNS) for (const s of [-1, 1]) b(s * (halfAt(z) - 1.6), 2.4, z + .7, .4, .4, .4, '#ff7a2e', 0, 0, 0, 1)
+  if (K.harpoon) { b(-.9, 3.6, -11.6, .3, 1, .3, P.mast); b(-.9, 4.2, -11.9, .3, .3, 2.2, '#5a6470'); b(-.9, 4.3, -13.4, .12, .12, 1.6, '#c8d8e4'); b(-.9, 3.3, -10.6, .8, .6, .8, '#c8b088') }
+  if ((U.hull || 0) >= 3) for (let z = -8.6; z < 10; z += 2.4) for (const s of [-1, 1]) b(s * (halfAt(z) + .16), 2, z, .16, .8, 1.5, '#5a626e'); if ((U.hull || 0) >= 5) for (let z = -8.6; z < 10; z += 2.4) for (const s of [-1, 1]) b(s * (halfAt(z) + .26), 2, z, .1, .26, .5, P.trim)
+  if ((U.guns || 0) >= 4) for (const s of [-1, 1]) for (const z of [6.4, 10.2]) { b(s * (halfAt(z) - .3), 5.3, z, 1.3, .3, .3, '#3a3a44'); b(s * (halfAt(z) - .1), 4.9, z, .2, .6, .2, '#4a4a52') }
+  if ((U.sails || 0) >= 4) { for (const s of [-1, 1]) line([s * 4.3, 9.4, -1.2], [s * 6, 8.6, -.9], .14, P.mast) ; for (let i = 0; i < 8; i++) b(-1.4 + i * .4, 15.7, -.9, .3, .24, .06, i % 2 ? P.trim : P.ink) }
+  if (Tr.includes('kraken')) for (let i = 0; i < 26; i++) { const a = i * .62, R = .56 - i * .008; b(sin(a) * R, 3 + i * .27, -.9 + cos(a) * R, .44 - i * .011, .34, .44 - i * .011, i % 3 ? '#8a3a6a' : '#a84a80', 0, a); if (i % 2) b(sin(a) * (R + .24), 3 + i * .27, -.9 + cos(a) * (R + .24), .12, .14, .12, '#f0c8dc') }
+  if (Tr.includes('serpent')) { for (const s of [-1, 1]) { line([s * 1.4, 2.6, -12.4], [s * .9, 2.2, -16.4], .34, '#e8e0c8'); for (let i = 0; i < 5; i++) b(s * (1.34 - i * .1), 2.9, -12.9 - i * .8, .14, .5, .2, '#ffffff', 0, 0, s * .2) } line([.9, 2.2, -16.4], [-.9, 2.2, -16.4], .34, '#e8e0c8') }
+  if (Tr.includes('crabking')) for (const s of [-1, 1]) { b(s * 2.6, 6, 12.6, .5, 1.6, .5, '#b8402c', 0, 0, s * .4); b(s * 3, 7.2, 12.6, 1, 1, .6, '#d8583c'); b(s * 3.3, 7.9, 12.6, .3, .8, .5, '#d8583c') }
+  if (Tr.includes('siren')) { b(-2.4, 4.4, 9.2, .5, .5, 1, '#ffd0d8', .4, .4); b(-2.4, 4.6, 8.6, .8, .8, .4, '#ff9ab8', .4, .4) }
+  if (Tr.includes('nobody')) for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI; b(cos(a) * .8, 5 + sin(a) * .8, 4.12, .46, .14, .14, '#7a9a90', 0, 0, a + PI / 2); if (i % 2) b(cos(a) * .4, 5 + sin(a) * .4, 4.12, .8, .08, .08, '#8affe8', 0, 0, a) }
+  if (Tr.includes('ferapont')) { b(2.4, 7.6, 11.9, .12, 3.4, .12, P.mast); for (let i = 0; i < 5; i++) b(2.4, 8.4 - i * .3, 12.4 + i * .1, .06, .3, 1.1 - i * .2, '#a82a3a') }
+}
 // Первый шаг стройки: киль и рёбра на стапеле
 export function makeKeel() { const B = bricks(6), { b, line } = B, g = new THREE.Group(); b(0, -1.5, -1, .5, .6, 25, '#6a4a30'); line([0, -1.6, -12.5], [0, 4, -14.6], .45, '#6a4a30'); line([0, -1.6, 11.5], [0, 4.4, 12.2], .45, '#5a3e28'); for (let z = -11.5; z < 11.6; z += 1.55) for (const s of [-1, 1]) { const w = halfAt(z), P = [[.1, -1.3], [w * .55, -1], [w * .82, 0], [w * .97, 1.4], [w, 3 + .5 * (z / 13) ** 2]]; for (let i = 0; i < 4; i++) line([s * P[i][0], P[i][1], z], [s * P[i + 1][0], P[i + 1][1], z], .24, ['#a37a4c', '#8a6440', '#96703f'][(i + (z | 0)) & 1 ? 1 : 0]) } for (const s of [-1, 1]) for (let z = -9; z < 9; z += 2.2) if ((z | 0) % 3) line([s * halfAt(z), 1.6, z], [s * halfAt(z + 2.2), 1.6, z + 2.2], .16, '#c09060'); g.add(B.mesh()); return { g, sails: [], guns: { L: [], R: [] }, update() { }, set sail(v) { }, set see(v) { }, hole() { } } }
 // o.st: 1 корпус, 2 ещё мачты, 3 готов
 export function makeShip(kind = 'mine', o = {}) {
-  const P = { ...PAINT[kind], ...o.paint }, st = o.st || 3, B = bricks(kind === 'mine' ? 5 : 8), { b, line, r, pick } = B, g = new THREE.Group(), T = P.trim, tsar = kind !== 'mine'
+  const P = { ...PAINT[kind], ...o.paint }, st = o.st || 3, B = bricks(kind === 'mine' ? 5 : 8), { b, line, r, pick } = B, g = new THREE.Group(), T = P.trim, tsar = kind === 'tsar' || kind === 'law'; if (P.mark && !o.mark) o = { ...o, mark: P.mark }
   // ── корпус ──
   for (let y = -1.5, j = 0; y < 5.8; y += .33, j++) {
     const z0 = -BOW + max(0, 2.2 - y) * .95, fl = y < 2 ? .56 + .44 * min(1, (y + 1.6) / 3.2) ** .7 : 1 - (y - 2) * .018
@@ -99,7 +125,7 @@ export function makeShip(kind = 'mine', o = {}) {
   }
   // ── фигура на носу ──
   if (tsar) { b(0, 4.1, -14.6, 1.1, 1.3, .9, '#c8b8a0'); b(-.27, 4.2, -15.06, .24, .16, .08, '#120c10'); b(.27, 4.2, -15.06, .24, .16, .08, '#120c10'); b(0, 3.72, -15.06, .5, .07, .08, '#120c10'); b(0, 4.9, -14.6, 1.3, .3, 1.1, T); for (const q of [-.5, 0, .5]) b(q, 5.25, -14.8, .22, .5, .3, T) }
-  else if (st >= 3) FIG[o.fig || 'horse'](b, P)
+  else if (st >= 3) { FIG[o.fig || 'horse'](b, P); KITS(b, line, r, P, o) }
   g.add(B.mesh())
   // ── пушки отдельно: они откатываются ──
   const guns = { L: [], R: [] }; if (st >= 3) for (const s of [-1, 1]) for (const z of GUNS) { const Q = bricks(3), X = halfAt(z), G2 = new THREE.Group(); Q.b(0, .28, 0, .95, .26, .62, P.mast); for (const a of [-.32, .32]) for (const c of [-.3, .3]) Q.b(a, .12, c, .26, .26, .12, P.tar[0]); Q.b(.35, .58, 0, 1.7, .32, .32, '#3a3a44'); Q.b(1.15, .58, 0, .2, .42, .42, '#55555f'); Q.b(-.45, .58, 0, .22, .4, .4, T); G2.add(Q.mesh()); G2.position.set(s * (X - .75), 2.2, z); G2.rotation.y = s > 0 ? 0 : PI; g.add(G2); guns[s > 0 ? 'R' : 'L'].push({ g: G2, x0: s * (X - .75), z, k: 0, s }) }

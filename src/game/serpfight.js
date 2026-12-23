@@ -5,6 +5,7 @@ import { G, E } from './engine.js'
 import * as R from './rules.js'
 import { parseFx } from './moves.js'
 import { S } from '../store.js'
+import { seaPlan, seaPhase } from '../sea/bosses.js'
 const BIG = k => k === 'ssaera' || k === 'oldskin'
 const PLAN = {
   tail: { title: 'удар хвостом', mv: c => ['ana_tail', `arc ${c} x2.1`, 'rocks #14383c #8a7e60 x1.2', `ring ${c} @.1 x2`], hit: st => { st.chill = Math.max(st.chill || 0, 1); return 'Земля уходит из-под ног' } },
@@ -12,7 +13,7 @@ const PLAN = {
 }
 // что сделает змея в этот ход
 export function plan(m, st, co) {
-  if (!BIG(m.kind)) return null; const t = st.turn || 0, c = m.kind === 'oldskin' ? '#f0e8d0' : m.shed ? '#ffd04a' : '#3ff0d8'; if (st.heavy) return m.kind === 'ssaera' ? { id: 'coil', title: 'удушье', hit: q => { q.coil = 2; return 'Кольца сомкнулись! Обороняйтесь, чтобы вырваться' } } : null
+  if (!BIG(m.kind)) return co ? null : seaPlan(m, st); const t = st.turn || 0, c = m.kind === 'oldskin' ? '#f0e8d0' : m.shed ? '#ffd04a' : '#3ff0d8'; if (st.heavy) return m.kind === 'ssaera' ? { id: 'coil', title: 'удушье', hit: q => { q.coil = 2; return 'Кольца сомкнулись! Обороняйтесь, чтобы вырваться' } } : null
   if (t % 3 !== 1) return null; const l = m.kind === 'oldskin' ? ['tail', 'rain'] : ['gaze', 'tail', 'rain'], id = l[((t / 3) | 0) % l.length]; if (id === 'gaze') return { id }; void co; return { id, ...PLAN[id], mv: PLAN[id].mv(c) }
 }
 // взгляд вместо удара: кто атакует в свой следующий ход, окаменеет
@@ -26,7 +27,7 @@ export async function acted(a, r) {
 export async function squeeze() { const st = G.bs, h = G.hero; if (!(st.coil > 0) || h.hp <= 1) return; const n = Math.max(2, Math.round(R.derive(h).hp * .07)); h.hp = Math.max(1, h.hp - n); G.hurt = true; E.hero().flash('#3ff0d8'); E.hero().play('hit'); E.pop(G.bh, '−' + n, 'burn'); E.shake(.25); sfx('hurt'); E.bset({ st: { ...st }, say: `Кольца сжимаются: ${n} урона. Обороняйтесь, чтобы вырваться` }); await E.wait(380) }
 // половина здоровья: змея сбрасывает кожу
 export async function shed(m) {
-  const mob = m.st; if (m.kind !== 'ssaera' || m.shed || !mob || mob.hp <= 0 || mob.hp > mob.max * .5) return; m.shed = 1; const p = m.g.position, st = G.bs; E.bset({ say: 'Чешуя трескается от головы до хвоста…' }); E.shake(1); sfx('door'); buzz('heavy'); const a = m.rig.play('ana_shed'); await a.hit; m.rig.gold?.(1); m.rig.flash('#fff0b0'); E.shake(1.1); sfx('crit')
+  const mob = m.st; if (await seaPhase(m)) return; if (m.kind !== 'ssaera' || m.shed || !mob || mob.hp <= 0 || mob.hp > mob.max * .5) return; m.shed = 1; const p = m.g.position, st = G.bs; E.bset({ say: 'Чешуя трескается от головы до хвоста…' }); E.shake(1); sfx('door'); buzz('heavy'); const a = m.rig.play('ana_shed'); await a.hit; m.rig.gold?.(1); m.rig.flash('#fff0b0'); E.shake(1.1); sfx('crit')
   for (const f of ['petals #c8d0a0 #f0f8c8 #8a9a6a x2.4', 'pillar #ffd04a #fff6d0 #ffffff x2', 'ring #ffe08a x2.6', 'ring #ffffff @.15 x3']) E.fx().play({ ...parseFx(f), x: p.x, z: p.z, dx: 0, dz: 1, ang: 0 }); G.W.emit?.(p.x, 1.6, p.z, ['#ffd04a', '#fff6d0', '#c8d0a0'], 90, { v: 5, up: 4, g: 2, size: .18, life: 1.4, spread: 1.4 })
   for (const k of ['burn', 'venom', 'bleed', 'slow', 'weak', 'mark', 'sunder', 'stun']) st[k] = 0; st.heavy = 0; mob.hit += 1; mob.k *= 1.06; if (!S.battle?.co) mob.hp = Math.min(mob.max, Math.round(mob.hp + mob.max * .08)); await a.done; E.pop([p.x, p.z], 'новая кожа', 'heal'); E.bset({ mob: { ...mob }, st: { ...st }, say: 'Ссаэра сбросила кожу! Раны исчезли, она стала быстрее' }); await E.wait(700)
 }

@@ -7,6 +7,7 @@ import { sfx, buzz } from '../sfx.js'
 import { prop } from './voxel.js'
 import * as R from './rules.js'
 import * as LK from './lock.js'
+import * as DG from '../sea/digs.js'
 
 let E = null, G = null, sparks = null, A = null
 export function init(o) { E = o.E; G = o.G; sparks = o.sparks }
@@ -179,4 +180,5 @@ export function axis(v) { A?.axis?.(v) }
 export function alt() { A?.alt?.() }
 // замок сундука: сцена в game/lock.js
 export function lock(c, tier, done) { if (A) return; LK.start({ E, G, sparks, begin, end, hud }, c, tier, done) }
+export const dig = (at, done) => { if (!A) DG.dig({ E, G, sparks, begin, end, hud }, at, done) }, beam = done => { if (!A) DG.beam({ E, G, sparks, begin, end, hud }, done) }
 export function quit() { if (A?.leave) return void A.leave(); if (A && !A.done) A.done = () => toast('Вы отошли. Монеты остались у хозяина', 'warn'); end() }

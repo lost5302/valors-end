@@ -23,6 +23,6 @@ async function swap() {
 export async function resume() {
   const nw = ss.get('valor:news'); if (typeof nw === 'string') { ss.set('valor:news', null); set({ upd: { msg: nw, done: 1 } }); setTimeout(() => set({ upd: null }), 9000) }
   const r = ss.get(RK); ss.set(RK, null); if (!r || Date.now() - r.at > 12e4 || S.screen !== 'create') return; const h = S.roster?.find(x => x.id === r.id); if (!h) return
-  cloud.enter(h); if (OUT.includes(r.loc) && S.loc !== r.loc) await travel(r.loc); if (S.loc === r.loc && Number.isFinite(r.x) && !G.W.blocked(r.x, r.z, .38)) G.pos.set(r.x, 0, r.z); toast('Игра обновлена', 'good')
+  cloud.enter(h); if ((OUT.includes(r.loc) || r.loc?.startsWith?.('isle_') && r.loc !== 'isle_abyss') && S.loc !== r.loc) await travel(r.loc); if (S.loc === r.loc && Number.isFinite(r.x) && !G.W.blocked(r.x, r.z, .38)) G.pos.set(r.x, 0, r.z); toast('Игра обновлена', 'good')
 }
 export function watchUpdates() { if (!ME || !/^https?:$/.test(location.protocol)) return; setInterval(look, EVERY); setInterval(swap, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) look() }); setTimeout(look, 4000) }
