@@ -141,6 +141,8 @@ Object.assign(DRAW, {
   arrows: R => { for (const y of [3, 9]) { Ln(R, 1, y + 3, 11, y, '#c9a26a', 1); R(11, y - 2, 4, 3, '#eef2f4'); R(0, y + 2, 3, 3, '#9ad0b8') } },
   leaf: R => { Ball(R, 9, 6, 5, '#4f8a48'); R(3, 8, 5, 5, '#4f8a48'); Ln(R, 1, 14, 12, 3, '#bfe08a', 1); R(9, 3, 3, 2, '#8fc05a') },
   heart: R => { DRAW.con(R); Ln(R, 1, 14, 13, 2, '#eef2f4', 1); R(12, 1, 3, 3, '#eef2f4') },
+  // d20 в мастерскую кубика: шестиугольник, грань с двадцаткой
+  d20: R => { for (let j = 0; j < 14; j++) { const w = j < 4 ? 4 + j * 2 : j > 9 ? 4 + (13 - j) * 2 : 12; R(8 - w / 2, 1 + j, w, 1, '#8f2f35') } for (let j = 0; j < 7; j++) R(8 - j, 4 + j, j * 2, 1, '#b84a4a'); R(4, 11, 8, 1, '#5d1a22'); R(6, 7, 1, 3, '#fbeeda'); R(6, 7, 2, 1, '#fbeeda'); R(7, 8, 1, 1, '#fbeeda'); R(9, 7, 2, 3, '#fbeeda'); R(10, 8, 0, 1, '#b84a4a'); R(8, 1, 1, 1, '#ffd86a') },
   sky: R => { Ball(R, 8, 8, 7, '#1b2348'); for (const [x, y, w] of [[4, 4, 2], [11, 5, 1], [6, 10, 1], [10, 11, 2], [8, 2, 1]]) R(x, y, w, w, '#ffffff'); R(7, 5, 2, 6, '#ffe9a0'); R(5, 7, 6, 2, '#ffe9a0'); R(7, 7, 2, 2, '#ffffff') },
 })
 const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('') }

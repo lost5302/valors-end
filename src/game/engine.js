@@ -28,7 +28,7 @@ import { shotMesh, shotAt, TIME, SPIN } from '../style/shots.js'
 import { SIG, relicDrop } from './relics.js'
 import { Effects } from './fx.js'
 import * as QB from './quests.js'
-import { makeD20 } from './d20.js'
+import * as DL from './dicelook.js'
 import { cloud } from '../net/cloud.js'
 import { buildVillage } from './village3d.js'
 import * as ST from './steward.js'
@@ -74,7 +74,7 @@ export function mount(canvas, labels) {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth > 900 ? 2048 : 1536, innerWidth > 900 ? 2048 : 1536); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.radius = 2.6; if ('intensity' in sun.shadow) sun.shadow.intensity = .8; sun.shadow.normalBias = .05
   lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit, scene, hemi, sun }); ACT.init({ E, G, sparks }); ATM.init(scene); fx = new Effects(scene); trails = new Trails(scene)
-  dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = makeD20(); d20.mesh.visible = false; dScene.add(d20.mesh)
+  dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = {}
   addEventListener('resize', resize); resize()
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
   // камера фиксирована: жесты и колесо ничего не вращают
@@ -294,7 +294,7 @@ export function tick(dt) {
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
   lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = look?.near ? 6 : 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = lampK * l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
-  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
+  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), dk: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
 // цвет каждого места: [тени, свет, насыщенность]; погода подмешивает своё
 const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], isle: ['#143a68', '#fff2cc', 1.16], abyss: ['#02303a', '#a8fff0', 1.1], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
@@ -321,7 +321,7 @@ let look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, near: o.near, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
 export function draw() {
   drawStage()
-  frame++; if (quality > .6 ? frame % 2 : !(frame % 3)) ren.shadowMap.needsUpdate = true; post.render(ren, scene, cam, T); if (d20.mesh.visible) { ren.clearDepth(); ren.render(dScene, dCam) } drawLabels()
+  frame++; if (quality > .6 ? frame % 2 : !(frame % 3)) ren.shadowMap.needsUpdate = true; post.render(ren, scene, cam, T); if (d20.g?.visible) { ren.clearDepth(); ren.render(dScene, dCam) } drawLabels()
 }
 
 // ─── Мобы ───
@@ -378,22 +378,25 @@ async function chest(c, wild, pick) {
 function give(it, got) { R.where.have?.push(it.icon); if (G.hero.inv.length >= R.BAG) { G.hero.gold += R.sellPrice(it); got.full = true } else { G.hero.inv.push(it); got.items.push(it) } }
 
 // ─── Бросок d20 ───
-export async function roll({ who, title, bonus, dc, crit = 20, vs = 'Сложность' }) {
+export async function roll({ who, title, bonus, dc, crit = 20, vs = 'Сложность', look }) {
   const value = G.force?.length ? G.force.shift() : R.d20()
   set({ roll: { who, title, bonus, dc, value: null, vs } }); sfx('dice'); buzz('light')
-  const m = d20.mesh; m.visible = true; m.material.map = who === 'me' ? d20.skins.me : d20.skins.foe; m.material.needsUpdate = true
-  dieAnim = { t: 0, dur: 1.05, ax: new THREE.Vector3(Math.random() - .5, 1, Math.random() - .5).normalize(), to: d20.target(value), side: who === 'me' ? -1 : 1, spin: 15 + Math.random() * 5 }
+  const D = dieFor(who === 'me' ? DL.look(G.hero) : look || DL.FOE); d20 = D; D.reset(); D.g.visible = true
+  dieAnim = { t: 0, dur: 1.05, ax: new THREE.Vector3(Math.random() - .5, 1, Math.random() - .5).normalize(), to: D.target(value), side: who === 'me' ? -1 : 1, spin: 15 + Math.random() * 5 }
   await wait(1080); const isC = value >= crit, isF = value === 1
   set({ roll: { who, title, bonus, dc, value, vs, crit: isC, fumble: isF, ok: isC || R.passes(value, bonus, dc) } })
-  if (isC) { m.material.map = d20.skins.gold; sfx('crit'); buzz('good'); shake = .35 } else if (isF) { m.material.map = d20.skins.bad; sfx('fumble'); buzz('bad') }
-  await wait(isC || isF ? 1050 : 720); m.visible = false; dieAnim = null; set({ roll: null })
+  D.land(isC, isF); if (isC) { sfx('crit'); buzz('good'); shake = .35 } else if (isF) { sfx('fumble'); buzz('bad') }
+  await wait(isC || isF ? 1250 : 720); D.g.visible = false; dieAnim = null; set({ roll: null })
   return value
 }
+// свой кубик героя собирается по его виду и хранится, пока вид не поменяли; кубики соперников — по одному на вид
+const dice = new Map()
+function dieFor(l) { const k = DL.keyOf(l); let D = dice.get(k); if (!D) { if (dice.size > 4) { const [k0, d0] = dice.entries().next().value; d0.dispose(); dice.delete(k0) } D = DL.makeDie(l).attach(dScene); D.g.visible = false; dice.set(k, D) } return D }
 function die(dt) {
-  const a = dieAnim, m = d20.mesh; if (!a) return
-  a.t += dt; const q = Math.min(1, a.t / a.dur), e = 1 - (1 - q) ** 3, portrait = dCam.aspect < .8, s = portrait ? .52 : .66
-  const free = new THREE.Quaternion().setFromAxisAngle(a.ax, (1 - e) * a.spin); m.quaternion.copy(free.multiply(a.to))
-  const bounce = Math.abs(Math.cos(q * Math.PI * 2.5)) * (1 - q) ** 1.4; m.position.set(a.side * (1 - e) * 3.2 * dCam.aspect, (portrait ? 1.25 : 1.05) + bounce * 1.7, 0); m.scale.setScalar(s * (S.roll?.crit ? 1.18 + Math.sin(T * 14) * .05 : 1))
+  for (const D of dice.values()) if (D.g.visible || D === d20) D.update(dt, T)
+  const a = dieAnim; if (!a || !d20.move) return
+  a.t += dt; const q = Math.min(1, a.t / a.dur), portrait = dCam.aspect < .8; a.s = (portrait ? .52 : .66) * (S.roll?.crit ? 1.18 + Math.sin(T * 14) * .05 : 1)
+  d20.move(a, q, dCam.aspect, portrait); if (a.slam) { a.slam = 0; shake = .3 }
 }
 
 // ─── Пошаговый бой: игрок бросает, потом бросает враг ───

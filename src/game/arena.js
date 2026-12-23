@@ -1,5 +1,6 @@
 // Поединки на арене и тренировка на манекене.
 // Сеть: каждый рассылает своё состояние du. ask — вызов, yes — согласие, go — бой и список своих ходов, no — отказ.
+import * as DL from './dicelook.js'
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import * as R from './rules.js'
@@ -62,7 +63,7 @@ async function run(a) {
 }
 async function show(a, r, mine) {
   const A = r.a, q = r.r, hero = E.hero(), [rig, oth, from, to] = mine ? [hero, a.m.rig, G.bh, G.bm] : [a.m.rig, hero, G.bm, G.bh], me = a.d.h[r.who], foe = a.d.h[1 - r.who], pop = E.pop
-  G.force = [r.roll]; await roll({ who: mine ? 'me' : 'foe', title: `${me.name}: ${A.name}`, bonus: A.bonus, dc: A.dc, crit: A.crit })
+  G.force = [r.roll]; await roll({ who: mine ? 'me' : 'foe', title: `${me.name}: ${A.name}`, bonus: A.bonus, dc: A.dc, crit: A.crit, look: mine ? null : DL.unpack(peer(a.to)?.dk) })
   if (A.mult) {
     const sty = style(me.cls, A, me.eq.weapon?.icon, q.crit)
     await E.strike({ who: mine ? 'me' : 'foe', rig, from, frig: oth, to, move: sty, dodges: HERO_DODGE[foe.cls], fatal: foe.hp <= 0, outcome: q.crit ? 'crit' : q.ok ? 'hit' : 'miss', onHit() { if (q.ok) { if (q.crit) { E.shake(.6); G.W.cheer?.() } q.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx(mine ? 'hit' : 'hurt'); pop([to[0] + (i - (q.parts.length - 1) / 2) * .5, to[1]], r.ward ? 'щит' : '−' + n, r.ward ? 'miss' : q.crit ? 'crit' : mine ? 'dmg' : 'hurt') }, (sty.gaps[i] ?? i * .15) * (G.fast ? 6 : 1000))); if (!mine) buzz('heavy') } else { sfx('miss'); pop(to, 'мимо', 'miss') } } })

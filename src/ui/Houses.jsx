@@ -85,7 +85,7 @@ export function Dice({ h }) {
     <div className="dicebox"><div><small>Вы</small><b className={roll?.live ? 'spin' : roll && roll.me === 20 ? 'nat' : ''}>{roll ? roll.me : '?'}</b></div><span>против</span><div><small>Яков</small><b className={roll?.live ? 'spin' : ''}>{roll ? roll.him : '?'}</b></div></div>
     {roll?.say && <p className={roll.win ? 'boon' : 'hint'}>{roll.say}{roll.win ? ` +${roll.win}` : ''}</p>}
     <div className="bets" role="group" aria-label="Ставка">{bets.map(b => <button key={b} className={b === bet ? 'on' : ''} onClick={() => setBet(b)} disabled={spin}><Gold n={b} /></button>)}</div>
-    <p><button className="cta" disabled={spin || h.gold < bet} onClick={go}>{spin ? 'Кости летят…' : 'Бросить кость'}</button></p><p className="hint">За столом: побед {run.w}, проигрышей {run.l}. Дом всегда немного богаче гостей.</p></Panel>
+    <p><button className="cta" disabled={spin || h.gold < bet} onClick={go}>{spin ? 'Кости летят…' : 'Бросить кость'}</button></p><p className="hint">За столом: побед {run.w}, проигрышей {run.l}. Дом всегда немного богаче гостей.</p><button className="skybtn" onClick={() => set({ panel: { id: 'dicecraft' } })}><span><b>Мастер костей Фортунат</b><small>Соберёт вам кость на заказ: форма, камень, огонь, руны</small></span></button></Panel>
 }
 
 // ─── Дом-музей коллекционера Евсея ───
