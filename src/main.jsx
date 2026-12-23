@@ -1,3 +1,5 @@
+import * as SEA from './sea/voyage.js'
+import { sea as water } from './sea/water.js'
 import * as SW from './game/swim.js'
 import * as GP from './game/gardenplay.js'
 import React from 'react'
@@ -19,5 +21,5 @@ async function telegram() { // SDK Telegram грузим только внутр
   const inset = () => { const a = t.safeAreaInset || {}, b = t.contentSafeAreaInset || {}, r = document.documentElement.style; r.setProperty('--sat', (a.top || 0) + (b.top || 0) + 'px'); r.setProperty('--sab', (a.bottom || 0) + (b.bottom || 0) + 'px') }
   inset(); t.onEvent?.('safeAreaChanged', inset); t.onEvent?.('contentSafeAreaChanged', inset)
 }
-if (import.meta.env.DEV || import.meta.env.VITE_DEBUG) window.__game = { dbg, G, S, set, travel, act, SW, GP }
+if (import.meta.env.DEV || import.meta.env.VITE_DEBUG) window.__game = { dbg, G, S, set, travel, act, SW, GP, SEA, water }
 telegram().finally(() => createRoot(document.getElementById('root')).render(<App />))

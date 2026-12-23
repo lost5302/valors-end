@@ -1,0 +1,45 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { use, set, S } from '../store.js'
+import { Pad, touch } from './Hud.jsx'
+import { Panel, Face, Gold } from './bits.jsx'
+import * as V from '../sea/voyage.js'
+import { CREW } from '../sea/crew.js'
+import * as SN from '../sea/sound.js'
+const hold = k => ({ onPointerDown: e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch { } V.press(k, true) }, onPointerUp: () => V.press(k, false), onPointerCancel: () => V.press(k, false), onContextMenu: e => e.preventDefault() })
+const KEY = { Space: 'fire', KeyQ: 'brace', ShiftLeft: 'brace', KeyE: 'act', Enter: 'act', KeyR: 'ammo', KeyF: 'barrel' }
+export default function Sea() {
+  const s = use(s => s.sea), [pad] = useState(touch), mk = useRef(), wr = useRef(), [bye, setBye] = useState(false), on = !!s && !s.board
+  useEffect(() => { if (!on) return; V.els.mark = mk.current; V.els.warn = wr.current; const h = d => e => { const k = KEY[e.code]; if (!k || e.repeat || /INPUT|BUTTON/.test(e.target.tagName) && e.code === 'Enter') return; e.preventDefault(); V.press(k, d) }, a = h(true), b = h(false); addEventListener('keydown', a); addEventListener('keyup', b); return () => { removeEventListener('keydown', a); removeEventListener('keyup', b); V.els.mark = V.els.warn = null } }, [on])
+  if (!on) return null
+  const c = s.say && CREW[s.say.k], low = s.hp < 35, helm = s.mode === 'helm', steer = s.mode !== 'deck'
+  return <div className={'seaui' + (s.cine ? ' film' : '') + (s.fight ? ' war' : '')}>
+    <div className="sbars" aria-hidden="true"><i /><i /></div>
+    {!s.cine && !s.card && <div className="stop">
+      {s.mode !== 'boat' && <div className="shull"><b>«Второе Утро»</b><span className={'sbar' + (low ? ' low' : '')} key={'h' + (s.hit || 0)}><i style={{ width: s.hp + '%' }} /></span>{helm && <p className="ssail" aria-label={`Паруса ${s.sail} из 3`}>{[1, 2, 3].map(i => <i key={i} className={i <= s.sail ? 'on' : ''} />)}<small>{['паруса убраны', 'малый ход', 'средний ход', 'полный ход'][s.sail]}</small></p>}</div>}
+      {s.foe && s.fight && <div className="shull foe"><b>{s.foe.n}</b><span className="sbar"><i style={{ width: s.foe.hp / s.foe.max * 100 + '%' }} /></span></div>}
+    </div>}
+    {!s.card && <button className="sexit" onClick={() => setBye(true)} aria-label="Закончить плавание">✕</button>}
+    {s.goal && !s.cine && !s.choice && <p className="sgoal" key={s.goal}>{s.goal}</p>}
+    <div className="smark" ref={mk} aria-hidden="true"><svg viewBox="0 0 7 7"><path d="M3 0h1v1h1v1h1v1h1v1H5v3H2V4H0V3h1V2h1V1h1z" fill="currentColor" shapeRendering="crispEdges" /></svg><small /></div>
+    <div className="swave" ref={wr} aria-hidden="true"><b>▲</b><span>волна</span></div>
+    {s.warn && <p className="swarn" role="alert">{s.warn}</p>}
+    {s.note && <p className={'snote ' + s.note.c} key={s.note.id}>{s.note.t}</p>}
+    {s.title && <div className="stitle"><h1>{s.title[0]}</h1><p>{s.title[1]}</p></div>}
+    {s.lyric && !s.say && <p className="slyr"><i>{s.lyric[0]}</i>{s.lyric[1] && <b>{s.lyric[1]}</b>}</p>}
+    {s.say && <div className="ssay" key={s.say.t}>{c && <Face race={c.race} look={c.look} size={44} />}<p><b>{s.say.n}</b>{s.say.t}</p></div>}
+    {s.choice && <div className="schoice">{s.choice.map(([k, t, d]) => <button key={k} className="cta" onClick={() => V.pick(k)}><b>{t}</b><small>{d}</small></button>)}</div>}
+    {!s.cine && !s.choice && !s.card && !s.fade && <>
+      {pad && <Pad />}{s.act && <button className="sact" disabled={s.act.off} onClick={() => V.press('act', true)}>{s.act.t}{!pad && !s.act.off && <kbd>E</kbd>}</button>}
+      {s.fight && helm && <div className="sguns">
+        <button className={'sfire' + (s.arc ? ' arc' : '')} disabled={s.load < 1} {...hold('fire')}><i style={{ height: (s.load < 1 ? s.load : s.aim) * 100 + '%' }} /><b>{s.load < 1 ? 'Заряжаем' : s.aim ? 'Пли!' : 'Залп'}</b><small>{pad ? 'держать' : 'пробел'}</small></button>
+        <button className={'sbrace' + (s.warn ? ' now' : '')} {...hold('brace')}>Пригнись{!pad && <kbd>Q</kbd>}</button>
+        <button className="sam" onClick={() => V.press('ammo', true)}>{V.FIRE[s.ammo].n}{!pad && <kbd>R</kbd>}</button><button className="sam" disabled={!s.keg} onClick={() => V.press('barrel', true)}>Бочка{!pad && <kbd>F</kbd>}</button></div>}
+      {!pad && steer && <p className="skeys">{helm ? 'W и S паруса, A и D поворот' : 'W грести, A и D поворот'}</p>}</>}
+    {s.card && <div className="scard"><h1>Продолжение следует</h1><p>Это проба четвёртой главы. Дальше порт, своя команда и дно, где горят окна.</p><button className="cta" onClick={() => V.finish()}>Сойти на берег</button><button onClick={() => V.finish('again')}>Ещё раз морской бой</button></div>}
+    {bye && <Panel title="Закончить плавание?" onClose={() => setBye(false)}><p>Вы вернётесь туда, откуда отплыли. Начать можно с любой части.</p><button className="cta" onClick={() => { setBye(false); V.leave() }}>Вернуться на берег</button><button onClick={() => setBye(false)}>Плыть дальше</button></Panel>}
+    <div className={'fade' + (s.fade ? ' on' : '')} />
+  </div>
+}
+const PARTS = [['river', 'С самого начала', 'Лодка, река и корабль в тумане. Минут десять'], ['ship', 'Открытое море', 'Сразу на палубе «Второго Утра»'], ['storm', 'Шторм', 'Четыре волны-стены подряд'], ['fight', 'Морской бой', 'Сторожевой корабль Царя и абордаж']]
+export const SeaPier = () => <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь через реку опущена. В лодке сидит Сом и смотрит на воду. «Сом дальше не рыбачит. Но отвезёт».</p><p className="hint">Проба новой главы. Добыча с абордажа настоящая, остальное не сохраняется.</p><ul className="list">{PARTS.map(([k, t, d], i) => <li className="item" key={k}><div><b>{t}</b><small>{d}</small></div><div className="acts"><button className={i ? '' : 'cta'} onClick={() => { SN.wake(); V.open(k) }}>Плыть</button></div></li>)}</ul></Panel>
+void S; void Gold

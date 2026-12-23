@@ -6,7 +6,7 @@ import { cloud } from './cloud.js'
 const ME = typeof __BUILD__ === 'string' ? __BUILD__ : '', RK = 'valor:resume', TK = 'valor:tried', OUT = ['forest', 'field', 'garden'], EVERY = +(import.meta.env.VITE_UPDATE_SEC || 60) * 1000
 const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)) } catch { return null } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)) } catch { } } }
 // спокойно: стоим в мире без открытых окон. Бой, подземелье, обмен, рыбалку и стройку не прерываем
-const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
+const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict', 'sea'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
 let next = null, busy = false, msg = '', item = null
 async function look() {
   try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(), v = j.v; if (!v || v === ME || v === next) return; msg = typeof j.msg === 'string' ? j.msg.slice(0, 120) : ''; item = j.news && typeof j.news === 'object' && Array.isArray(j.news.i) ? { d: String(j.news.d || '').slice(0, 20), t: msg, i: j.news.i.slice(0, 30).map(x => String(x).slice(0, 200)) } : null

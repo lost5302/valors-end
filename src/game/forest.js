@@ -1,6 +1,7 @@
 // Шепчущий лес: большой край из восьми мест, связанных рекой и кольцом троп.
 // Карта одинакова у всех игроков (фиксированное зерно). Всё собрано из кубиков и разбито на участки,
 // поэтому рисуется только то, что рядом с героем.
+import { seaPier } from '../sea/pier.js'
 import { kindle, sights, huts } from './kindle.js'
 import { foliage, land, dashes, noise, waterMesh, shore } from './foliage.js'
 import * as THREE from 'three'
@@ -62,7 +63,7 @@ function fields() {
   return (F = { road: (x, z) => at(road, x, z), water: (x, z) => at(water, x, z), zone: (x, z) => keys[zone[Math.max(0, Math.min(nz - 1, Math.round((z + HZ) * 2))) * nx + Math.max(0, Math.min(nx - 1, Math.round((x + HX) * 2)))]] })
 }
 // где через воду можно пройти: мост, брод, причал
-const CROSS = [[4, 63.4, 1.75, 5.5], [47, 61.5, 1.25, 5.5], [-50, 73, 1.2, 3.8]]
+const CROSS = [[59, 62.4, 1.2, 3.8], [4, 63.4, 1.75, 5.5], [47, 61.5, 1.25, 5.5], [-50, 73, 1.2, 3.8]]
 
 // ─── Кубики участками ───
 export function Chunks(W, S = 16) {
@@ -157,6 +158,7 @@ export function buildForest(hero) {
   { const a = at(4, 63.4, 0, 1, false); for (let z = -5.6; z <= 5.6; z += .42) a('leaf', 0, .05, z, 3.7, .12, .38, shade('#8a6040', .85 + r() * .3)); for (const s of [-1, 1]) { for (let z = -5.4; z <= 5.5; z += 1.8) { a('solid', s * 1.85, .55, z, .2, 1.3, .2, '#5a3a28'); a('solid', s * 1.85, 1.25, z, .28, .14, .28, '#7a5236') } a('solid', s * 1.85, 1, 0, .1, .12, 11, '#6a4630'); a('solid', s * 1.85, .6, 0, .08, .1, 11, '#6a4630'); W.box(4 + s * 1.9, 63.4, .12, 5.7) } lantern(W, 1.4, 70.2); lantern(W, 6.6, 56.6) }
   for (let z = 56.6; z < 66.8; z += 1.02) { const a = at(47 + Math.sin(z * 2) * .25, z, r(), 1, false); a('leaf', 0, .06, 0, 1.15, .2, .85, '#8a8494'); a('leaf', .1, .12, 0, .8, .14, .6, '#9a94a4') }
   { const a = at(-50, 73, 0, 1, false); for (let z = -3.8; z <= 5; z += .42) a('leaf', 0, .06, z, 2.4, .12, .38, shade('#8a6040', .85 + r() * .3)); for (const s of [-1, 1]) for (const z of [-3.6, -.6, 2.4]) a('solid', s * 1.25, .4, z, .22, 1.1, .22, '#5a3a28'); W.box(-50, 69, 1.2, .15); const b = at(-46.6, 71.6, .5, 1, false); b('leaf', 0, .2, 0, 1.3, .3, 2.6, '#7a4a30'); for (const s of [-1, 1]) b('leaf', s * .65, .42, 0, .14, .34, 2.6, '#8f5a3a'); b('leaf', 0, .42, 1.3, 1.1, .34, .16, '#8f5a3a'); b('leaf', 0, .42, -1.3, 1.1, .34, .16, '#8f5a3a'); b('solid', 0, .45, .3, 1.2, .08, .3, '#5a3a24') }
+  seaPier(W, at, clear, circ, lantern, rng(4242))
   for (let i = 0, n = 0; n < 190 && i < 9000; i++) { const x = r() * 150 - 75, z = 46 + r() * 36, w = f.water(x, z); if (w > .5 || w < -.9 || f.road(x, z) < .5) continue; n++; const a = at(x, z, r() * 3, 1, false); UNDER.reed(a, r, pick(['#5f7f44', '#76884a', '#4a6f44'])); for (let k = 0; k < 2; k++) { const h = 1 + r() * .6, p = r() * .6 - .3, q = r() * .6 - .3; a('grass', p, h / 2, q, .04, h, .04, '#6a7a44'); a('grass', p, h, q, .1, .32, .1, '#6a4028') } }
   for (let i = 0, n = 0; n < 60 && i < 9000; i++) { const x = r() * 150 - 75, z = 48 + r() * 30; if (f.water(x, z) > -1.2 || Math.abs(x - 4) < 3 || Math.abs(x - 47) < 2.5 || Math.hypot(x + 50, z - 72) < 5) continue; n++; add('grass', x, .07, z, .55, .05, .5, '#4f9a58', 0, r() * 3); if (n % 3 === 0) { add('grass', x + .1, .16, z, .24, .16, .24, '#f7c8dc'); add('glow', x + .1, .25, z, .1, .06, .1, '#ffe27a') } }
   clear(-50, 77, 4.5); shrine(-22, 54.5, 'river')
@@ -287,7 +289,7 @@ export function buildForest(hero) {
   for (const [id, x0, z0] of FOREST_LOOKS) { const [x, z] = spot(x0, z0, .6), a = at(x, z, r() * 6, 1, false); a('leaf', 0, .25, 0, .7, .5, .55, shade('#6a6474', .9 + r() * .2)); a('pad', 0, .55, 0, .6, .15, .5, '#4f7a3c'); circ(x, z, .35); W.looks.push({ id, x, z: z + .9, r: 1.6, name: EGGS[id][0] }); const g = glow('#ffe9b0', 1.2, .5); g.position.set(x, .9, z); W.group.add(g); W.anim.push((t, dt, h) => { g.visible = !!h && Math.hypot(h.x - x, h.z - z) < 20 && !(H().eggs || []).includes(id); g.material.opacity = Math.max(0, Math.sin(t * 2.4 + x)) * .6 }) }
   atmosphere(W, f, { gate: { leaf: ['#a8843c', '#8a9a44', '#c08a3a'], beams: .5 }, river: { leaf: ['#9a9a44', '#b08a3a', '#7a8a3c'], beams: .45 }, meadow: { leaf: ['#ffb0cc', '#ffd8e4', '#ffc4d8'], beams: .3 }, oak: { leaf: ['#b8862c', '#9a7a30', '#c89a40'], beams: .55 }, wolf: { leaf: ['#3a5a40', '#4a5a3a'], beams: .22 }, spider: { leaf: null, beams: .1 }, swamp: { leaf: ['#6a6a3c'], beams: .14 }, camp: { leaf: null, beams: 0 }, burnt: { leaf: null, beams: 0 } })
   waterMist(W, [[-66, 54, 14], [-70, 49, 7, .32], [55, -45, 30]])
-  W.map = { canvas: mini, ox: HX, oz: HZ, marks: [[0, 107, '#eadfc8'], [PORTAL[0], PORTAL[1], '#ff6f92'], [75, -84, '#ffa04a']], legend: [['#eadfc8', 'город'], ['#ff6f92', 'портал'], ['#ffa04a', 'Поле битвы']], names: [['Опушка', 0, 92], ['Тихая река', 64, 68], ['Озеро', -62, 59], ['Мельница', 26, 48], ['Медовый луг', -48, 22], ['Дуб-прадед', 0, 6], ['Волчья чаща', 48, 18], ['Паутинная лощина', -50, -32], ['Гоблинские топи', 56, -46], ['Лагерь орков', 0, -58], ['Портал', -36, -88]] }
+  W.map = { canvas: mini, ox: HX, oz: HZ, marks: [[0, 107, '#eadfc8'], [PORTAL[0], PORTAL[1], '#ff6f92'], [75, -84, '#ffa04a'], [66, 57, '#8ac8ff']], legend: [['#eadfc8', 'город'], ['#ff6f92', 'портал'], ['#ffa04a', 'Поле битвы'], ['#8ac8ff', 'море']], names: [['Опушка', 0, 92], ['Тихая река', 64, 68], ['Озеро', -62, 59], ['Мельница', 26, 48], ['Медовый луг', -48, 22], ['Дуб-прадед', 0, 6], ['Волчья чаща', 48, 18], ['Паутинная лощина', -50, -32], ['Гоблинские топи', 56, -46], ['Лагерь орков', 0, -58], ['Портал', -36, -88]] }
   W.treeList = list; return W
 }
 function roamWater(W, r, x0, z0, R0, i) { roam({ ...W, blocked: (x, z) => fields().water(x, z) > -.5, add: W.add, anim: W.anim }, r, 'duck', 1, x0 + i, z0 + i * .7, R0, .7, 2.5) }

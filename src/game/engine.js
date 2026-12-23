@@ -47,6 +47,8 @@ import * as SF from './serpfight.js'
 import * as SKY from './sky.js'
 import * as PET from './pet.js'
 import { hutLand } from './kindle.js'
+import * as SEA from '../sea/voyage.js'
+import { buildDeck } from '../sea/deck.js'
 import * as GP from './gardenplay.js'
 
 const PITCH = 47 * Math.PI / 180, YAW = [0, Math.PI, Math.PI / 2, -Math.PI / 2], STYLE = { warrior: ['slash', 'slash', 'chop'], rogue: ['stab', 'stab', 'flurry'], mage: ['slash', 'cast', 'meteor'], priest: ['slash', 'cast', 'meteor'], ranger: ['bow', 'bow', 'bow'] }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms * (G.fast ? .02 : 1)))
@@ -87,7 +89,7 @@ export function load(name) {
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.have = G.hero ? [...(G.hero.inv || []), ...Object.values(G.hero.eq || {})].filter(Boolean).map(i => i.icon) : []
   R.where.land = GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
-  const W = (G.W = name === 'town' ? buildTown() : name.startsWith('in_g_') || name.startsWith('in_l_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
+  const W = (G.W = name === 'town' ? buildTown() : name === 'sea_deck' ? buildDeck(G.hero) : name.startsWith('in_g_') || name.startsWith('in_l_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
   W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
@@ -99,11 +101,12 @@ export function load(name) {
     W.mobSpots.forEach((s, k) => { spawn(G.run?.party ? kinds[(G.run.seed + k * 7) % kinds.length] : R.pick(kinds), Math.max(1, L + (s.guard ? 1 : R.rnd(-1, 0))), s.x, s.z).k = k }) // в группе у всех одни и те же враги
     W.bossKind = THEMES[W.theme].boss; spawn(W.bossKind, L + 1, ...W.bossPos).k = 99; set({ dungeon: { key: false, boss: false, door: false } })
   } else set({ dungeon: null })
+  W.foes?.forEach((f, k) => { const m = spawn(f.kind, f.lvl, f.x, f.z); m.k = k })
   TR.leave(); AN.stop(); zone = null; set({ zone: null, loc: name, build: null, cine: null, look: null }); look = null; if (name !== 'dungeon') { G.run = null; G.lb = null } cloud.setLoc?.(name === 'dungeon' && G.run?.party ? 'dg_' + X.runKey() : name); ST.paintRoad()
 }
 function spawn(kind, lvl, x, z, home) { const rig = creature(kind), g = rig.g; g.position.set(x, 0, z); rig.yaw = rig.yawT = Math.random() * 6; scene.add(g); const m = { id: R.uid(), kind, lvl, g, rig, stock: R.rnd(0, 1), hx: x, hz: z, home, t: Math.random() * 3, vx: 0, vz: 0, ph: Math.random() * 9, calm: 0, st: null, boss: !!R.MOBS[kind].boss }; G.mobs.push(m); return m }
 export async function travel(to, opt = {}) {
-  if (busy) return; if (GP.inGarden(S.loc) && !GP.inGarden(to) && GP.locked(G.hero)) { G.run = null; toast('Сад не отпускает. Сначала дойдите до Матери Кож', 'warn'); return } busy = true; if (to === 'village') { G.pad.x = G.pad.z = 0; to = await ST.prepare(); if (!to) { armed = false; busy = false; return } } const vill = to.startsWith('vil_') || S.loc.startsWith('vil_'), door = to.startsWith('in_') || S.loc.startsWith('in_'); set({ fade: true, panel: null, near: null }); sfx(door ? 'door' : 'warp'); await wait(door ? 300 : 420)
+  if (busy) return; if (GP.inGarden(S.loc) && !GP.inGarden(to) && to !== 'sea_deck' && GP.locked(G.hero)) { G.run = null; toast('Сад не отпускает. Сначала дойдите до Матери Кож', 'warn'); return } busy = true; if (to === 'village') { G.pad.x = G.pad.z = 0; to = await ST.prepare(); if (!to) { armed = false; busy = false; return } } const vill = to.startsWith('vil_') || S.loc.startsWith('vil_'), door = to.startsWith('in_') || S.loc.startsWith('in_'); set({ fade: true, panel: null, near: null }); sfx(door ? 'door' : 'warp'); await wait(door ? 300 : 420)
   const from = S.loc, out = G.run?.id; load(to)
   let p = G.W.spawn; if (to === 'town' && from === 'forest') p = [0, -13.6]; if (to === 'town' && from.startsWith('vil_')) p = [0, 49.6]; if (to === 'forest' && from === 'dungeon') p = G.W.portalSpawn; if (to === 'forest' && from === 'field') p = G.W.fieldSpawn; if (to === 'field' && from === 'dungeon') p = out === 'castle' ? [-6, -77.6] : [82, -51.4]; if (['town', 'garden', 'forest', 'field'].includes(to) && G.W.doors?.[from]) p = G.W.doors[from]; if (opt.revive) p = [-2.6, -1.2]; if (opt.room) p = G.W.roomSpawn; if (opt.at) p = opt.at
   place(...p); G.dir = vill ? 1 : to === 'town' || from === 'dungeon' || opt.revive ? 0 : 1; armed = false
@@ -152,7 +155,7 @@ export function start(hero) {
   if (GP.locked(hero) && !GP.inGarden(hero.spot?.loc)) hero.spot = null
   const sp = hero.spot, ok = sp && SPOT_OK(sp.loc) && Number.isFinite(sp.x) && Number.isFinite(sp.z) && (sp.loc !== 'field' && hutLand(sp.loc) !== 'field' || hero.field) && (!GP.inGarden(sp.loc) || hero.garden)
   let at = null; if (IN.wants(hero) && hero.intro === 0) { load('in_home'); at = [-1.2, -1.5] } else if (ok) { try { load(sp.loc); if (!G.W.blocked?.(sp.x, sp.z, .38)) at = [sp.x, sp.z] } catch { at = null } } if (!at) { if (GP.locked(hero)) { load('garden'); at = G.W.roomSpawn } else { load('town'); at = [0, 4.6] } }
-  place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); if (IN.wants(hero)) { if (hero.intro === 0) setTimeout(() => void IN.wake(), 400); else IN.onLoad(S.loc) } beat = 0; if (hero.vil) ST.publish()
+  place(...at); G.dir = 0; armed = false; set({ screen: 'game', hero: { ...hero }, battle: null, dead: null, panel: null }); if (/[?&]sea\b/.test(location.search)) setTimeout(() => S.screen === 'game' && !S.cine && set({ panel: { id: 'seapier' } }), 600); if (IN.wants(hero)) { if (hero.intro === 0) setTimeout(() => void IN.wake(), 400); else IN.onLoad(S.loc) } beat = 0; if (hero.vil) ST.publish()
 }
 // сообщить о выполненном задании
 const note = (list, all) => list.forEach(q => q.msg ? (all || q.full) && toast(q.msg, q.full ? 'good' : '', q.full ? 'star' : undefined) : q.full && toast(`«${q.q.name}»: готово, вернитесь к доске`, 'good', 'star'))
@@ -188,7 +191,7 @@ function loop() {
   raf = requestAnimationFrame(loop); if (!G.W || document.hidden) return
   // звёздное небо закрывает весь экран: мир под ним не рисуем; на экранах 120 Гц держим 60 кадров
   if (S.panel?.id === 'stars') { clock.getDelta(); return } const now = performance.now(); if (now - lastF < 14.5) return; lastF = now
-  const raw = clock.getDelta(), dt = Math.min(.05, raw); T += dt; tick(dt); draw(); adapt(raw)
+  const raw = clock.getDelta(), dt = Math.min(.05, raw); T += dt; if (G.sea) { G.sea.tick(dt); G.sea?.draw(ren, post, T) } else { tick(dt); draw() } adapt(raw)
 }
 // если устройство не успевает, снижаем чёткость, потом отключаем тени
 let secT = 0, beat = 0, boardT = 5, slow = 0, frames = 0, quality = 1
@@ -333,13 +336,13 @@ function die(dt) {
 
 // ─── Пошаговый бой: игрок бросает, потом бросает враг ───
 function battle(m, joined) {
-  if (!joined && !m.duel) { const p = CO.taken(m); if (p && CO.enter(p)) return }
+  if (!joined && !m.duel && S.loc !== 'sea_deck') { const p = CO.taken(m); if (p && CO.enter(p)) return }
   const W = G.W, mob = (m.st ||= Object.assign(R.makeMob(m.kind, m.lvl), { dungeon: S.loc === 'dungeon' })), gp = m.g.position, off = R.MOBS[m.kind].size > 4.8 ? 3.1 : mob.boss ? 2.15 : 1.75, mid = [(G.pos.x + gp.x) / 2, (G.pos.z + gp.z) / 2]
   let spot = m.spot; if (!spot) for (const c of [mid, [G.pos.x, G.pos.z], [gp.x, gp.z]]) { for (const [dx, dz, dir] of [[off, 0, 2], [0, -off, 1]]) if (!W.blocked(c[0] - dx, c[1] - dz, .35) && !W.blocked(c[0] + dx, c[1] + dz, .35)) { spot = { c, dx, dz, dir }; break } if (spot) break }
   spot ||= { c: mid, dx: (gp.x - G.pos.x) / 2, dz: (gp.z - G.pos.z) / 2, dir: 2 }
   const hp = [spot.c[0] - spot.dx, spot.c[1] - spot.dz], mp = [spot.c[0] + spot.dx, spot.c[1] + spot.dz]; if (joined) G.pos.set(hp[0], 0, hp[1]); const ay = Math.atan2(mp[0] - hp[0], mp[1] - hp[1]); heroM.g.position.set(hp[0], 0, hp[1]); heroM.face(ay); m.rig.face(ay + Math.PI); m.rig.play('roar', 1.1); gp.set(mp[0], 0, mp[1])
   G.back = [G.pos.x, G.pos.z]; G.bs = PK.opening(G.hero, mob); G.hurt = false; G.bh = hp; G.bm = mp; G.keys.clear(); G.pad.x = G.pad.z = 0
-  W.clearView?.(spot.c[0], spot.c[1]); set({ panel: null, battle: { ref: m, mob: { ...mob }, cx: spot.c[0], cz: spot.c[1], phase: 'player', log: [`${mob.name}, уровень ${mob.lvl}. Ваш ход`], st: { ...G.bs } } }); sfx('hurt'); buzz('medium'); if (!joined && !mob.dummy && PT.size()) CO.open(m, spot)
+  W.clearView?.(spot.c[0], spot.c[1]); set({ panel: null, battle: { ref: m, mob: { ...mob }, cx: spot.c[0], cz: spot.c[1], phase: 'player', log: [`${mob.name}, уровень ${mob.lvl}. Ваш ход`], st: { ...G.bs } } }); sfx('hurt'); buzz('medium'); if (!joined && !mob.dummy && PT.size() && S.loc !== 'sea_deck') CO.open(m, spot)
 }
 const bset = p => set(s => ({ battle: s.battle && { ...s.battle, ...p, log: p.say ? [...s.battle.log.slice(-5), p.say] : s.battle.log }, hero: { ...G.hero } }))
 // ─── Постановка боя ───
@@ -466,10 +469,17 @@ async function win(m, shared) {
 }
 async function lose(mob) {
   if (!mob.dummy && !mob.pit) GP.oilUsed();  CO.closed()
-  const h = G.hero, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, lost, rope, room: GP.locked(h) && S.loc === 'garden' ? 1 : 0, pit: mob.pit } }); commit(true)
+  const h = G.hero, atSea = S.loc === 'sea_deck' ? 1 : 0, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || atSea || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, sea: atSea, lost, rope, room: GP.locked(h) && S.loc === 'garden' ? 1 : 0, pit: mob.pit } }); commit(true)
 }
-export function revive() { const d = S.dead; set({ dead: null }); d?.room ? travel('garden', { room: 1 }) : d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_home', { revive: true }).then(() => X.dream()) }
-export function closeLoot() { const l = S.loot; set({ loot: null }); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1))); l?.quests?.forEach(q => q.msg ? toast(q.msg, q.full ? 'good' : '') : toast(q.full ? `«${q.q.name}»: готово, вернитесь к доске` : `«${q.q.name}»: ${q.n} из ${q.q.n}`, q.full ? 'good' : '')); GP.lootClosed(l); if (l?.boss && S.loc === 'dungeon') toast('Открылся портал наружу', 'good'); else if (S.dungeon?.delve && S.dungeon.boss && !S.dungeon.last) toast('Лестница вниз свободна', 'good') }
+export function revive() { const d = S.dead; set({ dead: null }); if (d?.sea) return void ashore(false); d?.room ? travel('garden', { room: 1 }) : d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_home', { revive: true }).then(() => X.dream()) }
+export function closeLoot() { const l = S.loot; set({ loot: null }); if (S.loc === 'sea_deck' && l?.kind === 'seacap') setTimeout(() => void ashore(true), G.fast ? 20 : 500); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1))); l?.quests?.forEach(q => q.msg ? toast(q.msg, q.full ? 'good' : '') : toast(q.full ? `«${q.q.name}»: готово, вернитесь к доске` : `«${q.q.name}»: ${q.n} из ${q.q.n}`, q.full ? 'good' : '')); GP.lootClosed(l); if (l?.boss && S.loc === 'dungeon') toast('Открылся портал наружу', 'good'); else if (S.dungeon?.delve && S.dungeon.boss && !S.dungeon.last) toast('Лестница вниз свободна', 'good') }
+
+// ─── Море ───
+let boarding = null
+async function ashore(won) { const b = boarding; if (!b) return void travel('forest'); boarding = null; G.hero.hp = Math.max(G.hero.hp, Math.round(R.derive(G.hero).hp * (won ? .5 : 1))); await travel(b.loc, { at: b.at }); G.sea = b.sea; set({ sea: { ...S.sea, board: false } }); b.r(won) }
+SEA.link(G, { gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
+  board: () => new Promise(async r => { boarding = { r, sea: G.sea, loc: S.loc, at: [G.pos.x, G.pos.z] }; G.sea = null; post.m.uniforms.mood.value = 1; const d = R.derive(G.hero); G.hero.hp = d.hp; G.hero.mp = d.mp; set({ sea: { ...S.sea, board: true } }); await travel('sea_deck') }),
+  spoils: () => { const n = 60 + G.hero.lvl * 12; G.hero.gold += n; commit(); toast(`С воды подобрали ${n} золота`, 'good') } })
 
 // ─── Другие игроки ───
 export function setPeers(list) {
@@ -477,7 +487,7 @@ export function setPeers(list) {
   PT.hear(list)
   const seen = new Set()
   for (const p of list) {
-    if (p.l !== S.loc || (p.l === 'dungeon' && (!X.runKey() || p.rn !== X.runKey())) || seen.size > 40) continue; seen.add(p.id); let e = G.peers.get(p.id)
+    if (p.l !== S.loc || S.loc === 'sea_deck' || (p.l === 'dungeon' && (!X.runKey() || p.rn !== X.runKey())) || seen.size > 40) continue; seen.add(p.id); let e = G.peers.get(p.id)
     const ek = JSON.stringify([p.e, p.a]); if (e && (e.r !== p.r || e.c !== p.c || e.ek !== ek)) { scene.remove(e.g); G.peers.delete(p.id); e = null }
     if (!e) { const q = heroRig(p.r, p.c, appear(p.r, p.a), p.e); e = { g: q.g, rig: q, r: p.r, c: p.c, ek }; e.g.position.set(p.x, 0, p.z); scene.add(e.g); G.peers.set(p.id, e) }
     e.p = p; e.say = p.say
@@ -547,4 +557,4 @@ export function bust(h) { const k = wornKey(h); return (busts[k] ||= shoot3d(her
 export const E = { drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },
   free: () => S.screen === 'game' && !busy && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !SW.active(),
   stars: m => { pop(G.bm, 'оглушён', 'crit'); sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 12, { v: 1, up: .6, g: 0, size: .12, life: .9 }) } }
-export const dbg = { spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }
+export const dbg = { seaDraw: () => G.sea?.draw(ren, post, T), info: () => ({ ...ren.info.render, prog: ren.info.programs.length }), spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }
