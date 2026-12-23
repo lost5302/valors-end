@@ -315,3 +315,11 @@ button:disabled{filter:grayscale(.55) brightness(.78)}
 .coffer .tag{position:sticky;top:0;z-index:4}.coffer .inside{margin-top:12px}.coffer .inside h3{margin:0 0 8px}.coffer .tabs{margin:10px 0 0}
 .coffer .body{background:#1d1210f2}
 .petline{position:relative;z-index:2}
+
+/* осколки меча в окне героя */
+.shards{margin:10px 0;padding:10px 12px;border:1px solid #6a5a3a;border-radius:6px;background:#1a1414cc}
+.shards b{display:block;margin-bottom:6px;color:#ffd98a}
+.shards .row{display:flex;flex-wrap:wrap;gap:6px}
+.shards span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;background:#2a2222;color:#7a6a5a;font-size:14px;filter:grayscale(1) brightness(.6)}
+.shards span.got{color:#ffe6b0;background:#3a2a1a;filter:none;box-shadow:0 0 8px #ffb04a55}
+.shards small{display:block;margin-top:6px;color:#b8a890}

@@ -465,7 +465,7 @@ async function lose(mob) {
   if (!mob.dummy && !mob.pit) GP.oilUsed();  CO.closed()
   const h = G.hero, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, lost, rope, room: GP.locked(h) && S.loc === 'garden' ? 1 : 0, pit: mob.pit } }); commit(true)
 }
-export function revive() { const d = S.dead; set({ dead: null }); d?.room ? travel('garden', { room: 1 }) : d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_tavern', { revive: true }) }
+export function revive() { const d = S.dead; set({ dead: null }); d?.room ? travel('garden', { room: 1 }) : d?.rope ? travel('field') : d?.pit ? travel('in_arena') : travel('in_home', { revive: true }).then(() => X.dream()) }
 export function closeLoot() { const l = S.loot; set({ loot: null }); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1))); l?.quests?.forEach(q => q.msg ? toast(q.msg, q.full ? 'good' : '') : toast(q.full ? `«${q.q.name}»: готово, вернитесь к доске` : `«${q.q.name}»: ${q.n} из ${q.q.n}`, q.full ? 'good' : '')); GP.lootClosed(l); if (l?.boss && S.loc === 'dungeon') toast('Открылся портал наружу', 'good'); else if (S.dungeon?.delve && S.dungeon.boss && !S.dungeon.last) toast('Лестница вниз свободна', 'good') }
 
 // ─── Другие игроки ───

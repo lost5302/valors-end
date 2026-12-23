@@ -34,7 +34,7 @@ function equip(rig, job) {
 
 // призраки полупрозрачны и чуть светятся
 const ghostMat = (() => { let m; return () => { if (m) return m; m = voxMat(.75); m.transparent = true; m.opacity = .55; return m } })()
-function haunt(g) { g.traverse(o => { if (o.isMesh && o.material?.vertexColors) { o.material = ghostMat(); o.castShadow = false } }) }
+export function haunt(g) { g.traverse(o => { if (o.isMesh && o.material?.vertexColors) { o.material = ghostMat(); o.castShadow = false } }) }
 export function makeFolk(W, walkers, standers, net = { NODES, EDGES, DOORS: CITY_DOORS }) {
   const { NODES, EDGES, DOORS } = net, hail = net.greet || greet, heard = [], chat = net.chats && (() => { const o = net.chats.map((_, i) => i).filter(i => !heard.includes(i)); if (!o.length) return null; const i = pick(o); heard.push(i); if (heard.length > net.chats.length - 4) heard.shift(); return { lines: net.chats[i].map((t, k) => [k % 2, t]), finish() { } } }), next = i => EDGES.flatMap(([a, b]) => a === i ? [b] : b === i ? [a] : [])
   const all = [], convs = []

@@ -9,12 +9,15 @@ import * as L from './loot.js'
 import { ME } from './arena.js'
 import { DELVES, DEEP } from './delve.js'
 import { EGGS } from './fieldtales.js'
+import { heroRig } from './voxel.js'
+import { haunt } from './folk.js'
 import { THEME_IDS } from './themes.js'
 import * as SC from './scenes.js'
 import * as PT from './party.js'
 import { GARDEN_EGGS } from './serpents.js'
 import { SIGHT } from './kindle.js'
 const wait = ms => E.wait(ms), any = a => a[(Math.random() * a.length) | 0], seen = k => { const h = G.hero, q = (h.seen ||= []); if (q.includes(k)) return true; q.push(k); return false }
+const s = (say, who = '', o = {}) => ({ say, who, ...o })
 
 // ─── Сцены ───
 let next = null, skip = false
@@ -22,12 +25,16 @@ export const cineTap = () => { next?.() }
 export const cineSkip = () => { skip = true; next?.() }
 export async function scene(list, o = {}) {
   if (S.cine || !list.length) return; skip = false; G.keys.clear(); G.pad.x = G.pad.z = 0; const keep = { x: G.pos.x, z: G.pos.z }; set({ cine: { n: list.length, i: 0 }, panel: null, near: null })
+  let ghost = null
   for (let i = 0; i < list.length; i++) {
     const c = list[i], at = c.at || o.at || keep; E.look({ x: at.x, z: at.z, d: (c.d || 20) * (o.mob ? 1 + Math.max(0, o.mob.rig.size - 1) * .5 : 1), p: c.p || (o.mob ? 33 : 40), h: c.h ?? (o.mob ? o.mob.rig.size * 1.1 - .4 : .5), t: skip ? 0 : c.t ?? 800 })
+    if ((c.tsar || c.boy) && !ghost && G.W) { const r = heroRig('human', 'folk', c.boy ? { kid: 1, messy: 1, hair: '#c8602a', cloak: '#7a6a4a', tint: '#e0a53c', nowep: 1 } : { hair: '#dcdce4', long: 1, cloak: '#34343e', robe: '#2a2a32', tint: '#c8c8d0', nowep: 1 }); haunt(r.g); r.g.scale.setScalar(c.boy ? 1 : 1.35); r.g.position.set(at.x, 0, at.z); r.yaw = r.yawT = Math.PI; G.W.group.add(r.g); ghost = r; sfx('warp') }
+    if (c.gone && ghost) { ghost.g.parent?.remove(ghost.g); sfx('miss') }
     if (c.quake) { E.shake(1); sfx('door') } if (c.roar) { o.mob?.rig.play('roar', .8); E.shake(.5); sfx('hurt') } if (c.fly) o.fly?.()
     if (skip) continue
     set({ cine: { n: list.length, i, say: c.say, who: c.who, title: c.title, sub: c.sub } }); await new Promise(r => { const t = setTimeout(r, G.fast ? 5 : c.hold || (c.title ? 3000 : 1500 + (c.say || '').length * 62)); next = () => { clearTimeout(t); r() } }); next = null
   }
+  if (ghost) ghost.g.parent?.remove(ghost.g)
   E.look(null); set({ cine: null }); flushToasts(); for (const m of G.mobs) m.calm = Math.max(m.calm, 1.2)
 }
 
@@ -75,6 +82,13 @@ export async function onDoor() {
   m.calm = 3; const l = SC.MEET[m.kind]; await scene(seen('meet:' + m.kind) ? l.slice(-1) : l, { at, mob: m })
   // Азарг: можно выслушать, а можно сразу драться. Выслушавший получает осколок из лап дракона
   if (m.kind === 'dragon' && !G.hero.azarg) { m.calm = 999; const c = await choose('Азарг, последний дракон', 'Цепи натянуты. Дракон ждёт вашего ответа и не двигается.', [['listen', 'Выслушать дракона'], ['fight', 'Драться']]); G.hero.azarg = c; if (c === 'listen') { await scene(SC.LISTEN, { at, mob: m }); giveShard('dragon') } m.calm = 3; E.commit() }
+}
+// ─── Сон после гибели: храбрость нельзя убить, её можно только напугать. Она возвращается в кровать Ерёмы ───
+const DREAM = ['Не бойся. Я пришёл не за тобой. Я пришёл проверить, спишь ли ты.', 'Трон тёплый. Всегда тёплый. Как будто кто-то только что встал.', 'Спи. Тебе не обязательно просыпаться. Мне было бы спокойнее.', 'Я двадцать лет не видел своей тени. Скажи, она была красивая?', 'Ты упал. Я тоже когда-то падал. Потом перестал. Это хуже, мальчик. Поверь.', 'Сорок тысяч человек смотрели на меня и забыли. А ты смотришь и помнишь. Зачем?']
+const DREAM2 = ['Ты думаешь, я украл у вас храбрость? Нет. Я её отпустил. Ты — то, что я отпустил.', 'Храбрость нельзя убить. Её можно только напугать. Видишь? Ты опять в моей кровати.', 'Она спросила тебя: кто внутри? А меня никто не спрашивал. Я сам ответил: никого.']
+export async function dream() {
+  const h = G.hero; if (!h || S.loc !== 'in_home') return; const late = !!h.garden?.end, L = late ? [...DREAM, ...DREAM2] : DREAM, line = L[(h.deaths || 1) % L.length], at = { x: G.pos.x, z: G.pos.z }
+  await wait(300); await scene([s('Темнота. В ней кто-то стоит. Высокий, в дорожном плаще. Без тени.', '', { at, d: 9, p: 50, t: 0, tsar: 1 }), s(line, 'Голос без тени', { at, d: 8, p: 48, t: 900 }), s(`Вы просыпаетесь в своей кровати. Буква «Е» на спинке, тот же скрип половиц.${h.deaths > 1 ? ' Кто-то за окном считает вслух.' : ''}`, '', { at, d: 10, p: 46, t: 900, gone: 1 })])
 }
 // выбор посреди сцены: панель с вариантами, ответ приходит обещанием; закрыли крестиком — последний вариант
 export const choose = (title, text, opts) => new Promise(res => { let done = false; const fin = k => { if (done) return; done = true; clearInterval(w); res(k) }, w = setInterval(() => { if (S.panel?.id !== 'choose') fin(opts.at(-1)[0]) }, 300); set({ panel: { id: 'choose', title, text, opts, res: fin } }) })
