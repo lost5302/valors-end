@@ -402,3 +402,4 @@ button:disabled{filter:grayscale(.55) brightness(.78)}
 .cup{width:150px;height:70px;top:26px;left:50%;margin-left:-75px;clip-path:polygon(10% 0,90% 0,100% 100%,0 100%)}
 .dtable.mini .cup{top:4px}.dtable.mini .dside.dhim{min-height:78px}
 .dicepanel .die.drl{animation:droll .55s calc(var(--k)*.08s) cubic-bezier(.3,1.4,.5,1) both}
+.tunebtn{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));z-index:30;min-width:48px;min-height:48px;font-size:22px;opacity:.85}

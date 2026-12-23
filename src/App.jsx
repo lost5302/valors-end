@@ -8,6 +8,7 @@ import { resume, watchUpdates } from './net/update.js'
 import { MATS } from './game/loot.js'
 import { skins } from './ui/skins.js'
 import { logo } from './ui/logo.js'
+import * as MU from './music/index.js'
 import NEWS from './news.json'
 import Create from './ui/Create.jsx'
 import Hud from './ui/Hud.jsx'
@@ -48,11 +49,13 @@ function News() {
   const n = use(s => s.news); if (!n) return null; const list = Array.isArray(n) ? n : NEWS.slice(0, 8)
   return <Panel title="Что нового" onClose={() => set({ news: null })} skin="news">{list.map((e, k) => <article key={k}><h3>{e.t}</h3>{e.d && <small>{e.d}</small>}<ul>{e.i.map((x, i) => <li key={i}>{x}</li>)}</ul></article>)}{Array.isArray(n) && <button type="button" onClick={() => set({ news: true })}>Все обновления</button>}</Panel>
 }
+// на заставке ещё нет меню героя, поэтому звук выключается прямо здесь
+function Tune() { const m = use(s => s.muted); return <button type="button" className="tunebtn" aria-pressed={!m} aria-label={m ? 'Включить музыку и звук' : 'Выключить музыку и звук'} onClick={() => MU.setMute(!m)}>{m ? '♪ выкл' : '♪'}</button> }
 export default function App() {
   const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), sailing = use(s => !!s.sea && !s.sea.board || !!s.dive), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {
     try { mount(cv.current, lb.current) } catch (e) { console.error(e); set({ screen: 'nogl' }); return }
-    showPreview('human', 'warrior'); PT.boot(); cloud.boot().then(resume); watchUpdates()
+    showPreview('human', 'warrior'); PT.boot(); cloud.boot().then(resume); watchUpdates(); MU.boot()
     const vis = () => (document.hidden ? flush() : cloud.refresh()); document.addEventListener('visibilitychange', vis); addEventListener('pagehide', flush)
     return () => { document.removeEventListener('visibilitychange', vis); removeEventListener('pagehide', flush) }
   }, [])
@@ -61,7 +64,7 @@ export default function App() {
     {screen === 'load' && !conflict && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Разжигаем фонари…</p></div>}
     {screen === 'nogl' && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Браузер не дал запустить 3D (WebGL). Включите аппаратное ускорение или откройте игру в другом браузере.</p></div>}
     <Upd /><News />
-    {screen === 'create' && <Create />}
+    {screen === 'create' && <><Create /><Tune /></>}
     {screen === 'kicked' && <div className="splash kicked"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Ваш аккаунт открыли на другом устройстве. Здесь игра остановлена, чтобы прогресс не раздвоился.</p><button className="cta" onClick={() => location.reload()}>Играть на этом устройстве</button></div>}
     {screen === 'game' && !battle && !dead && !cine && !sailing && <Hud />}<Sea /><Dive /><Cine /><Swim />{screen === 'game' && !dead && !sailing && <Coach />}{screen === 'game' && battle && <Battle />}
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
