@@ -27,7 +27,7 @@ export function Pet({ h }) {
     <h3>Покормить</h3>{meals.length ? <ul className="list">{meals.map(m => <li className="item" key={m[0]}><Ico id={m[0] === 'meat' ? 'meat' : 'hpot'} size={36} /><div><b>{m[3]} ×{m[1]}</b><small>+{m[2]} к росту</small></div><div className="acts"><button disabled={!nx} onClick={() => eat(m)}>{nx ? 'Дать' : 'Сыт'}</button></div></li>)}</ul> : <p className="hint">Нужны мясо или рыба. Мясо падает с волков и полозов, рыбу ловят.</p>}
     <h3>Имя</h3><div className="row"><input value={n} maxLength={14} aria-label="Имя змея" onChange={e => setN(tidy(e.target.value))} /><button disabled={!n.trim() || n.trim() === p.n} onClick={() => { H().pet.n = n.trim(); sfx('key'); commit() }}>Сохранить</button></div></Panel>
 }
-export const PetLine = ({ h }) => (h.pet && PET.BREED[h.pet.k] ? <div className="errand"><Mob kind={h.pet.k} size={48} /><div><b>{h.pet.n}</b><small>{PET.AGE[PET.age(h.pet)][0]}, {PET.BREED[h.pet.k].name.toLowerCase()}</small></div><button onClick={() => set({ panel: { id: 'pet' } })}>Открыть</button></div> : null)
+export const PetLine = ({ h }) => (h.pet && PET.BREED[h.pet.k] ? <div className="errand petline"><Mob kind={h.pet.k} size={48} /><div><b>{h.pet.n}</b><small>{PET.AGE[PET.age(h.pet)][0]}, {PET.BREED[h.pet.k].name.toLowerCase()}</small></div><button onClick={() => set({ panel: { id: 'pet' } })}>Открыть</button></div> : null)
 // ─── Ночной прилавок ───
 const SACKS = 3
 export function NightShop({ h }) {

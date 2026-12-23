@@ -314,3 +314,4 @@ button:disabled{filter:grayscale(.55) brightness(.78)}
 
 .coffer .tag{position:sticky;top:0;z-index:4}.coffer .inside{margin-top:12px}.coffer .inside h3{margin:0 0 8px}.coffer .tabs{margin:10px 0 0}
 .coffer .body{background:#1d1210f2}
+.petline{position:relative;z-index:2}
