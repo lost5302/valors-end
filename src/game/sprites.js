@@ -17,7 +17,8 @@ function outline(c, color = '#120c16') {
 import { hasBig, bigIcon } from './itemart.js'
 import { MATS, CLOAK } from './loot.js'
 import { fishArt } from './fishart.js'
-import { ART } from './uniques.js'
+import { ART, RELIC_SKIP } from './uniques.js'
+import { relicFrame } from './relicstyle.js'
 import { FACE } from './arms.js'
 import { OLD_BODY } from './wear.js'
 export const RACE_LOOK = {
@@ -179,7 +180,9 @@ export function icon(id, rar = 0) {
   if (hasBig(id)) return (icons[k] = bigIcon(id))
   const c = canvas(16, 16), g = c.getContext('2d'), col = RARITY_COLOR[rar]
   if (ART[id]) { // большой рисунок наклоняем, чтобы он заполнял ячейку, как остальное оружие
-    const A = ART[id], t = canvas(A.w, A.h), q = t.getContext('2d'); A.rows.forEach((r, y) => [...r].forEach((k2, x) => { if (k2 !== '.') { q.fillStyle = A.pal[k2]; q.fillRect(x, y, 1, 1) } }))
+    const A0 = ART[id]; let t = canvas(A0.w, A0.h), q = t.getContext('2d'); A0.rows.forEach((r, y) => [...r].forEach((k2, x) => { if (k2 !== '.') { q.fillStyle = A0.pal[k2]; q.fillRect(x, y, 1, 1) } }))
+    if (A0.tint && !RELIC_SKIP(id)) t = relicFrame(t, A0.tint, [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) & 65535, 7))
+    const A = { ...A0, w: t.width, h: t.height }
     c.width = c.height = 192; g.imageSmoothingEnabled = false; g.translate(96, 96); if (A.arm) { const a = A.up ? 0 : Math.PI / 4, s = Math.abs(Math.sin(a)), q = Math.cos(a), z = Math.min(5, 188 / (A.w * q + A.h * s), 188 / (A.w * s + A.h * q)); g.rotate(a); const long = !A.up && A.h / A.w > 1.7 && id !== 'w_bow', k = A.wear ? Math.floor(z) : long ? z * 1.42 : z; g.scale(k, k); g.drawImage(t, -A.w / 2, long ? -A.h / 2 / 1.42 + 1 : -A.h / 2) } // длинное показываем крупнее: рукоять уходит за угол
     else { g.rotate(.66); g.scale(1.95, 1.95); g.drawImage(t, -A.w * .56, -A.h * .52) } return (icons[k] = c) }
   if (MATS[id]?.fish) return (icons[k] = fishArt(MATS[id].fish))
@@ -191,7 +194,7 @@ export function icon(id, rar = 0) {
 // ─── Живые рисунки: светлые места вещи дышат волной, по краям вспыхивают искры ───
 // Это SVG-картинка с собственной анимацией внутри, поэтому работает в любом <img>
 const live = new Map(), still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-export const lively = (id, rar) => { const A = ART[id]; return rar >= 1 || id.startsWith('oil_') || !!A && (id.startsWith('gs_') || id.startsWith('gq_') || !!SIG[id]?.aura) }
+export const lively = (id, rar) => { const A = ART[id]; return rar >= 1 || id.startsWith('oil_') || !!A?.arm || !!A && !!SIG[id]?.aura }
 export function iconURL(id, rar = 0) {
   const k = id + rar; if (live.has(k)) return live.get(k); const src = icon(id, rar), plain = src.toDataURL(); if (still()) return live.set(k, plain), plain
   const w = src.width, h = src.height, D = src.getContext('2d').getImageData(0, 0, w, h).data, N = 3, L = Array.from({ length: N }, () => { const c = canvas(w, h), g = c.getContext('2d'); return { c, g, im: g.createImageData(w, h), n: 0 } }), hot = []; let sum = 0, cnt = 0

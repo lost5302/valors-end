@@ -9,6 +9,7 @@ import { SNAKE_GEAR_ART, SNAKE_PEND_ART } from './serpents_gear_art.js'
 import { SEA_GEAR_ART, SEA_PEND_ART } from './sea_gear_art.js'
 import { ARMS3_ART } from './arms3_art.js'
 import { ARMS4_ART } from './arms4_art.js'
+import { relicPass } from './relicstyle.js'
 const parse = (a, o) => ({ ...a, arm: 1, rows: a.rows.split('|'), pal: Object.fromEntries(a.pal.match(/.{6}/g).map((c, i) => [String.fromCharCode(97 + i), '#' + c])), ...o })
 export const PEND = Object.fromEntries(Object.entries({ ...PEND_ART, ...SNAKE_PEND_ART, ...SEA_PEND_ART }).map(([k, a]) => [k, parse(a, {})]))
 export const ART = {
@@ -131,4 +132,7 @@ export const ART = {
   ] },
 }
 // кто роняет: [что, вероятность]
+// всё оружие и вся одежда — в стиле реликвии (готовые реликвии и оружие Сада и моря уже нарисованы так)
+export const RELIC_SKIP = id => /^(u_|g_|q_)/.test(id)
+for (const [k, A] of Object.entries(ART)) if (A.arm && !RELIC_SKIP(k) && k !== 'w_censer_held') ART[k] = relicPass(A, !!A.wear)
 export const DROPS = { warlord: ['katana', .15] }
