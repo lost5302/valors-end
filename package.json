@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/rules.test.mjs && node test/beasts.test.mjs && node test/sea_gear.test.mjs && node test/dialogue.test.mjs && node test/quests.test.mjs && node test/hero.test.mjs && node test/village.test.mjs && node test/loot.test.mjs && node test/fish.test.mjs && node test/journal.test.mjs && node test/arms.test.mjs && node test/delve.test.mjs && node test/wear.test.mjs && node test/tales.test.mjs && node test/music.test.mjs && node test/style.test.mjs",
+    "test": "node test/rules.test.mjs && node test/beasts.test.mjs && node test/sea_gear.test.mjs && node test/dialogue.test.mjs && node test/quests.test.mjs && node test/hero.test.mjs && node test/village.test.mjs && node test/loot.test.mjs && node test/fish.test.mjs && node test/journal.test.mjs && node test/arms.test.mjs && node test/delve.test.mjs && node test/wear.test.mjs && node test/tales.test.mjs && node test/music.test.mjs && node test/style.test.mjs && node test/news.test.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single",
