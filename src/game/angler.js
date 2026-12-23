@@ -9,6 +9,7 @@ import * as R from './rules.js'
 import { prop } from './voxel.js'
 import { G, E, commit } from './engine.js'
 import * as C from './coil.js'
+import * as DV from '../sea/dive.js'
 const DW = { forge: 'lava', ice: 'ice', temple: 'temple', fungal: 'glow' }
 // ближайшее место, куда долетит поплавок
 export function spot() {
@@ -25,7 +26,7 @@ export const quiet = () => !G.mobs.some(m => !m.dead && Math.hypot(m.g.position.
 let V = null // всё, что сейчас стоит в сцене: удочка, леска, поплавок
 const put = p => set(s => ({ fish: s.fish && { ...s.fish, ...p } }))
 export function begin() {
-  if (S.fish || S.battle) return; const p = spot(); if (!p) return; if (!quiet()) return toast('Рядом враг, рыба боится. И правильно', 'warn')
+  if (S.fish || S.battle) return; const p = spot(); if (!p) return; if (p.w === 'sea') return DV.open(p); if (!quiet()) return toast('Рядом враг, рыба боится. И правильно', 'warn')
   const h = E.hero(), rod = prop('rod'), bob = new THREE.Group(), red = new THREE.Mesh(new THREE.BoxGeometry(.2, .16, .2), new THREE.MeshLambertMaterial({ color: '#e0402e', emissive: '#601008' })), wh = new THREE.Mesh(new THREE.BoxGeometry(.2, .1, .2), new THREE.MeshLambertMaterial({ color: '#f4ecd8', emissive: '#4a4438' })), line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9 * 3), 3)), new THREE.LineBasicMaterial({ color: '#f4f0ff', transparent: true, opacity: .75, fog: false })); red.position.y = .08; wh.position.y = -.04; bob.add(red, wh); bob.visible = false; line.frustumCulled = false; line.visible = false
   const q = h.hold(rod, 'aR', 1.15), hide = h.j.aR.children.concat(h.j.aL.children).filter(o => o !== q && o.isGroup); hide.forEach(o => (o.visible = false)); E.scene().add(bob, line); h.face(Math.atan2(p.x - G.pos.x, p.z - G.pos.z)); G.yaw = Math.atan2(p.x - G.pos.x, p.z - G.pos.z); G.dir = Math.abs(p.x - G.pos.x) > Math.abs(p.z - G.pos.z) ? (p.x > G.pos.x ? 2 : 3) : p.z > G.pos.z ? 0 : 1
   G.keys.clear(); G.pad.x = G.pad.z = 0; V = { p, h, rod: q, hide, bob, line, at: 0, t: 0, dip: 0, fly: 1, sh: 0 }; set({ fish: { st: 'aim', w: p.w }, panel: null }); sfx('key')

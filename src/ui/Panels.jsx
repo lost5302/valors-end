@@ -40,6 +40,7 @@ import { Chest, Trophies } from './Chest.jsx'
 import { inGarden } from '../game/gardenplay.js'
 import { inPort } from '../sea/portplay.js'
 import { portGreet } from '../sea/porttales.js'
+import { Klim } from './Dive.jsx'
 import { Yard, Board, Ferry, Inn, Smoke, Maps, Customs, Crate, CaptainDice, PSail, PAnchor, PLost } from './Port.jsx'
 import { gardenGreet } from '../game/garden.js'
 import { talkWhen } from '../game/skinwatch.js'
@@ -138,6 +139,7 @@ function Talk({ h }) {
     if (act === 'heal' || act === 'meal') { const was = x.hp < d.hp || x.mp < d.mp; x.hp = d.hp; if (act === 'meal') x.mp = d.mp; if (was) { sfx('heal'); toast(act === 'meal' ? 'Сытно! Здоровье и мана полны' : 'Раны затянулись', 'good') } commit() }
     if (act === 'potion' && pay(Math.ceil(R.potPrice(x, 'hp') * 1.3))) { x.pots.hp++; toast('+1 зелье здоровья', 'good'); commit() }
     if (act === 'craft') return void setTimeout(() => S.panel?.id === 'talk' && set({ panel: { id: 'craft' } }), 900)
+    if (act === 'deep') return void setTimeout(() => S.panel?.id === 'talk' && set({ panel: { id: 'pklim' } }), 700)
     if (act === 'shop') return void setTimeout(() => S.panel?.id === 'talk' && set({ panel: { id: 'gtuk' } }), 900)
     if (act === 'when') return void setTimeout(() => setLog(l => [...l.slice(-5), { t: SKY.isNight() ? `Уже ночь. До рассвета минут ${SKY.left()}.` : S.loc === 'garden' && ['selena', 'polu'].includes(p.id) ? `Стемнеет минут через ${SKY.left()}.` : talkWhen() }]), 500)
     if (act === 'sword') { if (x.fakes) { toast('Вы уже купили один. Второй не нужен даже ему', 'warn'); return } if (x.inv.length >= R.BAG) { toast('Рюкзак полон', 'warn'); return } if (pay(3)) { const it = R.makeItem(1, 0, 'w_wood'); it.name = 'Древний Меч Судьбы'; it.made = 1; x.inv.push(it); x.fakes = 1; toast('Древний Меч Судьбы ваш. Скрипит подозрительно', 'good', 'w_wood'); commit() } }
@@ -181,5 +183,5 @@ function Choose() {
   const q = use(s => s.panel), go = k => { set({ panel: null }); q.res?.(k) }
   return <Panel title={q.title} onClose={() => go(q.opts.at(-1)[0])}><p>{q.text}</p><div className="row picks">{q.opts.map(([k, t]) => <button key={k} className="cta" onClick={() => go(k)}>{t}</button>)}</div></Panel>
 }
-const P = { choose: Choose, party: Party, prep: Prep, leave: Leave, look: Look, way: Way, bag: Bag, hero: Hero, smith: Smith, alchemy: Alchemy, tavern: Tavern, hearth: Hearth, guild: Guild, clan: Clan, talk: Talk, map: Chart, stars: Stars, craft: Craft, journal: Journal, tackle: Tackle, beasts: Beasts, post: Post, hall: Hall, army: Army, dummy: Dummy, pit: Pit, bakery: Bakery, banya: Banya, fate: Fate, sky: Sky, dice: Dice, museum: Museum, clock: Clock, wake: Wake, chest: Chest, trophies: Trophies, homebed: HomeBed, hatch: Hatch, pet: Pet, gnight: NightShop, gardenin: GardenIn, gfate: GardenFate, gblade: Blade, gscale: Scale, ggems: Gems, goils: OilShop, grare: Rare, gswap: Swap, gduty: Duty, grace: Race, gbath: Bath, gtree: TreeInn, seapier: SeaPier, pyard: Yard, pship: Board, pboat: Ferry, pinn: Inn, psmoke: Smoke, pmaps: Maps, pcustoms: Customs, pcrate: Crate, pdice: CaptainDice, psail: PSail, panchor: PAnchor, plost: PLost, gfood: Food, lhunt: Hunt, lsut: Sutler, lmill: Mill, lchap: Chapel, gdream: Dream, gtuk: Tuk }
+const P = { choose: Choose, party: Party, prep: Prep, leave: Leave, look: Look, way: Way, bag: Bag, hero: Hero, smith: Smith, alchemy: Alchemy, tavern: Tavern, hearth: Hearth, guild: Guild, clan: Clan, talk: Talk, map: Chart, stars: Stars, craft: Craft, journal: Journal, tackle: Tackle, beasts: Beasts, post: Post, hall: Hall, army: Army, dummy: Dummy, pit: Pit, bakery: Bakery, banya: Banya, fate: Fate, sky: Sky, dice: Dice, museum: Museum, clock: Clock, wake: Wake, chest: Chest, trophies: Trophies, homebed: HomeBed, hatch: Hatch, pet: Pet, gnight: NightShop, gardenin: GardenIn, gfate: GardenFate, gblade: Blade, gscale: Scale, ggems: Gems, goils: OilShop, grare: Rare, gswap: Swap, gduty: Duty, grace: Race, gbath: Bath, gtree: TreeInn, seapier: SeaPier, pklim: Klim, pyard: Yard, pship: Board, pboat: Ferry, pinn: Inn, psmoke: Smoke, pmaps: Maps, pcustoms: Customs, pcrate: Crate, pdice: CaptainDice, psail: PSail, panchor: PAnchor, plost: PLost, gfood: Food, lhunt: Hunt, lsut: Sutler, lmill: Mill, lchap: Chapel, gdream: Dream, gtuk: Tuk }
 export default function Panels() { const p = use(s => s.panel), h = use(s => s.hero), C = p && P[p.id]; return C && h ? <C key={p.f?.p.id || p.id} h={h} /> : null }

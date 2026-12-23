@@ -95,7 +95,7 @@ export function watch() {
 }
 // друг вошёл в подземелье или спустился ниже: идём за ним все вместе
 let wasIn = 0
-const busyNow = () => ['battle', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel'].some(k => S[k])
+const busyNow = () => ['battle', 'loot', 'dead', 'cine', 'fish', 'swim', 'dive', 'sea', 'build', 'fade', 'roll', 'trade', 'duel'].some(k => S[k])
 function call() {
   const r = S.loc === 'dungeon' ? G.run : null; if (wasIn && !r && !S.fade) { stay.add(wasIn); set({ partyGo: null }) } if (r || !S.fade) wasIn = r?.seed || 0
   let best = null; for (const p of all()) { const q = p.pt.q; if (!q || p.l !== 'dungeon' || stay.has(q[1]) || stay.has(q[1] + '_' + q[2]) || (r && (r.seed !== q[1] || r.floor >= q[2]))) continue; if (!best || q[2] > best.pt.q[2]) best = p }

@@ -42,6 +42,8 @@ export function fishArt(id, shadow) {
 }
 const mix = (a, b) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round((v + q[i]) / 2).toString(16).padStart(2, '0')).join('') }
 function junk(id, P) {
+  if (id === 'bones') { P(3, 8, '#e8e0cc', 9, 10); P(2, 11, '#e8e0cc', 2, 5); P(6, 10, '#140c18', 3, 3); P(3, 15, '#8a8474', 6, 1); P(12, 12, '#d8d0bc', 22, 2); for (let i = 0; i < 7; i++) P(14 + i * 3, 9 + (i > 4 ? 1 : 0), '#c8c0ac', 1, 8 - (i > 4 ? 2 : 0)); for (let i = 0; i < 6; i++) P(34 + i, 12 - i, '#e8e0cc', 1, 2 + i * 2) }
+  if (id === 'bow') { for (let i = 0; i < 9; i++) { P(20 - i, 12 - i * .6, '#c8d0dc', 2, 2 + i * .8); P(23 + i, 12 - i * .6, '#c8d0dc', 2, 2 + i * .8) } P(20, 11, '#f0f4f8', 5, 5); P(18, 16, '#a8b0bc', 2, 6); P(25, 16, '#a8b0bc', 2, 6); P(21, 3, '#8affe8', 2, 8) }
   if (id === 'boot') { P(14, 3, '#6a4630', 9, 13); P(14, 3, '#8a6040', 3, 13); P(14, 14, '#6a4630', 17, 6); P(13, 20, '#2c1c14', 19, 2); P(14, 5, '#c9a45c', 9, 1); P(25, 16, '#4f8a4a', 3, 4) }
   if (id === 'bucket') { for (let y = 0; y < 15; y++) P(13 + y * .25, 6 + y, y % 5 === 1 ? '#4a4650' : '#8a8f9c', 18 - y * .5, 1); P(13, 5, '#c8ced8', 18, 2); P(19, 11, '#141018', 4, 4); for (let i = 0; i < 18; i++) P(13 + i, 5 - Math.sin(i / 18 * Math.PI) * 4, '#5a5460') }
   if (id === 'weed') for (let i = 0; i < 70; i++) { const a = i * 2.4, r = Math.sqrt(i) * 1.25; P(22 + Math.cos(a) * r * 1.4, 13 + Math.sin(a) * r, ['#3f6a3a', '#5a8a48', '#2f5030', '#7aa858'][i % 4], 2, 2) }

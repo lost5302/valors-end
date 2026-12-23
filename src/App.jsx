@@ -17,6 +17,7 @@ import { Trade, Mats } from './ui/Craft.jsx'
 import Fishing from './ui/Fishing.jsx'
 import { Build, Duel } from './ui/Village.jsx'
 import { Cine } from './ui/Prep.jsx'
+import Dive from './ui/Dive.jsx'
 import Sea from './ui/Sea.jsx'
 import Coach from './ui/Coach.jsx'
 import { Swim } from './ui/Garden.jsx'
@@ -48,7 +49,7 @@ function News() {
   return <Panel title="Что нового" onClose={() => set({ news: null })} skin="news">{list.map((e, k) => <article key={k}><h3>{e.t}</h3>{e.d && <small>{e.d}</small>}<ul>{e.i.map((x, i) => <li key={i}>{x}</li>)}</ul></article>)}{Array.isArray(n) && <button type="button" onClick={() => set({ news: true })}>Все обновления</button>}</Panel>
 }
 export default function App() {
-  const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), sailing = use(s => !!s.sea && !s.sea.board), building = use(s => !!s.build && s.build.mode !== 'menu')
+  const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), sailing = use(s => !!s.sea && !s.sea.board || !!s.dive), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {
     try { mount(cv.current, lb.current) } catch (e) { console.error(e); set({ screen: 'nogl' }); return }
     showPreview('human', 'warrior'); PT.boot(); cloud.boot().then(resume); watchUpdates()
@@ -62,7 +63,7 @@ export default function App() {
     <Upd /><News />
     {screen === 'create' && <Create />}
     {screen === 'kicked' && <div className="splash kicked"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Ваш аккаунт открыли на другом устройстве. Здесь игра остановлена, чтобы прогресс не раздвоился.</p><button className="cta" onClick={() => location.reload()}>Играть на этом устройстве</button></div>}
-    {screen === 'game' && !battle && !dead && !cine && !sailing && <Hud />}<Sea /><Cine /><Swim />{screen === 'game' && !dead && !sailing && <Coach />}{screen === 'game' && battle && <Battle />}
+    {screen === 'game' && !battle && !dead && !cine && !sailing && <Hud />}<Sea /><Dive /><Cine /><Swim />{screen === 'game' && !dead && !sailing && <Coach />}{screen === 'game' && battle && <Battle />}
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
     {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.sea ? 'Подняться на свой корабль' : dead.room ? 'Проснуться в своей комнате' : dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
     <div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>

@@ -142,3 +142,4 @@ supabase functions deploy telegram-auth --no-verify-jwt
 - `sea/portplay.js`: `watch()` дважды в секунду следит за приливом, ночью спящих и перестраивает порт, когда изменилась подпись `sig` (стадия корабля, выборы). `ui/Port.jsx` панели, `sea/dice.js` правила «Костей капитана».
 - Сохраняется в `h.sea`: `port`, `launched`, `ship` (имя, цвета, знак, фигура, `up`), `v1` (Веста спасена), `sunk`, `whale`, `dice`, `map`.
 - Тест: `python3 test/port.py`.
+- **Глубинная рыбалка** (вода `sea`): `sea/deep.js` правила (ступени рыб, глубины, снасти, верши, заказ дня, записки), `sea/dive.js` своя сцена через `G.sea` и состояние `S.dive`, `ui/Dive.jsx` экран и панель Клима `pklim`. Цепочка: рыба ступени t берёт наживку b, если b < t ≤ b+2. В `h.sea`: `gear`, `pots`, `notes`, `chain`, `dc` (сундуки дня), `ord`, `eye`, `tips`. Тест: `python3 test/deep.py`.
