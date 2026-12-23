@@ -43,7 +43,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 } }
+const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -62,7 +62,13 @@ const SW = `#include <begin_vertex>
  #ifdef USE_INSTANCING
  ip = instanceMatrix[3].xyz;
  #endif
- vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg; transformed.x += sw; transformed.z += sw * .45; }`
+ vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg; transformed.x += sw; transformed.z += sw * .45;
+ // трава и кусты расступаются перед героем
+ vec4 wv = vec4(transformed, 1.);
+ #ifdef USE_INSTANCING
+ wv = instanceMatrix * wv;
+ #endif
+ wv = modelMatrix * wv; vec2 dd = wv.xz - uHP.xz; float dl = length(dd), pk = smoothstep(1.5, .2, dl) * hg * uSW * 9. * (1. - smoothstep(.5, 1.4, wv.y)); vec2 pd = dl > .001 ? dd / dl : vec2(0.); transformed.x += pd.x * pk * .55; transformed.z += pd.y * pk * .55; transformed.y -= pk * .18; }`
 const FS = `#include <map_fragment>
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
@@ -81,8 +87,8 @@ export function detailize(m, k) {
   if (m.transparent && !m.alphaTest) return
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }
-    s.vertexShader = 'uniform float uT, uSW; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP
+    s.vertexShader = 'uniform float uT, uSW; uniform vec3 uHP; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
     s.fragmentShader = 'uniform sampler2D uDT, uCL; uniform float uDS, uDK, uT, uCO, uCZ; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS) }
   m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true

@@ -148,6 +148,7 @@ const free = () => !S.battle && !S.cine
 export const wxl = { h: 1, s: 1, fn: 1, ff: 1 }
 let rain = null, wx = { st: 'clear', t: rnd(240, 480), k: 0, flash: 0, next: 9 }, base = null, lamp = null
 export const weatherNow = () => wx.st
+export const wet = () => wx.k
 export function setRain(on) { wx.st = on ? 'rain' : 'clear'; wx.t = on ? rnd(120, 220) : rnd(300, 600) }
 function makeRain() {
   const N = 900, geo = new THREE.BoxGeometry(.018, .55, .018), mat = new THREE.MeshBasicMaterial({ color: '#b8c8e0', transparent: true, opacity: .42, depthWrite: false }), im = new THREE.InstancedMesh(geo, mat, N); im.frustumCulled = false
