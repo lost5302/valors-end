@@ -2,7 +2,9 @@
 import { shelf as trophyShelf } from './trophies.js'
 import { foliage, noise } from './foliage.js'
 import * as THREE from 'three'
-import { heroRig, creature, iconMesh, shade } from './voxel.js'
+import { heroRig, creature, iconMesh, shade, prop } from './voxel.js'
+import * as TL from './tales.js'
+import { S as ST } from '../store.js'
 import { makeFolk } from './folk.js'
 import { TOWNSFOLK, STANDING, INSIDE } from './talk.js'
 import { icon } from './sprites.js'
@@ -209,6 +211,7 @@ export function buildTown() {
   const st2 = [[-2.3, -14.4, 0], [2.3, -14.4, 0], [5.5, 11.4, 1], [-5.5, 11.4, 1], [8.4, 40.6, 2], [-4.4, 50.2, 2], [-17, 48, 3]]
   STANDING.forEach((p, i) => W.circle(st2[i][0], st2[i][1], .35))
   W.folk = makeFolk(W, TOWNSFOLK, STANDING.map((p, i) => ({ p: i < 2 ? { ...p, cls: 'warrior' } : p, x: st2[i][0], z: st2[i][1], dir: st2[i][2] })))
+  marks(W, 'town')
   // главная аллея: новые дома, арена, двор с манекеном, дорога к деревням
   const put = (id, x, z, hx, hz) => { const m = building(id); W.add(m, x, 0, z); if (hx) W.box(x, z, hx, hz); return m }
   ;[['a1', -7.8, 20.3], ['a2', 7.8, 20.3], ['a4', -15.4, 20.3], ['a3', 15.4, 20.3], ['a6', 7.8, 30.4], ['a5', -7.8, 30.4], ['a7', -15.4, 30.4], ['a8', 15.4, 30.4]].forEach(([id, x, z]) => { put(id, x, z, 3, 2.4); const hs = HOUSES[id]; if (hs) { const dx = id === 'a5' ? 1 : 0; W.triggers.push({ x: x + dx, z: z + 3.2, r: .85, to: 'in_' + hs[0] }); W.doors['in_' + hs[0]] = [x + dx, z + 4.6] } W.labels.push({ x: x + (id === 'a5' ? 1 : 0), y: 3.1, z: z + 2.6, text: id === 'a2' ? 'Мастерская' : hs ? hs[1] : 'Дом ждёт хозяев', kind: id === 'a2' || hs ? 'door' : 'npc' }); W.lights.push({ x: x + 1, y: 2, z: z + 3.6, color: '#ff9c55', power: 13, dist: 7 }); const gl = glow('#ff9a4a', 2, .4); W.add(gl, x + 1 + (id === 'a2' ? -1 : id === 'a5' ? 1 : 0), 1.85, z + 2.8) })
@@ -306,6 +309,11 @@ function buildArena() {
 // ─── Внутри зданий ───
 // Свободные дома аллеи: что внутри и как называется
 const HOUSES = { a1: ['bakery', 'Пекарня «Тёплый каравай»'], a3: ['sky', 'Обсерватория'], a4: ['banya', 'Баня «Берёзовый пар»'], a5: ['fate', 'Шатёр гадалки'], a6: ['dice', 'Игорный дом'], a7: ['museum', 'Дом-музей'], a8: ['clock', 'Дом часовщика'] }
+// знаки над жителями: «!» — у него есть история, «?» — ждёт ответа или его надо расспросить
+function marks(W, loc) {
+  for (const s of W.folk.all) { const T = TL.at(loc)[s.p.id]; if (!T && !TL.ASKED.has(s.p.id)) continue; const a = prop('mark'), b = prop('markq'); W.add(a, s.pos.x, 2.6, s.pos.z); W.add(b, s.pos.x, 2.6, s.pos.z); a.visible = b.visible = false
+    W.anim.push((t, dt, h) => { const H = ST.hero; if (!H) return; const p = s.g?.position || s.pos, q = T && TL.state(H, T.id), nr = h && Math.hypot(h.x - p.x, h.z - p.z) < 22 && W.folk.partner !== s; a.visible = nr && q === 'new'; b.visible = nr && (q === 'full' || !!TL.clue(H, s.p.id)); a.position.set(p.x, (s.p.look.kid ? 2.6 : 3.2) + Math.sin(t * 3) * .1, p.z); b.position.copy(a.position); a.rotation.y = b.rotation.y = Math.sin(t * 1.6) * .6 }) }
+}
 const WH_IN = 3
 export function buildInterior(name, hero) {
   if (name === 'in_arena') return buildArena()
@@ -953,6 +961,6 @@ export function buildInterior(name, hero) {
     dust(34, ['#e0b080', '#ffd8a0', '#8affe0'], [-6, 6, .4, 2.6, -4.5, 4])
     flicker()
   }
-  W.folk = makeFolk(W, [], (INSIDE[kind] || []).map((p, i) => ({ p, x: spots[i][0], z: spots[i][1], dir: spots[i][2], spot: spots[i][3] }))); (INSIDE[kind] || []).forEach((p, i) => { if (i) W.circle(spots[i][0], spots[i][1], .3) })
+  W.folk = makeFolk(W, [], (INSIDE[kind] || []).map((p, i) => ({ p, x: spots[i][0], z: spots[i][1], dir: spots[i][2], spot: spots[i][3] }))); marks(W, 'town'); (INSIDE[kind] || []).forEach((p, i) => { if (i) W.circle(spots[i][0], spots[i][1], .3) })
   return W
 }

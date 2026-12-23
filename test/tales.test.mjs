@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import * as TL from '../src/game/tales.js'
 import { S } from '../src/store.js'
-const H = () => ({ name: 'Тест', lvl: 5, gold: 0, tales: {}, intro: 9 })
+const H = () => ({ name: 'Тест', lvl: 6, gold: 0, tales: {}, intro: 9 })
 const run = (h, id) => { const t = TL.byId[id]; for (;;) { const q = TL.step(h, t); if (!q) break; for (let i = 0; i < q.n; i++) TL.bump(h, q.ev, q.ev.startsWith('find:') ? 'k' + i : q.ev.startsWith('ask:') ? q.ev.slice(4) : undefined) } }
 // все истории первого острова: у каждого шага есть цель, у расспросов есть ответ, у выбора есть спасибо
-for (const id of ['day', 'mill', 'honey', 'mail', 'wolf', 'lamps', 'web', 'shroom', 'banner']) {
+for (const id of ['day', 'hundred', 'mill', 'honey', 'mail', 'wolf', 'lamps', 'web', 'shroom', 'banner']) {
   const t = TL.byId[id]; assert.ok(t, id)
   for (const q of t.steps) { assert.ok(q.goal, id); if (q.ev.startsWith('ask:')) assert.ok(q.say, id + ' ' + q.ev) }
   for (const o of t.pick || []) { assert.ok(o.k && o.t && o.q && o.thanks && o.after, id + ' ' + o.k); for (const q of o.more || []) assert.ok(q.goal) }

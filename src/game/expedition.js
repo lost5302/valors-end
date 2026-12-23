@@ -73,14 +73,19 @@ export async function onDoor() {
   const W = G.W; if (!W.delve) return; const m = G.mobs.find(q => q.lord), at = { x: W.bossPos[0], z: W.bossPos[1] + (m ? 0 : -2) }
   if (!m) { const c = W.bossPos; W.openExit(); set({ dungeon: { ...S.dungeon, boss: true } }); if (!seen('empty:' + W.theme)) await scene(SC.EMPTY[W.theme] || [], { at }); else toast('Путь вниз свободен', 'good'); feed(0); toast('Тихое место: вы перевели дух', 'good', 'heart'); E.commit(); void c; return }
   m.calm = 3; const l = SC.MEET[m.kind]; await scene(seen('meet:' + m.kind) ? l.slice(-1) : l, { at, mob: m })
+  // Азарг: можно выслушать, а можно сразу драться. Выслушавший получает осколок из лап дракона
+  if (m.kind === 'dragon' && !G.hero.azarg) { m.calm = 999; const c = await choose('Азарг, последний дракон', 'Цепи натянуты. Дракон ждёт вашего ответа и не двигается.', [['listen', 'Выслушать дракона'], ['fight', 'Драться']]); G.hero.azarg = c; if (c === 'listen') { await scene(SC.LISTEN, { at, mob: m }); giveShard('dragon') } m.calm = 3; E.commit() }
 }
+// выбор посреди сцены: панель с вариантами, ответ приходит обещанием; закрыли крестиком — последний вариант
+export const choose = (title, text, opts) => new Promise(res => { let done = false; const fin = k => { if (done) return; done = true; clearInterval(w); res(k) }, w = setInterval(() => { if (S.panel?.id !== 'choose') fin(opts.at(-1)[0]) }, 300); set({ panel: { id: 'choose', title, text, opts, res: fin } }) })
+export function giveShard(k) { const n = TL.shard(G.hero, k); if (n) { sfx('level'); toast(`Осколок Последней Доблести: ${n} из 6. Его отдал ${TL.SHARDS[k]}`, 'good', 'star') } E.commit(); return n }
 // старший яруса повержен, но не босс
 export function miniDown(m) { G.W.openExit(); set({ dungeon: { ...S.dungeon, boss: true } }); void m }
 // сцена после победы над хозяином; дракон не умирает, а улетает
 export async function farewell(m) {
   const l = SC.FELL[m.kind]; if (!l || !G.W.delve) return; const p = m.g.position, at = { x: p.x, z: p.z }
   const fly = () => { const r = m.rig; r.act?.end?.(); r.act = null; r.play('roar', .7); r.up = 1; let y = 0, v = 0; const f = (t, dt) => { if (y > 22) { m.g.visible = false; return } v += dt * 5; y += v * dt; p.y = y; m.g.visible = true; r.update(dt, 3); G.W.emit?.(p.x + (Math.random() - .5) * 4, Math.max(.2, y - 1), p.z, ['#ffb04a', '#ffe08a', '#ff7a2e'], 3, { v: 1.4, up: -1, size: .16, life: 1 }) }; G.W.anim.push(f); sfx('warp'); E.shake(1.2) }
-  m.g.visible = true; const first = !seen('fell:' + m.kind); await scene(first ? l : l.slice(-1), { at, mob: m, fly }); if (m.kind === 'dragon') { if (skip) fly(); await wait(1500) } m.g.visible = false; p.y = 0
+  m.g.visible = true; const first = !seen('fell:' + m.kind), had = G.hero.shards?.includes(m.kind), L = had ? l.filter(q => !/осколок/i.test(q.say)) : l; await scene(first ? L : L.slice(-1), { at, mob: m, fly }); if (m.kind === 'baron' || m.kind === 'dragon') giveShard(m.kind); if (m.kind === 'dragon') { if (skip) fly(); await wait(1500) } m.g.visible = false; p.y = 0
 }
 // ─── Ловушки ───
 let hurtT = 0

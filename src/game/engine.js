@@ -7,6 +7,7 @@ import * as R from './rules.js'
 import { buildTown, buildInterior } from './world.js'
 import { buildForest } from './forest.js'
 import * as TL from './tales.js'
+import { THEME_IDS } from './themes.js'
 import { buildField, GRAVES } from './field.js'
 import { buildDungeon } from './dungeon3d.js'
 import { buildDelve } from './delve3d.js'
@@ -125,7 +126,7 @@ async function warp(t) {
 // находки: цветы, бутылки, знамёна, светильники
 function finds() {
   const W = G.W, h = G.hero, { x, z } = G.pos
-  for (const f of W.finds) { if (f.night && !SKY.isNight()) continue; if (Math.hypot(f.x - x, f.z - z) > f.r || !TL.wants(h, f.tale, f.ev) || TL.got(h, f.tale, f.ev, f.id)) continue; const n = h.tales[f.tale].k; note(TL.bump(h, f.ev, f.id), 1); sfx(f.lamp ? 'heal' : f.tale === 'banner' ? 'door' : 'coin'); buzz('light'); heroM.play('cheer', 1.6); sparks.emit(f.x, 1, f.z, [f.c || '#9fffd0', '#ffffff'], 22, { v: 1.6, up: 3, g: 3, size: .1, life: .8 }); if (S.loc === 'garden') GP.found(f, n); if (f.tale === 'mail') toast(TL.LETTERS[n]); if (f.tale === 'wolf') toast(['Задранная овца, мясо не тронуто. Рядом пучок травы, пахнет мёдом. Трава объедена', 'Ещё одна. Та же трава, с корнями. Тут такая не растёт: её принесли', 'Третья. В траве обрывок мешковины с клеймом: волчий клык'][n] || ''); if (f.tale === 'graves') toast(GRAVES[n] || `${h.name}. Дата завтрашняя`); if (f.dog) toast('Шарик облизал вам руку и пошёл следом', 'good'); commit() }
+  for (const f of W.finds) { if (f.night && !SKY.isNight()) continue; if (Math.hypot(f.x - x, f.z - z) > f.r || !TL.wants(h, f.tale, f.ev) || TL.got(h, f.tale, f.ev, f.id)) continue; const n = h.tales[f.tale].k; note(TL.bump(h, f.ev, f.id), 1); sfx(f.lamp ? 'heal' : f.tale === 'banner' ? 'door' : 'coin'); buzz('light'); heroM.play('cheer', 1.6); sparks.emit(f.x, 1, f.z, [f.c || '#9fffd0', '#ffffff'], 22, { v: 1.6, up: 3, g: 3, size: .1, life: .8 }); if (S.loc === 'garden') GP.found(f, n); if (f.tale === 'mail') toast(TL.LETTERS[n]); if (f.tale === 'hundred') toast(TL.TOKENS[n] || ''); if (f.tale === 'wolf') toast(['Задранная овца, мясо не тронуто. Рядом пучок травы, пахнет мёдом. Трава объедена', 'Ещё одна. Та же трава, с корнями. Тут такая не растёт: её принесли', 'Третья. В траве обрывок мешковины с клеймом: волчий клык'][n] || ''); if (f.tale === 'graves') toast(GRAVES[n] || `${h.name}. Дата завтрашняя`); if (f.dog) toast('Шарик облизал вам руку и пошёл следом', 'good'); commit() }
 }
 // если герой оказался внутри препятствия, сдвигаем на ближайшее свободное место
 function unstick() { for (let r = .1; r < 4; r += .1) for (let a = 0; a < 16; a++) { const x = G.pos.x + Math.cos(a * .393) * r, z = G.pos.z + Math.sin(a * .393) * r; if (!G.W.blocked(x, z)) { G.pos.x = x; G.pos.z = z; return } } }
@@ -444,6 +445,8 @@ async function win(m, shared) {
   PT.won(m, shared); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
   if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
   h.gold += mob.gold
+  // первый хозяин лесного подземелья — побратим Ерёмы: узнаёт героя и отдаёт осколок
+  if (mob.boss && dg && !G.W.delve && THEME_IDS.includes(G.W.theme) && !h.shards?.includes('forest')) setTimeout(() => { toast(`${mob.name}, падая: «Ерёма? Нет. У тебя его глаза, но ты не боишься»`, 'warn'); X.giveShard('forest') }, 1200)
   if (mob.boss) { give(R.makeItem(h.lvl + 1, 4, R.lootBase(h.cls), R.MOBS[m.kind].of), got); give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
   else if (mob.elite) { give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
   // у каждого врага своя добыча и свой шанс
