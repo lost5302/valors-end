@@ -47,6 +47,7 @@ import { WEAR } from './wear.js'
 import { buildGardenHouse } from './gardenhouses.js'
 import { buildGarden } from './garden.js'
 import * as SW from './swim.js'
+import * as ACT from './acts.js'
 import * as SF from './serpfight.js'
 import * as SKY from './sky.js'
 import * as PET from './pet.js'
@@ -68,7 +69,7 @@ export function mount(canvas, labels) {
   ren = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false; post = new Post(); soft = (() => { try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render|software/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') } catch { return false } })(); const g0 = gfx; setGfx(soft && gfx === 'auto' && !/shot/.test(location.search) ? 'low' : gfx, true); gfx = g0; if (soft && g0 === 'auto' && !/shot/.test(location.search)) fast = true
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth > 900 ? 2048 : 1536, innerWidth > 900 ? 2048 : 1536); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.radius = 2.6; if ('intensity' in sun.shadow) sun.shadow.intensity = .8; sun.shadow.normalBias = .05
-  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit }); fx = new Effects(scene); trails = new Trails(scene)
+  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit, scene, hemi, sun }); ACT.init({ E, G, sparks }); fx = new Effects(scene); trails = new Trails(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = makeD20(); d20.mesh.visible = false; dScene.add(d20.mesh)
   addEventListener('resize', resize); resize()
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
@@ -110,7 +111,7 @@ export function load(name) {
     W.bossKind = THEMES[W.theme].boss; spawn(W.bossKind, L + 1, ...W.bossPos).k = 99; set({ dungeon: { key: false, boss: false, door: false } })
   } else set({ dungeon: null })
   W.foes?.forEach((f, k) => { const m = spawn(f.kind, f.lvl, f.x, f.z); m.k = k })
-  FUN.reset(); FUN.decorate(W, name)
+  ACT.end(); FUN.reset(); FUN.decorate(W, name)
   TR.leave(); AN.stop(); zone = null; set({ zone: null, loc: name, build: null, cine: null, look: null }); look = null; if (name !== 'dungeon') { G.run = null; G.lb = null } cloud.setLoc?.(name === 'dungeon' && G.run?.party ? 'dg_' + X.runKey() : name); ST.paintRoad()
 }
 function spawn(kind, lvl, x, z, home) { const rig = creature(kind), g = rig.g; g.position.set(x, 0, z); rig.yaw = rig.yawT = Math.random() * 6; scene.add(g); const m = { id: R.uid(), kind, lvl, g, rig, stock: R.rnd(0, 1), hx: x, hz: z, home, t: Math.random() * 3, vx: 0, vz: 0, ph: Math.random() * 9, calm: 0, st: null, boss: !!R.MOBS[kind].boss }; G.mobs.push(m); return m }
@@ -128,7 +129,7 @@ function ambience(dt, eye) {
   const W = G.W; if (!W.zoneAt) return; if ((zoneT -= dt) < 0) { zoneT = .3; const z = W.zoneAt(eye.x, eye.z); if (z !== zone) { const first = !zone; zone = z; if (S.screen === 'game' && !S.cine) set({ zone: { ...W.zones[z], id: z, t: Date.now() } }); if (first) dt = 9 } }
   const Z = W.zones[zone], k = Math.min(1, dt * 1.3); if (!Z) return
   // ночь одна на всех: солнце гаснет, тени синеют, а всё светящееся становится главным
-  const n = W.wild && !(S.loc === 'field' && eye.z > 112) ? SKY.night() : 0; W.dusk = n; mA.set(Z.sky).lerp(mB.set('#070b20'), n * .72); scene.background.lerp(mA, k); scene.fog.color.lerp(mA, k); hemi.color.lerp(mA.set(Z.hemi).lerp(mB.set('#6a88d8'), n * .5), k); hemi.intensity += (W.hemi[2] * 1.62 * (1 - n * .36) - hemi.intensity) * k; sun.color.lerp(mA.set(Z.sun[0]).lerp(mB.set('#9ab4ff'), n * .75), k); sun.intensity += (Z.sun[1] * 1.6 * (1 - n * .66) - sun.intensity) * k
+  const n = W.wild && !(S.loc === 'field' && eye.z > 112) ? SKY.night() : 0; W.dusk = n; mA.set(Z.sky).lerp(mB.set('#070b20'), n * .72); scene.background.lerp(mA, k); scene.fog.color.lerp(mA, k); hemi.color.lerp(mA.set(Z.hemi).lerp(mB.set('#6a88d8'), n * .5), k); hemi.intensity += (W.hemi[2] * 1.62 * (1 - n * .36) * FUN.wxl.h - hemi.intensity) * k; sun.color.lerp(mA.set(Z.sun[0]).lerp(mB.set('#9ab4ff'), n * .75), k); sun.intensity += (Z.sun[1] * 1.6 * (1 - n * .66) * FUN.wxl.s - sun.intensity) * k
 }
 // шаг между путевыми камнями
 async function warp(t) {
@@ -234,8 +235,9 @@ export function tick(dt) {
   const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } [mx, mz] = FUN.steer(G.hero, mx, mz, dt, T) }
-  if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5) }
+  if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5); FUN.weather(dt, T) }
   const swim = S.screen === 'game' && SW.tick(dt, free && !S.fade, mx, mz); if (swim) mx = mz = 0
+  if (S.screen === 'game' && ACT.tick(dt)) mx = mz = 0
   if (free && !swim && W.blocked(G.pos.x, G.pos.z)) unstick()
   if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && !swim && G.W && !(G.W.water?.(G.pos.x, G.pos.z) < .1 && S.loc === 'garden') && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
   DETAIL.uT.value = (DETAIL.uT.value + dt) % 10000
@@ -265,7 +267,7 @@ export function tick(dt) {
   if (look) { look.k = Math.min(1, look.k + dt / Math.max(.01, look.t / 1000)); const e = look.k * look.k * (3 - 2 * look.k); look.x = look.x0 + (look.x1 - look.x0) * e; look.z = look.z0 + (look.z1 - look.z0) * e; dist = look.d0 + (look.d1 * (portrait ? 1.2 : 1) - look.d0) * e; target.x = look.x; target.z = look.z }
   const tx = look ? look.x : b ? b.cx : G.pos.x + (preview && !portrait ? -2.6 : 0), tz = look ? look.z : b ? b.cz + (portrait ? 2.3 : b.mob.boss ? .9 : 1.5) : G.pos.z + (S.fish ? (portrait ? 3.4 : 1.7) : 0) + (preview ? (portrait ? 2.8 : .2) : -.3)
   target.x += (tx - target.x) * Math.min(1, dt * 6); target.z += (tz - target.z) * Math.min(1, dt * 6); shake = Math.max(0, shake - dt * 2.4)
-  const pw = look?.p ? look.p * Math.PI / 180 : PITCH; tiltC += (pw - tiltC) * Math.min(1, dt * (look ? 2.4 : 6)); if (!look && Math.abs(tiltC - PITCH) < .002) tiltC = PITCH; if (scene.fog && G.W?.fog) { const W = G.W; const fk = look ? 18 + Math.max(0, dist - 30) : 0; scene.fog.near += (W.fog[0] + 13 + fk - scene.fog.near) * Math.min(1, dt * 3); scene.fog.far += (W.fog[1] + 14 + fk * 1.6 - scene.fog.far) * Math.min(1, dt * 3) } liftC += ((look?.h || 0) - liftC) * Math.min(1, dt * 2.4); if (!preview && !shot) cam.rotation.x = -tiltC
+  const pw = look?.p ? look.p * Math.PI / 180 : PITCH; tiltC += (pw - tiltC) * Math.min(1, dt * (look ? 2.4 : 6)); if (!look && Math.abs(tiltC - PITCH) < .002) tiltC = PITCH; if (scene.fog && G.W?.fog) { const W = G.W; const fk = look ? 18 + Math.max(0, dist - 30) : 0; scene.fog.near += ((W.fog[0] + 13 + fk) * FUN.wxl.fn - scene.fog.near) * Math.min(1, dt * 3); scene.fog.far += ((W.fog[1] + 14 + fk * 1.6) * FUN.wxl.ff - scene.fog.far) * Math.min(1, dt * 3) } liftC += ((look?.h || 0) - liftC) * Math.min(1, dt * 2.4); if (!preview && !shot) cam.rotation.x = -tiltC
   cam.position.set(target.x + (Math.random() - .5) * shake * .5, .9 + liftC + Math.sin(tiltC) * dist + (Math.random() - .5) * shake * .4, target.z + Math.cos(tiltC) * dist)
   // стартовый экран: низкая камера прямо перед героем; сдвигаем кадр, чтобы он стоял слева (на телефоне сверху)
   if (preview) { const w = root.clientWidth, h = root.clientHeight, p = w / h < .8; target.copy(G.pos); cam.rotation.x = -.1; pzoom += ((preview.close ? 1 : 0) - pzoom) * Math.min(1, dt * 5); const D = (p ? 21 : w / h < 1.4 ? 13 : 9.4) * (1 - pzoom * (p ? .5 : .45)); cam.near = Math.max(.3, D - 2.4); cam.position.set(G.pos.x, (p ? 2.9 : 2.2) - pzoom * (p ? .6 : .2), G.pos.z + D); cam.setViewOffset(w, h, p ? 0 : w * (w > 1000 ? .3 : .26), p ? h * .11 : w / h < 1.4 ? -h * .07 : -h * .02, w, h); shot = true; for (const f of W.folk?.all || []) if (f.pos.z > G.pos.z - .8 || Math.abs(f.pos.x - G.pos.x) < 1.6 && f.pos.z > 3.5) f.g.visible = false } else if (shot) { shot = false; cam.near = 1; cam.clearViewOffset(); cam.rotation.x = -PITCH }
@@ -618,7 +620,7 @@ export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m
 const busts = {}
 export function bust(h) { const k = wornKey(h); return (busts[k] ||= shoot3d(heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)), 64, 1)) }
 // то, чем пользуются арена и манекен
-export const E = { gfx: () => gfx, mood: on => { if (post && !on) post.m.uniforms.mood.value = 1 }, drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), selfAct: (...a) => selfAct(...a), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },
-  free: () => S.screen === 'game' && !busy && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !SW.active(),
+export const E = { gfx: () => gfx, disarm: () => { armed = false }, mood: on => { if (post && !on) post.m.uniforms.mood.value = 1 }, drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), selfAct: (...a) => selfAct(...a), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },
+  free: () => S.screen === 'game' && !busy && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict', 'act'].some(k => S[k]) && !SW.active() && !ACT.active(),
   stars: m => { pop(G.bm, 'оглушён', 'crit'); sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 12, { v: 1, up: .6, g: 0, size: .12, life: .9 }) } }
 export const dbg = { seaDraw: () => G.sea?.draw(ren, post, T), info: () => ({ ...ren.info.render, prog: ren.info.programs.length }), spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), self: (...a) => selfAct(...a), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }

@@ -97,6 +97,17 @@ const EVENTS = {
         if (Math.hypot(p[0] - hp.x, p[1] - hp.z) < 1.4) return true } }
   }, win(h) { const xp = 20 + h.lvl * 18, g = 10 + h.lvl * 3; h.xp = (h.xp || 0) + xp; h.gold += g; sfx('level'); buzz('good'); toast(`Звезда ещё тёплая. Вы держите в ладонях звёздную пыль: +${xp} опыта и ${g} монет. Ильмар бы обзавидовался`, 'good') },
     lose() { toast('Звезда погасла, не дождавшись вас. Остался только запах грозы', '') } },
+  // светлячки: ночной рой, собрать восемь — фонарь-банка светит до рассвета героя (десять минут)
+  fireflies: { where: ['forest', 'field', 'town', 'garden'], night: 1, start(h, W) {
+    const p = spot(W, E.G.pos.x, E.G.pos.z, 3.5, 6); if (!p) return null; const grp = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: '#d8ff6a', transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }), halo = new THREE.MeshBasicMaterial({ color: '#b8ff4a', transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false }), g1 = new THREE.SphereGeometry(.07, 6, 4), g2 = new THREE.SphereGeometry(.42, 8, 6)
+    const flies = Array.from({ length: 14 }, (_, i) => { const m = new THREE.Group(); m.add(new THREE.Mesh(g1, mat), new THREE.Mesh(g2, halo)); grp.add(m); return { m, a: Math.random() * 6.28, r: rnd(.6, 3.2), y: rnd(.5, 1.8), s: rnd(.4, 1.1), ph: Math.random() * 6, cx: p[0] + rnd(-1, 1), cz: p[1] + rnd(-1, 1), got: 0 } })
+    W.group.add(grp); let n = 0; toast('В темноте зажглись светлячки. Соберите восемь в банку!', 'good')
+    return { title: 'Светлячки', text: 'Соберите 8 светлячков: 0', left: 60, cleanup: () => grp.parent?.remove(grp),
+      tick(dt, hp, t) { for (const f of flies) { if (f.got) { f.m.position.lerp(new THREE.Vector3(hp.x, 1.2, hp.z), .25); f.m.scale.multiplyScalar(.9); continue } f.a += f.s * dt; const d = Math.hypot(f.m.position.x - hp.x, f.m.position.z - hp.z); if (d < 2.4) { f.cx += (f.m.position.x - hp.x) * dt * .5; f.cz += (f.m.position.z - hp.z) * dt * .5 }
+        f.m.position.set(f.cx + Math.cos(f.a) * f.r, f.y + Math.sin(t * 2 + f.ph) * .3, f.cz + Math.sin(f.a * 1.3) * f.r); const tw = .6 + Math.sin(t * 7 + f.ph) * .4; f.m.scale.setScalar(tw); if (d < 1.15) { f.got = 1; n++; this.text = `Соберите 8 светлячков: ${n}`; sfx('nib'); E.sparks.emit(f.m.position.x, f.m.position.y, f.m.position.z, ['#d8ff6a', '#ffffff'], 6, { v: 1, up: 1, g: -1, size: .05, life: .7 }) } }
+        if (n >= 8) return true } }
+  }, win(h) { h.lantern = Date.now() + 600000; const xp = 15 + h.lvl * 10; h.xp = (h.xp || 0) + xp; sfx('level'); buzz('good'); toast(`Банка светлячков у пояса! Десять минут она светит вам в темноте. +${xp} опыта`, 'good') },
+    lose() { toast('Светлячки разлетелись. Ночь снова тёмная', '') } },
 }
 export function events(dt, t, free) {
   const G = E?.G, W = G?.W; if (!W || !G.hero) return
@@ -112,7 +123,9 @@ export const current = () => ev
 const birdGeo = (() => { const b = new THREE.BoxGeometry(.22, .14, .32), h = new THREE.BoxGeometry(.12, .12, .12), w = new THREE.BoxGeometry(.3, .03, .16); return { b, h, w } })()
 const birdMat = new THREE.MeshLambertMaterial({ color: '#1e1c24' }), beakMat = new THREE.MeshLambertMaterial({ color: '#3a3020' })
 function bird() { const g = new THREE.Group(), body = new THREE.Mesh(birdGeo.b, birdMat), head = new THREE.Mesh(birdGeo.h, birdMat), beak = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .1), beakMat), L = new THREE.Mesh(birdGeo.w, birdMat), R = new THREE.Mesh(birdGeo.w, birdMat); body.position.y = .14; head.position.set(0, .26, .17); beak.position.set(0, .25, .27); L.position.set(-.16, .18, 0); R.position.set(.16, .18, 0); g.add(body, head, beak, L, R); g.scale.setScalar(1.15); return { g, L, R, head } }
+export let murka = null
 export function decorate(W, loc) {
+  if (loc === 'town') { const cat = murka = creature('cat'); cat.g.position.set(2.7, 0, 32.6); cat.g.rotation.y = -.6; W.group.add(cat.g); W.anim.push((t, dt) => cat.update(dt, 0)); W.labels.push({ x: 2.7, y: 1.2, z: 32.6, text: 'Мурка', kind: 'npc' }); W.triggers.push({ x: 2.7, z: 33.4, r: .9, panel: 'cat' }, { x: 0, z: 37.6, r: .9, panel: 'wish' }); W.labels.push({ x: 0, y: 2.2, z: 35, text: 'Фонтан желаний', kind: 'npc' }) }
   if (!OUT(loc) || loc === 'garden') return; const G = E.G, flocks = []
   const n = loc === 'field' ? 4 : 3; for (let f = 0; f < n; f++) { let c = null; for (let i = 0; i < 30 && !c; i++) { const x = rnd(-50, 50), z = rnd(-40, 50); if (!W.blocked(x, z, 1.5) && !(W.water?.(x, z) < -.2)) c = [x, z] } if (!c) continue
     const birds = []; for (let i = 0; i < 5 + ((Math.random() * 4) | 0); i++) { const b = bird(), a = Math.random() * 6.28, r = Math.random() * 1.6; b.x = c[0] + Math.cos(a) * r; b.z = c[1] + Math.sin(a) * r; b.g.position.set(b.x, 0, b.z); b.g.rotation.y = Math.random() * 6.28; b.ph = Math.random() * 6; b.st = 0; W.add(b.g, b.x, 0, b.z); birds.push(b) }
@@ -130,3 +143,36 @@ export function decorate(W, loc) {
     for (const f of pool) if (f.life > 0) { f.life -= dt / 11; f.m.material.opacity = Math.max(0, f.life) * (loc === 'town' ? .22 : .34); if (f.life <= 0) f.m.visible = false } })
 }
 const free = () => !S.battle && !S.cine
+
+// ─── Погода: дождь с брызгами и громом, свет от фонаря героя ночью ───
+export const wxl = { h: 1, s: 1, fn: 1, ff: 1 }
+let rain = null, wx = { st: 'clear', t: rnd(240, 480), k: 0, flash: 0, next: 9 }, base = null, lamp = null
+export const weatherNow = () => wx.st
+export function setRain(on) { wx.st = on ? 'rain' : 'clear'; wx.t = on ? rnd(120, 220) : rnd(300, 600) }
+function makeRain() {
+  const N = 900, geo = new THREE.BoxGeometry(.018, .55, .018), mat = new THREE.MeshBasicMaterial({ color: '#b8c8e0', transparent: true, opacity: .42, depthWrite: false }), im = new THREE.InstancedMesh(geo, mat, N); im.frustumCulled = false
+  const P = Array.from({ length: N }, () => ({ x: rnd(-20, 20), y: rnd(0, 16), z: rnd(-20, 20), v: rnd(17, 23) }))
+  const rg = new THREE.RingGeometry(.05, .1, 12); rg.rotateX(-Math.PI / 2); const rings = Array.from({ length: 70 }, () => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0, depthWrite: false })); m.visible = false; return { m, k: 1 } })
+  return { im, P, rings, ri: 0, o: new THREE.Object3D() }
+}
+export function weather(dt, t) {
+  const G = E?.G, W = G?.W; if (!W || !E.hemi) return; const out = OUT(S.loc) && S.loc !== 'garden'
+  if ((wx.t -= dt) < 0) setRain(wx.st !== 'rain')
+  const want = out && wx.st === 'rain' ? 1 : 0; wx.k += (want - wx.k) * Math.min(1, dt * .4)
+  if (base?.W !== W) { base = { W, hemi: E.hemi.intensity, sun: E.sun.intensity, fog: W.fog ? [...W.fog] : null } }
+  // свет: в дождь тускнеет, вспышка молнии
+  if (wx.k > .02 && out) { if ((wx.next -= dt) < 0) { wx.next = rnd(10, 28); if (Math.random() < .7) { wx.flash = 1; setTimeout(() => sfx('thunder'), rnd(300, 1400)) } } }
+  wx.flash = Math.max(0, wx.flash - dt * 3.2); const fl = wx.flash > .5 ? 2.4 : wx.flash > .2 ? .4 : wx.flash * 3
+  wxl.h = 1 - wx.k * .28; wxl.s = 1 - wx.k * .55; if (fl > .05) { E.hemi.intensity += fl * .5; if (E.sun) E.sun.intensity += fl * .3 }
+  wxl.fn = 1 - wx.k * .45; wxl.ff = 1 - wx.k * .32
+  if (wx.k > .02 && out) { if (!rain) rain = makeRain(); if (rain.im.parent !== E.scene) { E.scene.add(rain.im); for (const r of rain.rings) E.scene.add(r.m) } rain.im.visible = true; rain.im.material.opacity = .42 * wx.k
+    const cx = G.pos.x, cz = G.pos.z, o = rain.o; let shown = Math.floor(rain.P.length * wx.k)
+    for (let i = 0; i < rain.P.length; i++) { const p = rain.P[i]; p.y -= p.v * dt; if (p.y < 0) { if (i < shown && Math.random() < .25 && !W.inside) { const r = rain.rings[rain.ri = (rain.ri + 1) % rain.rings.length]; r.m.position.set(cx + p.x, .04, cz + p.z); r.k = 0; r.m.visible = true } p.y = 16 + Math.random() * 3; p.x = rnd(-20, 20); p.z = rnd(-20, 20) } o.position.set(cx + p.x, i < shown ? p.y : -50, cz + p.z); o.rotation.set(.08, 0, .05); o.updateMatrix(); rain.im.setMatrixAt(i, o.matrix) } rain.im.instanceMatrix.needsUpdate = true
+    for (const r of rain.rings) if (r.k < 1) { r.k += dt * 2.2; r.m.scale.setScalar(1 + r.k * 4); r.m.material.opacity = (1 - r.k) * .5 * wx.k; if (r.k >= 1) r.m.visible = false } }
+  else if (rain) { rain.im.visible = false; for (const r of rain.rings) r.m.visible = false }
+  // фонарь героя: ночью на улице тёплый круг света, банка светлячков — ярче и зеленее
+  const h = G.hero, night = SKY.night(), jar = h?.lantern > Date.now()
+  if (!lamp) { lamp = new THREE.PointLight('#ffc070', 0, 11, 1.6); E.scene.add(lamp) } if (lamp.parent !== E.scene) E.scene.add(lamp)
+  const want2 = (out || W.wild) && !W.inside ? (jar ? 3.6 : night > .45 ? 1.5 * night : 0) : 0; lamp.intensity += (want2 - lamp.intensity) * Math.min(1, dt * 2) ; lamp.color.set(jar ? '#c8ff7a' : '#ffc070'); lamp.distance = jar ? 16 : 11
+  lamp.position.set(G.pos.x + .4, 1.9 + Math.sin(t * 2.1) * .04, G.pos.z + .3); lamp.intensity *= 1 + Math.sin(t * 9) * .03
+}

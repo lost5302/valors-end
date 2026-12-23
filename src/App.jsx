@@ -1,3 +1,4 @@
+import { Act } from './ui/Act.jsx'
 import React, { useEffect, useRef } from 'react'
 import { use, set, S } from './store.js'
 import { mount, revive, closeLoot, flush, G, showPreview } from './game/engine.js'
@@ -54,7 +55,7 @@ function Tune() { const m = use(s => s.muted); return <button type="button" clas
 // событие мира: что случилось и сколько осталось секунд
 function EventBar() { const e = use(s => s.event); if (!e) return null; return <div className="eventbar"><b>{e.title}</b><span>{e.text}</span><i className={e.left <= 10 ? 'hot' : ''}>{e.left}</i></div> }
 export default function App() {
-  const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), sailing = use(s => !!s.sea && !s.sea.board || !!s.dive), building = use(s => !!s.build && s.build.mode !== 'menu')
+  const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim || !!s.act), sailing = use(s => !!s.sea && !s.sea.board || !!s.dive), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {
     try { mount(cv.current, lb.current) } catch (e) { console.error(e); set({ screen: 'nogl' }); return }
     showPreview('human', 'warrior'); PT.boot(); cloud.boot().then(resume); watchUpdates(); MU.boot()
@@ -71,7 +72,7 @@ export default function App() {
     {screen === 'game' && !battle && !dead && !cine && !sailing && <Hud />}<Sea /><Dive /><Cine /><Swim />{screen === 'game' && !dead && !sailing && <Coach />}{screen === 'game' && battle && <Battle />}
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
     {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.sea ? 'Подняться на свой корабль' : dead.room ? 'Проснуться в своей комнате' : dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
-    {screen === 'game' && <EventBar />}<div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>
+    {screen === 'game' && <EventBar />}{screen === 'game' && <Act />}<div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>
     <div className={'fade' + (fade ? ' on' : '')} />
   </div>
 }

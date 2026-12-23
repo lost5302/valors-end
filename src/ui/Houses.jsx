@@ -33,7 +33,7 @@ export function Pit({ h }) {
 const BAKE = [['kalach', 'Медовый калач', 'Тёплый, липкий, с маком', { hp: 12 }, 1], ['cherry', 'Вишнёвый пирог', 'Рука не дрожит, глаз видит', { hit: 1 }, 1.2], ['rye', 'Ржаной каравай', 'Плотный, как кольчуга', { ac: 1 }, 1.2], ['cinna', 'Булка с корицей', 'Голова ясная, мысли быстрые', { mp: 10 }, 1], ['ginger', 'Пряник «Удача пекаря»', 'Монеты сами липнут к рукам', { gold: 15 }, 1.5], ['pie', 'Пирог «Три начинки»', 'Всего понемногу', { hp: 6, hit: 1, mp: 4 }, 2]]
 export function Bakery({ h }) {
   const base = 6 + h.lvl * 3
-  return <Panel title="Пекарня «Тёплый каравай»" onClose={close}><p>Пекарша Малуша вытирает муку о передник: «Свежее, из печи. Съешь сейчас, силы на полчаса».</p><p className="purse"><Gold n={h.gold} /></p><Boon h={h} />
+  return <Panel title="Пекарня «Тёплый каравай»" onClose={close}><p>Пекарша Малуша вытирает муку о передник: «Свежее, из печи. Съешь сейчас, силы на полчаса».</p><button className="mg-open bake" onClick={() => set({ panel: { id: 'bake' } })}><b>Испечь самому</b><small>Вынуть каравай, пока корка золотая. Три золотых — сила на час</small></button><p className="purse"><Gold n={h.gold} /></p><Boon h={h} />
     <ul className="list">{BAKE.map(([id, n, t, m, k]) => { const c = Math.round(base * k); return <li key={id} className="item"><div><b>{n}</b><small>{t}. {fx(m)}</small></div><div className="acts"><button disabled={h.gold < c} onClick={() => pay(c) && buff(n, m)}><Gold n={c} /></button></div></li> })}</ul></Panel>
 }
 
