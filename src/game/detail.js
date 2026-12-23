@@ -70,7 +70,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: .35 }, uToon: { value: 1 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') } }
+const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -105,14 +105,14 @@ const CF = `#include <color_fragment>
    float fl = step(.96, tA.g) * wG * up; float tv = (tA.r - .5) * wS * 1.2 + (min(tA.g, .8) - .5) * wG * 1.4 * (1. - fl);
    float sv = (tS.a - .5) * (wS * .75 + wR) + (tS.b - .5) * wW;
    float v2 = mix(sv, tv, up), k2 = uDK * dd * 1.25; dHt += v2 * k2 * .5;
-   diffuseColor.rgb *= 1. + v2 * k2 * .35;
+   diffuseColor.rgb *= 1. + v2 * k2 * 0.;
    // большие цветовые пятна: трава то желтеет, то синеет, земля то рыжая, то серая, камень то лиловый, то зеленоватый
    float cn = texture2D(uCL, vDW.xz * .021 + .13).r * .65 + texture2D(uCL, vDW.xz * .057).r * .35; cn = smoothstep(.25, .75, cn); float ck = clamp(uDK * 1.6, 0., 1.);
    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.16, 1.1, .74), vec3(.8, 1.0, 1.1), cn), wG * ck * .85);
    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.12, .96, .82), vec3(.9, .94, 1.02), cn), wW * up * ck * .8);
    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.06, .96, 1.1), vec3(.94, 1.04, .94), cn), wS * ck * .7);
    // цветы в траве: красные, жёлтые, белые, голубые
-   if (fl > .5) { float hh = fract(sin(dot(floor(P.xz * 4.), vec2(12.9898, 78.233))) * 43758.5); vec3 fc = hh < .3 ? vec3(.95, .3, .3) : hh < .55 ? vec3(1., .85, .3) : hh < .8 ? vec3(.98, .96, .9) : vec3(.5, .7, 1.); diffuseColor.rgb = mix(diffuseColor.rgb, fc * (.6 + mxc * .5), .85 * dd); }
+   if (fl > 5.) { float hh = fract(sin(dot(floor(P.xz * 4.), vec2(12.9898, 78.233))) * 43758.5); vec3 fc = hh < .3 ? vec3(.95, .3, .3) : hh < .55 ? vec3(1., .85, .3) : hh < .8 ? vec3(.98, .96, .9) : vec3(.5, .7, 1.); diffuseColor.rgb = mix(diffuseColor.rgb, fc * (.6 + mxc * .5), .85 * dd); }
    // мох в швах камня и у самой земли
    if (uMoss > 0.) { float mo = up * wS * smoothstep(.36, .2, tA.r) + (1. - up) * wS * (1. - smoothstep(.0, .7, vDW.y)) * smoothstep(.45, .3, tS.a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .36, .16) * (.7 + mxc * .6), clamp(mo * uMoss * .8 * dd, 0., .75)); }
    // снег ложится на всё, что смотрит вверх: крыши, кроны, землю; в швах и вдали — пятнами
@@ -138,7 +138,7 @@ const FS = `#include <map_fragment>
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
    float a0 = texture2D(uDT, A).r, b0 = texture2D(uDT, B).g, c0 = texture2D(uDT, C).g;
    a0 += (a0 - texture2D(uDT, A - o).r) * .85; b0 += (b0 - texture2D(uDT, B + vec2(0., o.y)).g) * .7; c0 += (c0 - texture2D(uDT, C + vec2(0., o.y)).g) * .7;
-   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd; dHt = v * k * .25;
+   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd * .6; dHt = v * k * .25;
    diffuseColor.rgb *= 1. + (v - .5) * k * (2. + n.y * .9);
    // светлое на земле теплее, тёмное холоднее: земля играет цветом, а не только яркостью
    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.9, .96, 1.1), vec3(1.08, 1.03, .88), clamp(v * 1.6 - .3, 0., 1.)), n.y * k * 1.2);
