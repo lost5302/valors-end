@@ -20,9 +20,9 @@ import { PARTS } from './Sea.jsx'
 import { sfx } from '../sfx.js'
 const close = () => set({ panel: null }), H = () => G.hero, pay = n => { if (H().gold < n) { toast('Не хватает золота', 'warn'); sfx('miss'); return false } H().gold -= n; sfx('coin'); return true }
 const Purse = ({ h, children }) => <p className="purse"><Gold n={h.gold} />{children}</p>
-export const PSail = Shop('psail', 'Парусная Златы', 'Злата', '«Плащ из паруса ветра не боится. Он с ним знаком».', ['armor', 'head', 'cloak', 'hands', 'legs'])
-export const PAnchor = Shop('panchor', 'Якорная кузня', 'Гурий', '«Гурий куёт якоря. Меч как якорь, только острый».', ['weapon'])
-export const PLost = Shop('plost', 'Дом вчерашних вещей', 'Кнопка', 'На каждой вещи бирка с надписью «Чьё-то». Кнопка берёт за них золото, чтобы купить ещё полок.', ['amulet'])
+export const PSail = Shop('psail', 'Парусная Златы', 'Злата', '«Плащ из паруса ветра не боится. Он с ним знаком».', ['armor', 'head', 'cloak', 'hands', 'legs'], 4)
+export const PAnchor = Shop('panchor', 'Якорная кузня', 'Гурий', '«Гурий куёт якоря. Меч как якорь, только острый».', ['weapon'], 4)
+export const PLost = Shop('plost', 'Дом вчерашних вещей', 'Кнопка', 'На каждой вещи бирка с надписью «Чьё-то». Кнопка берёт за них золото, чтобы купить ещё полок.', ['amulet'], 4)
 // ─── Корабль в пикселях ───
 export function ShipPic({ o }) {
   const c = useRef(); useEffect(() => {

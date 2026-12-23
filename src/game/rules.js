@@ -6,7 +6,7 @@ import { WEAR, START, pickWear } from './wear.js'
 import { known, canUse, ARMS } from './skills.js'
 import { mods, starSkill } from './stars.js'
 import { FISH } from './fish.js'
-import { ARMS_LIST, ARMS3, KINDS, kindOf, pickArm, pickArm3, modern } from './arms.js'
+import { ARMS_LIST, ARMSX, KINDS, kindOf, pickArm, pickArm3, pickArm4, modern } from './arms.js'
 // в поединке кубики бросает общий генератор: так обе стороны видят одно и то же
 let rand = Math.random
 export const withRng = (f, go) => { const old = rand; rand = f; try { return go() } finally { rand = old } }
@@ -57,8 +57,8 @@ export const SLOTS = { weapon: 'Оружие', head: 'Голова', armor: 'Т�
 // вид вещи → случайная одежда с рисунка, если герой на первой земле
 export const garb = (base, cls, rar = 0) => (where.land !== 2 ? ['armor', 'robe', 'amulet'] : ['armor', 'robe']).includes(base) ? pickWear(base, cls, rar, rand, where.land) : base
 export function makeItem(lvl, rar, base, bossName) {
-  base ||= pick(BASES); if (WEAR[base]) return makeWear(lvl, rar, base, bossName); const arm = ARMS_LIST[base] || ARMS3[base] ? base : KINDS.includes(base) ? (where.land === 3 ? pickArm3(base, rar, rand, where.have || []) : pickArm(base, rar, rand)) : null; if (arm) base = kindOf(arm)
-  const [slot, noun, g, a] = BASE[base], it = { id: uid(), slot, icon: arm || base, rar, lvl }, T = arm && (ARMS_LIST[arm] || ARMS3[arm])
+  base ||= pick(BASES); if (WEAR[base]) return makeWear(lvl, rar, base, bossName); const arm = ARMS_LIST[base] || ARMSX[base] ? base : KINDS.includes(base) ? (where.land === 4 ? pickArm4(base, rar, rand, where.have || []) : where.land === 3 ? pickArm3(base, rar, rand, where.have || []) : pickArm(base, rar, rand)) : null; if (arm) base = kindOf(arm)
+  const [slot, noun, g, a] = BASE[base], it = { id: uid(), slot, icon: arm || base, rar, lvl }, T = arm && (ARMS_LIST[arm] || ARMSX[arm])
   const adj = rar < 4 ? pick((T ? WADJ : ADJ)[rar]) : null
   it.name = T ? (adj ? `${bend(adj, T.g)} ${T.name}` : `${cap(T.name)} ${bossName || 'Павшего короля'}`) : adj ? `${g === 'f' ? END.f(fem(adj)) : END[g](adj)} ${noun}` : `${noun[0].toUpperCase() + noun.slice(1)} ${bossName || 'Павшего короля'}`
   if (slot === 'weapon') { it.die = a; it.dmg = Math.round(lvl * .6 + rar * 1.3); if (rar >= 2) it.hit = rar - 1 }
@@ -112,7 +112,7 @@ const FIRST = { warrior: ['w_wood', 'w_axe', 'w_pan', 'w_fork'], rogue: ['w_knif
 export const startWeapons = (race, cls) => cls === 'warrior' && ['orc', 'dwarf'].includes(race) ? ['w_axe', 'w_wood', 'w_pan', 'w_fork'] : FIRST[cls]
 // добыча чаще подходит классу героя
 export const lootBase = cls => { for (let i = 0; i < 9; i++) { const b = pick(BASES); if (BASE[b][0] !== 'weapon' || canUse(cls, b) || rand() < .12) return garb(b, cls, 1) } return garb('amulet', cls, 1) }
-export const weaponName = b => cap(ARMS_LIST[b]?.name || ARMS3[b]?.name || WEAR[b]?.name || BASE[b][1])
+export const weaponName = b => cap(ARMS_LIST[b]?.name || ARMSX[b]?.name || WEAR[b]?.name || BASE[b][1])
 // старые сохранения: новый рисунок у каждой вещи, прежние имя и сила
 const RENAME = { 'Костяной меч': 'Заточенная кость' }
 // имя вещи из мастерской → её рисунок
