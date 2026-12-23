@@ -60,9 +60,82 @@ export function iconMesh(id, rar, s = .9) { id = FACE[id] || id; const A = ART[i
 // ─── Человекоподобные ───
 // приглушить краску: меньше яркости и цвета, ткань выглядит ношеной
 const mute = (c, s = .62, v = .82) => { C.set(c); const h = {}; C.getHSL(h); return '#' + C.setHSL(h.h, h.s * s, h.l * v).getHexString() }
+
+// ─── Лицо, причёски, украшения и бороды из редактора внешности ───
+const EW = '#cfc3b2'
+function face(b, L, sk, sd, hr, hd, t) {
+  const es = L.es | 0, br = L.br | 0, no = L.no | 0, mo = L.mo | 0, mk = L.mk | 0, eg = L.glowEyes, bc = shade(hr, .55), lip = L.fem ? '#94504e' : shade(sk, .5)
+  if (es === 1) { b(-3, 3, 3, 2, 1, 1, shade(sk, .78)); b(1, 3, 3, 2, 1, 1, shade(sk, .78)); b(-2, 3, 3, 1, 1, 1, shade(L.eye, .7)); b(1, 3, 3, 1, 1, 1, shade(L.eye, .7)) }
+  else if (es === 2) { b(-3, 2, 3, 2, 1, 1, EW); b(1, 2, 3, 2, 1, 1, EW); b(-2, 2, 3, 1, 2, 1, shade(L.eye, .8)); b(1, 2, 3, 1, 2, 1, shade(L.eye, .8)); b(-2, 3, 3, 1, 1, 1, '#ffffff'); b(1, 3, 3, 1, 1, 1, '#ffffff') }
+  else if (es === 3) { b(-3, 3, 3, 1, 1, 1, shade(sk, .7)); b(2, 3, 3, 1, 1, 1, shade(sk, .7)); b(-4, 4, 3, 1, 1, 1, shade(sk, .56)); b(3, 4, 3, 1, 1, 1, shade(sk, .56)) }
+  else if (es === 4 && !eg) { b(-3, 3, 3, 2, 1, 1, L.eye, 1); b(1, 3, 3, 2, 1, 1, L.eye, 1) }
+  if (br) { b(-3, 4, 3, 2, 1, 1, sk); b(1, 4, 3, 2, 1, 1, sk)
+    if (br === 1) { b(-4, 4, 3, 3, 1, 1, bc); b(1, 4, 3, 3, 1, 1, bc); b(-3, 5, 3, 2, 1, 1, bc); b(1, 5, 3, 2, 1, 1, bc) }
+    else if (br === 2) { b(-3, 4, 3, 1, 1, 1, bc); b(2, 4, 3, 1, 1, 1, bc) }
+    else if (br === 3) { b(-2, 4, 3, 1, 1, 1, bc); b(1, 4, 3, 1, 1, 1, bc); b(-3, 5, 3, 1, 1, 1, bc); b(2, 5, 3, 1, 1, 1, bc) }
+    else if (br === 4) { b(-3, 5, 3, 2, 1, 1, bc); b(1, 5, 3, 2, 1, 1, bc) }
+    else if (br === 5) { b(-3, 4, 3, 2, 1, 1, bc); b(1, 4, 3, 1, 1, 1, bc); b(2, 4, 3, 1, 1, 1, shade(sk, 1.2)) } }
+  if (no) { b(-1, 2, 4, 2, 1, 1, null)
+    if (no === 1) { b(-1, 2, 4, 2, 2, 1, sd); b(-1, 2, 5, 2, 1, 1, shade(sd, .9)) } else if (no === 2) { b(0, 2, 4, 1, 1, 1, sd) } else if (no === 3) { b(-1, 2, 4, 2, 2, 1, sd); b(-1, 3, 5, 1, 1, 1, sd) } else if (no === 4) { b(-1, 2, 4, 2, 1, 1, shade(sk, 1.05)); b(-1, 2, 5, 1, 1, 1, sd) } }
+  if (mo) { b(-1, 1, 3, 2, 1, 1, sk)
+    if (mo === 1) { b(-1, 1, 3, 2, 1, 1, lip); b(-2, 2, 3, 1, 1, 1, lip); b(1, 2, 3, 1, 1, 1, lip) }
+    else if (mo === 2) { b(-1, 1, 3, 2, 1, 1, lip); b(1, 2, 3, 1, 1, 1, lip) }
+    else if (mo === 3) { b(-1, 1, 3, 2, 1, 1, lip); b(-2, 0, 3, 1, 1, 1, lip); b(1, 0, 3, 1, 1, 1, lip) }
+    else if (mo === 4) b(-1, 0, 3, 2, 2, 1, '#3a1a1e')
+    else if (mo === 5) { b(-1, 1, 3, 2, 1, 1, '#3a1a1e'); b(-1, 0, 3, 1, 1, 1, '#f4ecd2'); b(0, 0, 3, 1, 1, 1, '#f4ecd2') }
+    else if (mo === 6) { b(-2, 1, 3, 4, 1, 1, L.fem ? '#c0505a' : shade(sk, .55)); b(-1, 0, 3, 2, 1, 1, L.fem ? '#a8404a' : shade(sk, .6)) } }
+  if (mk === 5) b(2, 1, 3, 1, 1, 1, '#3a2420')
+  else if (mk === 6 || mk === 13) { b(-4, 2, 3, 1, 1, 1, '#e08a8a'); b(3, 2, 3, 1, 1, 1, '#e08a8a'); if (mk === 13) for (const [x, y] of [[-3, 2], [-2, 1], [2, 2], [1, 1]]) b(x, y, 3, 1, 1, 1, shade(sk, .72)) }
+  else if (mk === 7) { b(-2, 1, 4, 1, 6, 1, '#c07a70'); b(-3, 2, 4, 1, 1, 1, '#c07a70') }
+  else if (mk === 9) { for (const x of [-4, -2, 1, 3]) b(x, 1, 3, 1, 2, 1, '#8a1a1e'); b(-1, 5, 3, 2, 1, 1, '#8a1a1e') }
+  else if (mk === 10) { b(-4, 3, 3, 1, 2, 1, '#5a2a6a'); b(3, 3, 3, 1, 2, 1, '#5a2a6a'); b(-3, 4, 3, 2, 1, 1, '#7a3a8a'); b(1, 4, 3, 2, 1, 1, '#7a3a8a') }
+  else if (mk === 11) { b(-4, 1, 3, 2, 1, 1, '#2a4a8a'); b(-4, 0, 3, 1, 1, 1, '#2a4a8a'); b(-3, 2, 3, 1, 1, 1, '#2a4a8a') }
+  else if (mk === 12) { b(1, 3, 3, 3, 3, 1, shade(sk, 1.2)); b(2, 4, 3, 1, 1, 1, shade(sk, .8)) }
+}
+function hair2(b, L, sk, hr, hl, hd, t) {
+  const s = L.hs, H = (x, y, z) => hash(x, y, z) > .62 ? hl : hash(x, z, y) > .7 ? hd : hr
+  if (s === 'undercut') { b(-5, 2, -5, 1, 4, 7, shade(hr, .45)); b(4, 2, -5, 1, 4, 7, shade(hr, .4)); b(-4, 1, -5, 8, 4, 1, shade(hr, .45)); b(-4, 9, -4, 8, 2, 8, hr); b(-4, 11, -2, 6, 1, 6, hl); b(-4, 8, 4, 7, 2, 2, hr) }
+  else if (s === 'spiky') for (const [x, z, h] of [[-4, -3, 3], [-1, -4, 4], [2, -3, 3], [-3, 0, 4], [0, -1, 5], [2, 1, 3], [-2, 2, 3], [1, 3, 2], [-5, -1, 2], [4, -1, 2]]) b(x, 9, z, 2, h, 2, H(x, h, z))
+  else if (s === 'topknot') { b(-5, 2, -5, 1, 4, 7, null); b(4, 2, -5, 1, 4, 7, null); b(-1, 9, -2, 2, 3, 2, hr); b(-2, 12, -3, 4, 2, 4, hr); b(-1, 14, -2, 2, 1, 2, hl); b(-2, 11, -3, 4, 1, 4, t) }
+  else if (s === 'twintails') for (const x of [-8, 6]) { b(x, 6, -2, 2, 3, 3, hr); for (let i = 0; i < 7; i++) b(x + (x < 0 ? -1 : 1) * (i > 2), 4 - i * 2, -2 + (i % 2), 2, 2, 2, i % 2 ? hl : hr); b(x, 7, -2, 2, 1, 3, t) }
+  else if (s === 'pixie') { b(-5, 2, -5, 1, 2, 7, null); b(4, 2, -5, 1, 2, 7, null); b(-4, 5, 4, 5, 2, 1, hr); b(-4, 4, 4, 2, 1, 1, hr); b(-3, 10, -3, 6, 1, 5, hl) }
+  else if (s === 'dreads') for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28, x = Math.round(Math.cos(a) * 5.4) - 1, z = Math.round(Math.sin(a) * 5) - 1; if (z > 2 && Math.abs(x) < 4) continue; const len = 6 + (hash(i, 1, 3) * 6 | 0); b(x, 7 - len, z, 2, len, 2, i % 3 ? hr : hd); b(x, 7 - len, z, 2, 1, 2, t) }
+  else if (s === 'wavy') { b(-5, -7, -6, 10, 13, 2, hr); b(-6, -6, -4, 1, 12, 5, hr); b(5, -6, -4, 1, 12, 5, hd); for (const x of [-4, -1, 2]) b(x, -6, -7, 1, 11, 1, hl); for (let x = -5; x < 5; x += 2) b(x, -9 + ((x + 5) >> 1) % 2, -6, 2, 2, 2, (x + 5) % 4 ? hr : hl); b(-5, 2, 2, 1, 6, 2, hr); b(4, 2, 2, 1, 6, 2, hd); b(-6, -8, -2, 1, 2, 3, hl); b(5, -8, -2, 1, 2, 3, hd) }
+  else if (s === 'side') { b(-5, 3, 4, 5, 4, 1, hr); b(-5, 2, 4, 2, 2, 1, hr); b(-4, 6, 4, 4, 1, 1, hl); b(0, 8, 4, 1, 1, 1, sk) }
+  else if (s === 'buzz') { b(-5, 2, -5, 1, 4, 7, null); b(4, 2, -5, 1, 4, 7, null); b(-4, 1, -5, 8, 5, 1, null); b(-5, 6, -5, 10, 4, 10, null); b(-5, 6, 4, 10, 2, 1, null); b(-4, 6, -4, 8, 2, 8, sk); b(-4, 8, -4, 8, 1, 8, shade(hr, .7)); b(-4, 6, -4, 1, 2, 8, shade(hr, .7)); b(3, 6, -4, 1, 2, 8, shade(hr, .6)); b(-4, 6, -4, 8, 2, 1, shade(hr, .7)); b(-3, 7, 3, 6, 1, 1, shade(hr, .7)) }
+  else if (s === 'halfup') { b(-5, -4, -5, 10, 6, 2, hr); b(-5, -3, -3, 1, 5, 3, hr); b(4, -3, -3, 1, 5, 3, hd); b(-2, 7, -7, 4, 3, 2, hr); b(-1, 8, -8, 2, 2, 1, hl); b(-2, 6, -7, 4, 1, 2, t) }
+  else if (s === 'crown') { for (let i = 0; i < 20; i++) { const a = i / 20 * 6.28, x = Math.round(Math.cos(a) * 4.3 - .5), z = Math.round(Math.sin(a) * 4.3 - .5); b(x, 8, z, 1, 2, 1, i % 2 ? hl : hr) } }
+  else if (s === 'afro') for (let i = 0; i < 90; i++) { const x = -8 + (hash(i, 1, 9) * 15 | 0), y = 2 + (hash(i, 2, 9) * 11 | 0), z = -8 + (hash(i, 3, 9) * 13 | 0); if ((x + .5) ** 2 / 64 + (y - 7) ** 2 / 36 + (z + .5) ** 2 / 64 > 1) continue; if (z > 2 && y < 8 && Math.abs(x + .5) < 5) continue; b(x, y, z, 2, 2, 2, H(x, y, z)) }
+  else if (s === 'bangs') { b(-4, 4, 4, 8, 3, 1, hr); b(-4, 4, 4, 1, 1, 1, hd); b(3, 4, 4, 1, 1, 1, hd); for (const x of [-3, 0, 2]) b(x, 5, 4, 1, 1, 1, hl) }
+  else if (s === 'mullet') { b(-5, 2, -5, 1, 4, 5, null); b(4, 2, -5, 1, 4, 5, null); b(-4, -4, -6, 8, 8, 2, hr); b(-3, -5, -6, 6, 1, 2, hd); b(-1, -3, -7, 2, 6, 1, hl) }
+  else if (s === 'plait') { for (let i = 0; i < 8; i++) b(-1 + (i % 2 ? 1 : -1) * 0, 4 - i * 2, -7, 2, 2, 2, i % 2 ? hl : hr); b(-1, -12, -7, 2, 1, 2, t); b(-1, -13, -7, 2, 1, 2, hr) }
+  else if (s === 'wild') { for (let i = 0; i < 40; i++) { const x = -8 + (hash(i, 4, 8) * 15 | 0), y = -6 + (hash(i, 5, 8) * 16 | 0), z = -8 + (hash(i, 6, 8) * 9 | 0); if (z > 0 && y < 8) continue; if (Math.abs(x + .5) < 5 && z > -5 && y < 9) continue; b(x, y, z, 2, 2, 2, H(x, y, z)) } b(-5, 6, 4, 10, 2, 1, hr) }
+}
+function acc(b, L, hr, t) {
+  const a = L.ac, G1 = '#e0b44c', S1 = '#d8dce8'
+  if (a === 1) { b(-5, 6, -5, 10, 1, 10, t); b(-4, 6, -4, 8, 1, 8, null); b(-6, 4, -6, 1, 3, 1, t) }
+  else if (a === 2) { b(-7, 6, -1, 2, 2, 2, '#ff8ac8'); b(-7, 7, 0, 1, 1, 1, '#ffe07a', 1); b(-7, 5, -1, 1, 1, 1, '#3f8a5c') }
+  else if (a === 3) { b(4, 7, -3, 1, 6, 1, '#efe8dc'); b(5, 9, -3, 1, 4, 1, '#c8b8a0'); b(4, 13, -3, 1, 1, 1, '#8a3a2a') }
+  else if (a === 4) { b(-5, 0, 0, 1, 2, 1, G1, 1); b(4, 0, 0, 1, 2, 1, G1, 1) }
+  else if (a === 5) { b(-5, 8, -5, 10, 1, 10, G1); b(-4, 8, -4, 8, 1, 8, null); b(-1, 8, 4, 2, 2, 1, '#e8484a', 1) }
+  else if (a === 6) { const f = '#2a2430'; b(-4, 2, 4, 3, 1, 1, f); b(-4, 4, 4, 3, 1, 1, f); b(1, 2, 4, 3, 1, 1, f); b(1, 4, 4, 3, 1, 1, f); b(-4, 3, 4, 1, 1, 1, f); b(-2, 3, 4, 1, 1, 1, f); b(1, 3, 4, 1, 1, 1, f); b(3, 3, 4, 1, 1, 1, f); b(-1, 3, 4, 2, 1, 1, f) }
+  else if (a === 7) for (const x of [-4, 2]) { b(x, 8, -1, 2, 2, 2, '#e8dcc0'); b(x + (x < 0 ? -1 : 1), 10, -1, 1, 2, 1, '#f4ecd8') }
+  else if (a === 8) for (let i = 0; i < 16; i++) { const q = i / 16 * 6.28, x = Math.round(Math.cos(q) * 5) - 1, z = Math.round(Math.sin(q) * 5) - 1; b(x, 8, z, 1, 1, 1, i % 4 ? '#3f8a4c' : '#ff9ac8') }
+  else if (a === 9) { b(-4, 8, 3, 8, 1, 1, S1); b(-1, 9, 4, 2, 2, 1, S1); b(-1, 9, 5, 2, 1, 1, '#6ad0ff', 1); b(-4, 8, -4, 1, 1, 7, S1); b(3, 8, -4, 1, 1, 7, S1) }
+  else if (a === 10) { b(-5, 7, -5, 10, 3, 10, t); b(-4, 7, -4, 8, 3, 8, null); b(-5, 9, -5, 10, 1, 10, t); b(-4, 10, -4, 8, 1, 8, t); b(-1, 3, -7, 2, 5, 1, t); for (const x of [-4, -1, 2]) b(x, 8, 4, 1, 1, 1, '#f0e8dc') }
+}
+function beard2(b, L, sk, hr, hl, hd) {
+  const d = L.bd
+  if (d === 4) { for (let x = -4; x < 4; x++) for (let y = -1; y < 2; y++) if (hash(x, y, 7) > .45) b(x, y, 3, 1, 1, 1, shade(hr, .85)) }
+  else if (d === 5) { b(-5, 0, -1, 1, 5, 3, hr); b(4, 0, -1, 1, 5, 3, hd); b(-4, -1, 2, 1, 2, 2, hr); b(3, -1, 2, 1, 2, 2, hd) }
+  else if (d === 6) { b(-3, 1, 4, 6, 1, 1, hr); b(-1, -3, 3, 2, 4, 2, hr); b(-1, -4, 4, 1, 1, 1, hl) }
+  else if (d === 7) { b(-4, -2, 3, 8, 3, 2, hr); b(-4, 0, 1, 1, 3, 3, hr); b(3, 0, 1, 1, 3, 3, hd); b(-3, -10, 3, 6, 8, 2, hr); b(-2, -12, 3, 4, 2, 2, hd); b(-1, -9, 5, 2, 8, 1, hl); b(-3, 1, 4, 6, 1, 1, hr) }
+  else if (d === 8) { b(-4, -2, 3, 8, 3, 2, hr); b(-3, 1, 4, 6, 1, 1, hr); for (const x of [-3, 1]) { b(x, -6, 3, 2, 4, 2, hr); b(x, -7, 3, 2, 1, 2, hl) } }
+  else if (d === 9) { b(-3, 1, 4, 6, 1, 1, hr); b(-3, -2, 4, 1, 3, 1, hr); b(2, -2, 4, 1, 3, 1, hd) }
+}
 function humanParts(L, o) {
   if (!o.vivid) L = { ...L, tint: mute(L.tint || '#b5412f'), cloak: mute(L.cloak || '#2c2536', .7, .95), hair: mute(L.hair, .72, .86), skin: mute(L.skin, .8, .93), ...(L.pants && { pants: mute(L.pants) }) }
-  const t = L.tint, ck = L.cloak, cl = shade(ck, 1.5), cd = shade(ck, .62), sk = L.skin, sd = shade(sk, .72), hr = L.hair, hl = shade(hr, 1.7), hd = shade(hr, .6), boot = '#4a3229', P = {}
+  const t = L.tint, ck = L.cloak, cl = shade(ck, 1.5), cd = shade(ck, .62), sk = L.skin, sd = shade(sk, .72), hr = L.hair, hl = L.hl ? (o.vivid ? L.hl : mute(L.hl, .8, .95)) : shade(hr, 1.7), hd = shade(hr, .6), boot = '#4a3229', P = {}
   P.leg = vox(b => { b(-1, -5, -1, 3, 5, 3, L.pants || '#3b3038'); b(-1, -5, -1, 3, 2, 3, boot); b(-1, -5, 2, 3, 1, 1, boot); b(-1, -4, -1, 3, 1, 3, shade(boot, 1.3)) })
   P.torso = vox(b => {
     b(-4, 0, -2, 8, 7, 4, ck); b(-4, 0, -2, 1, 7, 4, cl); b(3, 0, -2, 1, 7, 4, cd); b(-2, 0, 2, 4, 6, 1, t); b(-2, 0, 2, 1, 6, 1, shade(t, 1.2)); b(1, 0, 2, 1, 6, 1, shade(t, .75)); b(-3, 1, 2, 6, 1, 1, '#1f1519'); b(-1, 1, 3, 2, 1, 1, '#b08d4a')
@@ -90,7 +163,8 @@ function humanParts(L, o) {
   P.head = vox(b => {
     b(-4, 0, -4, 8, 8, 8, sk); b(-4, 0, -4, 8, 1, 8, sd); b(3, 0, -4, 1, 7, 8, sd)
     const eg = L.glowEyes; if (L.bones) { b(-3, 3, 3, 2, 2, 1, '#1a1018'); b(1, 3, 3, 2, 2, 1, '#1a1018'); b(-2, 3, 3, 1, 1, 1, L.eye, 1); b(1, 3, 3, 1, 1, 1, L.eye, 1); b(-3, 0, 3, 6, 1, 1, '#1a1018'); for (const x of [-2, 0, 2]) b(x, 0, 3, 1, 1, 1, sk); b(0, 2, 3, 1, 1, 1, '#1a1018') }
-    else { const so = shade(sk, .56); b(-3, 4, 3, 2, 1, 1, so); b(1, 4, 3, 2, 1, 1, so); b(-3, 3, 3, 2, 1, 1, eg ? L.eye : '#cfc3b2', eg); b(1, 3, 3, 2, 1, 1, eg ? L.eye : '#cfc3b2', eg); if (!eg) { b(-2, 3, 3, 1, 1, 1, shade(L.eye, .8)); b(1, 3, 3, 1, 1, 1, shade(L.eye, .8)) } b(-4, 1, 3, 1, 2, 1, shade(sk, .84)); b(3, 1, 3, 1, 2, 1, shade(sk, .7)); b(-3, 2, 3, 1, 1, 1, shade(sk, .88)); b(2, 2, 3, 1, 1, 1, shade(sk, .82)); b(-3, 5, 4, 2, 1, 1, hd); b(1, 5, 4, 2, 1, 1, hd); b(-1, 2, 4, 2, 1, 1, sd); b(-1, 1, 3, 2, 1, 1, L.fem ? '#94504e' : shade(sk, .5)); if (L.fem) { b(-3, 5, 4, 2, 1, 1, null); b(1, 5, 4, 2, 1, 1, null); b(-3, 5, 3, 2, 1, 1, shade(hr, .5)); b(1, 5, 3, 2, 1, 1, shade(hr, .5)); b(-4, 4, 3, 1, 1, 1, '#1f1519'); b(3, 4, 3, 1, 1, 1, '#1f1519'); b(-4, 2, 3, 2, 1, 1, shade(sk, .9)); b(2, 2, 3, 2, 1, 1, shade(sk, .9)) } if (L.mk === 1) { b(2, 1, 4, 1, 5, 1, '#f0c0b0'); b(3, 1, 4, 1, 1, 1, '#f0c0b0') } else if (L.mk === 2) for (const [x, y] of [[-3, 2], [-2, 1], [2, 2], [1, 1], [3, 1], [-4, 1]]) b(x, y, 3, 1, 1, 1, shade(sk, .72)); else if (L.mk === 3) { b(-4, 2, 3, 2, 1, 1, t); b(2, 2, 3, 2, 1, 1, t); b(-4, 1, 3, 1, 1, 1, t); b(3, 1, 3, 1, 1, 1, t); b(-1, 5, 3, 2, 3, 1, t) } else if (L.mk === 4) { b(1, 3, 4, 2, 2, 1, '#17111a'); b(-4, 5, 4, 8, 1, 1, '#17111a'); b(3, 4, 4, 1, 1, 1, '#17111a') } }
+    else { const so = shade(sk, .56); b(-3, 4, 3, 2, 1, 1, so); b(1, 4, 3, 2, 1, 1, so); b(-3, 3, 3, 2, 1, 1, eg ? L.eye : '#cfc3b2', eg); b(1, 3, 3, 2, 1, 1, eg ? L.eye : '#cfc3b2', eg); if (!eg) { b(-2, 3, 3, 1, 1, 1, shade(L.eye, .8)); b(1, 3, 3, 1, 1, 1, shade(L.eye, .8)) } b(-4, 1, 3, 1, 2, 1, shade(sk, .84)); b(3, 1, 3, 1, 2, 1, shade(sk, .7)); b(-3, 2, 3, 1, 1, 1, shade(sk, .88)); b(2, 2, 3, 1, 1, 1, shade(sk, .82)); b(-3, 5, 4, 2, 1, 1, hd); b(1, 5, 4, 2, 1, 1, hd); b(-1, 2, 4, 2, 1, 1, sd); b(-1, 1, 3, 2, 1, 1, L.fem ? '#94504e' : shade(sk, .5)); if (L.fem) { b(-3, 5, 4, 2, 1, 1, null); b(1, 5, 4, 2, 1, 1, null); b(-3, 5, 3, 2, 1, 1, shade(hr, .5)); b(1, 5, 3, 2, 1, 1, shade(hr, .5)); b(-4, 4, 3, 1, 1, 1, '#1f1519'); b(3, 4, 3, 1, 1, 1, '#1f1519'); b(-4, 2, 3, 2, 1, 1, shade(sk, .9)); b(2, 2, 3, 2, 1, 1, shade(sk, .9)) } if (L.mk === 1) { b(2, 1, 4, 1, 5, 1, '#f0c0b0'); b(3, 1, 4, 1, 1, 1, '#f0c0b0') } else if (L.mk === 2) for (const [x, y] of [[-3, 2], [-2, 1], [2, 2], [1, 1], [3, 1], [-4, 1]]) b(x, y, 3, 1, 1, 1, shade(sk, .72)); else if (L.mk === 3) { b(-4, 2, 3, 2, 1, 1, t); b(2, 2, 3, 2, 1, 1, t); b(-4, 1, 3, 1, 1, 1, t); b(3, 1, 3, 1, 1, 1, t); b(-1, 5, 3, 2, 3, 1, t) } else if (L.mk === 4) { b(1, 3, 4, 2, 2, 1, '#17111a'); b(-4, 5, 4, 8, 1, 1, '#17111a'); b(3, 4, 4, 1, 1, 1, '#17111a') }
+      face(b, L, sk, sd, hr, hd, t) }
     if (L.hood) { b(-5, 0, -5, 10, 9, 10, L.hood); b(-4, 0, -4, 8, 8, 10, null); b(-4, 0, -4, 8, 7, 6, '#140c12'); b(-3, 3, 1, 2, 1, 1, L.eye, 1); b(1, 3, 1, 2, 1, 1, L.eye, 1); b(-3, 9, -4, 6, 1, 7, shade(L.hood, .8)); b(-1, 10, -4, 2, 1, 4, shade(L.hood, .7)) }
     if (L.ears) { b(-6, 2, -1, 2, 3, 1, sk); b(-7, 4, -1, 1, 2, 1, sk); b(4, 2, -1, 2, 3, 1, sd); b(6, 4, -1, 1, 2, 1, sd) }
     if (L.mohawk) { b(-1, 8, -4, 2, 3, 8, hr); b(-1, 10, -2, 2, 1, 4, hl); b(-1, 3, -5, 2, 5, 1, hr) }
@@ -110,7 +184,11 @@ function humanParts(L, o) {
       if (h2 === 'bun') { b(-2, 10, -5, 4, 3, 4, hr); b(-3, 11, -4, 6, 1, 2, hl); b(-2, 9, -5, 4, 1, 4, t) }
       if (h2 === 'curls') for (let i = 0; i < 44; i++) { const x = -7 + (hash(i, 5, 2) * 13 | 0), z = -7 + (hash(i, 6, 2) * 11 | 0), y = 1 + (hash(i, 7, 2) * 9 | 0); if (z > 1 && y < 7) continue; if (Math.abs(x) < 4 && Math.abs(z) < 4 && y < 8) continue; b(x, y, z, 2, 2, 2, hash(i, 8, 2) > .6 ? hl : hash(i, 9, 2) > .6 ? hd : hr) }
     }
-    if (L.bd) { if (L.bd !== 2) { b(-3, 1, 4, 6, 1, 1, hr); b(-1, 2, 5, 2, 1, 1, sd) } if (L.bd === 2) { b(-2, -1, 3, 4, 2, 2, hr); b(-1, -3, 4, 2, 2, 1, hl) } if (L.bd === 3) { b(-4, -2, 3, 8, 3, 2, hr); b(-4, 0, 1, 1, 3, 3, hr); b(3, 0, 1, 1, 3, 3, hd); b(-3, -5, 3, 6, 3, 2, hr); b(-1, -5, 5, 2, 4, 1, hl); b(-1, 0, 4, 2, 1, 1, '#7a3a34'); if (L.cloak) b(-1, -5, 5, 2, 1, 1, '#b08d4a') } }
+    if (L.hs && !L.bald && !L.mohawk && !L.hood && !L.bones) hair2(b, L, sk, hr, hl, hd, t)
+    if (L.ac && !L.bones) acc(b, L, hr, t)
+    if (L.mk === 8 && !L.hood && !L.bones) b(-1, 6, 4, 2, 2, 1, '#7affe0', 1)
+    if (L.bd > 3) beard2(b, L, sk, hr, hl, hd)
+    if (L.bd && L.bd < 4) { if (L.bd !== 2) { b(-3, 1, 4, 6, 1, 1, hr); b(-1, 2, 5, 2, 1, 1, sd) } if (L.bd === 2) { b(-2, -1, 3, 4, 2, 2, hr); b(-1, -3, 4, 2, 2, 1, hl) } if (L.bd === 3) { b(-4, -2, 3, 8, 3, 2, hr); b(-4, 0, 1, 1, 3, 3, hr); b(3, 0, 1, 1, 3, 3, hd); b(-3, -5, 3, 6, 3, 2, hr); b(-1, -5, 5, 2, 4, 1, hl); b(-1, 0, 4, 2, 1, 1, '#7a3a34'); if (L.cloak) b(-1, -5, 5, 2, 1, 1, '#b08d4a') } }
     if (L.beard) { b(-4, -2, 3, 8, 4, 2, hr); b(-3, -5, 3, 6, 3, 2, hr); b(-2, -6, 3, 4, 1, 1, hr); b(-1, -4, 5, 2, 4, 1, hl); b(-1, 1, 5, 2, 1, 1, sd); b(-1, -5, 5, 2, 1, 1, '#b08d4a') }
     if (L.tusks) { b(-3, 0, 4, 1, 2, 1, '#f4ecd2'); b(2, 0, 4, 1, 2, 1, '#f4ecd2'); b(-4, -1, 3, 8, 1, 1, sd) }
     if (L.hat === 1 || L.hat === 3) { b(-10, 8, -10, 20, 8, 20, null); b(-10, 5, -10, 20, 3, 6, null); for (const x of [-10, 4]) b(x, 6, -6, 6, 2, 16, null); b(-5, 6, 4, 10, 2, 3, null); b(-4, 6, 3, 8, 2, 1, shade(sk, .8)); if (L.hat === 3) { b(-10, -9, -10, 20, 17, 6, null); for (const x of [-10, 4]) b(x, -9, -5, 6, 17, 14, null); b(-4, 0, -4, 8, 8, 1, sk) } } else if (L.hat === 2) { b(-12, -9, -10, 24, 26, 22, null); b(-4, 0, -4, 8, 8, 7, '#140c12') }
@@ -341,8 +419,8 @@ export function heroRig(race, cls, look, gear) {
   const t = gear?.t || [], body = (q => W3.isBody(q) ? q : null)(OLD_BODY[gear?.a?.[0]] || gear?.a?.[0]), cape = WEAR[gear?.c] ? gear.c : null, hat = t[0] && WEAR[t[0]] ? t[0] : null
   if (body || cape || hat) { look = { ...look }; if (body) { look.under = W3.tone(body).d; look.armc = W3.armBase(body); look.nocape = 1; gear = { ...gear, a: null } } if (hat) look.hat = W3.hides(hat); if (cape) { look.nocape = 1; gear = { ...gear, c: null }; if (!hat && /greencloak|camocloak/.test(cape)) look.hat = 3 } }
   if (gear) { look = { ...look }; if (gear.a && (gear.a[1] > 0 || look.wear == null)) { look[gear.a[0] === 'robe' ? 'robe' : 'plate'] = (gear.a[0] === 'robe' ? CLOTH : STEEL)[gear.a[1]]; look.trim = RARITY_COLOR[gear.a[1]] } if (gear.c && CLOAK[gear.c]) { look.cape = CLOAK[gear.c] } if (gear.m != null) look.gem = RARITY_COLOR[gear.m] }
-  const L = { ...(RACE_LOOK[race] || RACE_LOOK.human), tint: CLASS_TINT[cls] || '#b5412f', ...look }, dw = race === 'dwarf', r = humanoid(L, { size: L.kid ? .74 : dw ? .93 : race === 'orc' ? 1.1 : 1 })
-  if (dw) { r.j.body.children.forEach(c => c.scale.x = 1.12) }
+  const L = { ...(RACE_LOOK[race] || RACE_LOOK.human), tint: CLASS_TINT[cls] || '#b5412f', ...look }, dw = race === 'dwarf', r = humanoid(L, { size: (L.kid ? .74 : dw ? .93 : race === 'orc' ? 1.1 : 1) * (L.ht || 1) })
+  if (dw || L.bu) { r.j.body.children.forEach(c => c.scale.x = (dw ? 1.12 : 1) * (L.bu || 1)) }
   const put = (k, f, j, x = 0, y = 0, z = 0) => { const g = G(k, () => f() || 0); if (!g) return; const m = new THREE.Mesh(g, r.mat); m.castShadow = true; m.position.set(x, y, z); r.j[j].add(m); own(m) }, both = (k, f, a, b, z = 0) => { const s = z && a === 'aL' ? z * .7 : 0; put(k, f, a, -s, 0, z); put(k, f, b, s, 0, z) }
   const sew = (k, f, j, key, sheet, side) => { const g = G(k, () => f() || 0); if (!g) return; const m = new THREE.Mesh(g, clothMat(key, sheet, r.mat.userData.flash, side)); m.castShadow = true; r.j[j].add(m); own(m) }
   if (body) { const sh = () => W3.bodySheet(body); sew('wb' + body, () => W3.bodyWear(body), 'torso', 'b' + body, sh); sew('ws' + body, () => W3.sleeve(body), 'aL', 'b' + body, sh); sew('ws' + body, () => W3.sleeve(body), 'aR', 'b' + body, sh) }

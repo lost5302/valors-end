@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
@@ -15,7 +16,9 @@ ask().catch(function(){return old}).then(function(f){return load(f).catch(functi
 setTimeout(function(){if(!done&&boot.isConnected)boot.firstChild.textContent='Загружаем, интернет медленный…'},9000)
 })()</script>`
 const names = b => { const f = Object.values(b), js = f.find(x => x.type === 'chunk' && x.isEntry)?.fileName, css = f.find(x => x.fileName.endsWith('.css'))?.fileName; return { js, css } }
-const files = v => ({ name: 'version', generateBundle: { order: 'post', handler(_, b) { const n = names(b); this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v, ...(n.js && n.css && { ...n, all: Object.keys(b).filter(k => /\.(js|css)$/.test(k)) }) }) }) } } })
+// что нового: заголовок последнего изменения, его покажут игрокам перед перезапуском
+const news = () => { try { return execSync('git log -1 --format=%s', { encoding: 'utf8' }).trim().slice(0, 220) } catch { return '' } }
+const files = v => ({ name: 'version', generateBundle: { order: 'post', handler(_, b) { const n = names(b); this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v, msg: news(), ...(n.js && n.css && { ...n, all: Object.keys(b).filter(k => /\.(js|css)$/.test(k)) }) }) }) } } })
 const boot = { name: 'loader', transformIndexHtml: { order: 'post', handler(html, { bundle }) { if (!bundle) return html; const { js, css } = names(bundle); return html.replace(/\s*<script type="module"[^>]*><\/script>/, '').replace(/\s*<link rel="stylesheet"[^>]*>/, '').replace('</body>', loader(js, css) + '</body>') } } }
 export default defineConfig(({ mode, command }) => {
   const one = mode === 'single' || mode === 'site', v = command === 'build' && mode !== 'single' ? Date.now().toString(36) : ''

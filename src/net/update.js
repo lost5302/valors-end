@@ -7,20 +7,21 @@ const ME = typeof __BUILD__ === 'string' ? __BUILD__ : '', RK = 'valor:resume', 
 const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)) } catch { return null } }, set(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)) } catch { } } }
 // спокойно: стоим в мире без открытых окон. Бой, подземелье, обмен, рыбалку и стройку не прерываем
 const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
-let next = null, busy = false
+let next = null, busy = false, msg = ''
 async function look() {
-  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).v; if (!v || v === ME || v === next) return
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(), v = j.v; if (!v || v === ME || v === next) return; msg = typeof j.msg === 'string' ? j.msg.slice(0, 220) : ''
     const t = ss.get(TK); if (t?.v === v && Date.now() - t.at < 3e5) return // уже пробовали, а браузер отдал старую страницу: подождём
-    next = v; if (S.screen === 'game') toast('Вышло обновление. Включится само, когда вы освободитесь', 'good') } catch { }
+    next = v; set({ upd: { msg } }) } catch { }
 }
 async function swap() {
   if (!next || busy) return; const idle = S.screen === 'create' && !document.querySelector('.auth') && S.roster?.length; if (!idle && !calm()) return; busy = true
-  if (S.screen === 'game') { toast('Обновляем игру. Вы останетесь на этом месте', 'good'); await new Promise(r => setTimeout(r, 2500)); if (!calm()) { busy = false; return }
+  set({ upd: { msg, now: 1 } }); ss.set('valor:news', msg); if (S.screen === 'game') { await new Promise(r => setTimeout(r, 2500)); if (!calm()) { busy = false; set({ upd: { msg } }); return }
     const h = G.hero; h.savedAt = Date.now(); cloud.saveLocal(h); ss.set(RK, { id: h.id, loc: S.loc, x: G.pos.x, z: G.pos.z, at: Date.now() }); set({ fade: true }); await Promise.race([cloud.push(h), new Promise(r => setTimeout(r, 4000))]) }
   ss.set(TK, { v: next, at: Date.now() }); const u = new URL(location.href); u.searchParams.set('v', next); location.replace(u)
 }
 // после перезапуска: сразу в игру, на прежнее место
 export async function resume() {
+  const nw = ss.get('valor:news'); if (typeof nw === 'string') { ss.set('valor:news', null); set({ upd: { msg: nw, done: 1 } }); setTimeout(() => set({ upd: null }), 9000) }
   const r = ss.get(RK); ss.set(RK, null); if (!r || Date.now() - r.at > 12e4 || S.screen !== 'create') return; const h = S.roster?.find(x => x.id === r.id); if (!h) return
   cloud.enter(h); if (OUT.includes(r.loc) && S.loc !== r.loc) await travel(r.loc); if (S.loc === r.loc && Number.isFinite(r.x) && !G.W.blocked(r.x, r.z, .38)) G.pos.set(r.x, 0, r.z); toast('Игра обновлена', 'good')
 }

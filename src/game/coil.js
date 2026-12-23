@@ -22,8 +22,10 @@ export function start(p, f, done) {
   const glowM = new THREE.MeshBasicMaterial({ color: '#7affe0', transparent: true, opacity: .35, depthWrite: false }); const aura = new THREE.Mesh(new THREE.CircleGeometry(.5, 12), glowM); aura.rotation.x = -PI / 2; g.add(aura)
   // фонарики-кувшинки по кругу
   const lamps = []; for (let i = 0; i < RULE.lamps; i++) { const L = new THREE.Group(), pad = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .04, 8), new THREE.MeshLambertMaterial({ color: '#2a8a60', emissive: '#0a3a2a' })), bulb = new THREE.Mesh(new THREE.BoxGeometry(.14, .16, .14), new THREE.MeshBasicMaterial({ color: '#3ff0d8' })), halo = new THREE.Mesh(new THREE.CircleGeometry(.42, 12), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0, depthWrite: false })); halo.rotation.x = -PI / 2; halo.position.y = .03; bulb.position.y = .12; L.add(pad, bulb, halo); g.add(L); lamps.push({ L, bulb, halo, a: i / RULE.lamps * TAU }) }
+  // столб света над золотым фонариком: его видно издалека
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 3.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.position.y = 1.6; g.add(beam)
   G.W.group.add(g); g.position.set(p.x, 0, p.z)
-  const need = RULE.need[rar]; c = { p, f, done, g, body, head, aura, lamps, trail: [], a: Math.random() * TAU, dir: Math.random() < .5 ? 1 : -1, sp: RULE.sp0 + rar * .12, R: RULE.R0, Rt: RULE.R0, hits: 0, need, miss: 0, perfect: 0, t: 0, target: 0, lock: .6, st: 'play', k: 0 }
+  const need = RULE.need[rar]; c = { beam, p, f, done, g, body, head, aura, lamps, trail: [], a: Math.random() * TAU, dir: Math.random() < .5 ? 1 : -1, sp: RULE.sp0 + rar * .12, R: RULE.R0, Rt: RULE.R0, hits: 0, need, miss: 0, perfect: 0, t: 0, target: 0, lock: .6, st: 'play', k: 0 }
   pickTarget(); E.look({ x: p.x, z: p.z - .6, d: 13, p: 62, h: .2, t: 700 }); ui({ hits: 0, need, miss: 0, max: RULE.miss, left: 1, msg: '', at: 0 }); sfx('bite')
 }
 function pickTarget() { const head = c.a; let best = 0, bd = -1; for (let i = 0; i < RULE.lamps; i++) { const d = abs(wrap(c.lamps[i].a - head)), ahead = wrap(c.lamps[i].a - head) * c.dir > 0; const score = (ahead ? d : TAU - d) + Math.random() * 1.2; if (d > 1.2 && i !== c.target && score > bd && score < 5.2) { bd = score; best = i } } c.target = best }
@@ -38,6 +40,7 @@ function end(win) { c.st = win ? 'leap' : 'flee'; c.k = 0; c.from = c.head.getWo
 export function update(dt) {
   if (!c) return null; const { g, body, head, lamps } = c; c.t += dt; if (G.W.waterClear) G.W.waterClear.value += ((c.st === 'play' ? .28 : 1) - G.W.waterClear.value) * min(1, dt * 4); c.lock -= dt; c.thrash = max(0, (c.thrash || 0) - dt)
   for (let i = 0; i < lamps.length; i++) { const l = lamps[i], hot = i === c.target && c.st === 'play'; l.L.position.set(cos(l.a) * c.R, .1 + sin(c.t * 2 + i) * .03, sin(l.a) * c.R); l.bulb.material.color.set(hot ? '#ffe08a' : '#3ff0d8'); l.bulb.scale.setScalar(hot ? 1.3 + sin(c.t * 9) * .15 : 1); l.halo.material.opacity = hot ? .45 + sin(c.t * 9) * .15 : 0 }
+  { const T = lamps[c.target].L.position; c.beam.position.x = T.x; c.beam.position.z = T.z; c.beam.visible = c.st === 'play'; c.beam.material.opacity = .35 + sin(c.t * 9) * .15 }
   let hp
   if (c.st === 'play') { c.R += (c.Rt - c.R) * min(1, dt * 3); c.a += c.dir * c.sp * dt / max(.8, c.R * .6) * (1 + (c.thrash > 0 ? 1.4 : 0)); const r = c.R + sin(c.a * 3 + c.t) * .12, y = -.1 + sin(c.t * 3) * .05 + (c.thrash > 0 ? sin(c.t * 40) * .08 : 0); hp = new THREE.Vector3(cos(c.a) * r, y, sin(c.a) * r)
     if (c.t > RULE.time) end(false); else if (((c.t * 10) | 0) % 3 === 0) ui({ left: max(0, 1 - c.t / RULE.time) }) }

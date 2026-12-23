@@ -35,6 +35,12 @@ function Conflict() {
   return <Panel title="Найдены два героя"><p>На аккаунте остаётся один. Выберите, кем продолжить: второй будет заменён.</p><ul className="list"><B h={c.rem} t="Из облака" /><B h={c.loc} t="С этого устройства" /></ul></Panel>
 }
 skins()
+// обновление: сверху плашка «вышло обновление», при перезапуске — экран «обновляем», после — «что нового»
+function Upd() {
+  const u = use(s => s.upd); if (!u) return null
+  if (u.now) return <div className="updnow" role="alert"><b>Обновляем игру</b><p>Вышла новая версия. Через пару секунд всё перезапустится, и вы окажетесь на том же месте. Прогресс сохранён.</p>{u.msg && <small>Что нового: {u.msg}</small>}</div>
+  return <div className={'updbar' + (u.done ? ' done' : '')} role="status"><b>{u.done ? 'Игра обновлена' : 'Вышло обновление'}</b><span>{u.done ? (u.msg || 'Добро пожаловать обратно') : 'Включится само, когда вы выйдете из боя и закроете окна. Прогресс не пропадёт.'}</span>{!u.done && u.msg && <small>{u.msg}</small>}</div>
+}
 export default function App() {
   const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {
@@ -47,6 +53,7 @@ export default function App() {
     <canvas ref={cv} className="world" /><div ref={lb} className="labels" aria-hidden="true" />
     {screen === 'load' && !conflict && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Разжигаем фонари…</p></div>}
     {screen === 'nogl' && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Браузер не дал запустить 3D (WebGL). Включите аппаратное ускорение или откройте игру в другом браузере.</p></div>}
+    <Upd />
     {screen === 'create' && <Create />}
     {screen === 'kicked' && <div className="splash kicked"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Ваш аккаунт открыли на другом устройстве. Здесь игра остановлена, чтобы прогресс не раздвоился.</p><button className="cta" onClick={() => location.reload()}>Играть на этом устройстве</button></div>}
     {screen === 'game' && !battle && !dead && !cine && <Hud />}<Cine /><Swim />{screen === 'game' && !dead && <Coach />}{screen === 'game' && battle && <Battle />}

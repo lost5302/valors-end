@@ -4,7 +4,7 @@ import { defLook, randLook } from '../game/looks.js'
 import { START } from '../game/wear.js'
 import { SKILLS } from '../game/skills.js'
 import { PERKS, TRAIT } from '../game/perks.js'
-import { showPreview, showSaved, turnPreview } from '../game/engine.js'
+import { showPreview, showSaved, turnPreview, closePreview } from '../game/engine.js'
 import { cloud, cleanName, MAXH } from '../net/cloud.js'
 import { use, set } from '../store.js'
 import { Bust, Ico } from './bits.jsx'
@@ -20,6 +20,7 @@ export default function Create() {
   const C = CLASSES[cls], arms = startWeapons(race, cls), weapon = arms.includes(wp) ? wp : arms[0], perks = PERKS[cls], pk = perks.find(p => p.id === perk) || perks[0]
   const wear = START[cls][wr] || START[cls][0], h = newHero('x', race, cls, { wear: wr, weapon, look, perk: pk.id }), d = derive(h)
   useEffect(() => { saved ? showSaved(saved) : showPreview(race, cls, look, weapon, step === 1 ? null : wear) }, [saved, race, cls, look, weapon, wear, step === 1])
+  useEffect(() => { closePreview(!saved && step === 1); return () => closePreview(false) }, [step, saved, race, cls, look])
   const pickCls = k => { setCls(k); setWr(0); setOwn(true); setWp(startWeapons(race, k)[0]); setPerk(PERKS[k][0].id); sfx('coin') }
   const pickRace = k => { const c = own ? cls : HOME[k]; setRace(k); setCls(c); setWp(startWeapons(k, c)[0]); if (c !== cls) setWr(0); if (c !== cls) setPerk(PERKS[c][0].id); setLook(defLook(k, look.g)); sfx('coin') }
   const roll = () => { const r = any(Object.keys(RACES)), c = any(Object.keys(CLASSES)); setRace(r); setCls(c); setOwn(true); setWr(any([0, 1, 2])); setWp(any(startWeapons(r, c))); setPerk(any(PERKS[c]).id); setLook(randLook(r)); sfx('dice') }
@@ -31,7 +32,7 @@ export default function Create() {
   // вошли в аккаунт, а героя ещё нет: говорим, что делать дальше
   useEffect(() => { if (signed && !saved && !roster.length) { setStep(0); const n = document.getElementById('hero-name'); n?.scrollIntoView({ block: 'center' }); n?.focus({ preventScroll: true }) } }, [signed, !!saved])
   const drag = e => { if (e.buttons || e.pointerType === 'touch') turnPreview((e.movementX || 0) * .016) }
-  return <div className={'start' + (saved ? ' back' : '')}>
+  return <div className={'start' + (saved ? ' back' : '') + (!saved && step === 1 ? ' closeup' : '')}>
     <div className="spin" onPointerDown={e => { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { } }} onPointerMove={drag} aria-hidden="true" />
     <div className="turns"><button type="button" aria-label="Повернуть влево" onClick={() => turnPreview(-.8)}>‹</button><span>{saved ? saved.name : `${RACES[race].name}, ${C.name.toLowerCase()}`}</span><button type="button" aria-label="Повернуть вправо" onClick={() => turnPreview(.8)}>›</button></div>
     <header className="title"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Проснись. Найди меч. Займи трон.</p></header>

@@ -48,11 +48,24 @@ function Pool({ g, w }) {
 }
 const mix = (a, b) => { const p = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), q = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return `rgb(${p.map((v, i) => (v + q[i]) >> 1)})` }
 // ─── «Змеиные кольца»: подсечка, когда голова змеи в золотом фонарике ───
+// круг сверху: где змея и где золотой фонарик — его видно всегда, даже если в мире он за поплавком или вне кадра
+function Radar() {
+  const ref = useRef(null)
+  useEffect(() => { let id; const draw = () => { id = requestAnimationFrame(draw); const cv = ref.current, c = CO.dbgCoil(); if (!cv || !c) return; const g = cv.getContext('2d'), W = cv.width, M = W / 2, R = W * .36, t = performance.now() / 1000
+    g.clearRect(0, 0, W, W); g.fillStyle = '#0a2a2acc'; g.beginPath(); g.arc(M, M, M - 2, 0, 7); g.fill(); g.strokeStyle = '#3ff0d855'; g.lineWidth = 2; g.beginPath(); g.arc(M, M, R, 0, 7); g.stroke()
+    const win = CO.RULE.win + c.R * .02, ta = c.lamps[c.target].a; if (c.st === 'play') { g.strokeStyle = '#ffe08a'; g.lineWidth = 14 + Math.sin(t * 9) * 3; g.globalAlpha = .55; g.beginPath(); g.arc(M, M, R, ta - win, ta + win); g.stroke(); g.globalAlpha = 1 }
+    c.lamps.forEach((l, i) => { const hot = i === c.target && c.st === 'play', x = M + Math.cos(l.a) * R, y = M + Math.sin(l.a) * R; g.fillStyle = hot ? '#ffe08a' : '#3ff0d8'; g.shadowColor = g.fillStyle; g.shadowBlur = hot ? 16 : 4; g.beginPath(); g.arc(x, y, hot ? 9 + Math.sin(t * 9) * 2 : 5, 0, 7); g.fill() }); g.shadowBlur = 0
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(M, M, 4, 0, 7); g.fill()
+    if (c.st === 'play') { for (let k = 6; k >= 0; k--) { const a = c.a - c.dir * k * .09, x = M + Math.cos(a) * R, y = M + Math.sin(a) * R; g.fillStyle = k ? `rgba(122,255,224,${.5 - k * .06})` : '#ffffff'; g.beginPath(); g.arc(x, y, k ? 7 - k * .6 : 8, 0, 7); g.fill() }
+      const near = Math.abs(((ta - c.a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) <= win; if (near) { g.strokeStyle = '#ffe08a'; g.lineWidth = 3; g.beginPath(); g.arc(M, M, M - 4, 0, 7); g.stroke() } }
+  }; draw(); return () => cancelAnimationFrame(id) }, [])
+  return <canvas ref={ref} className="coilradar" width="220" height="220" aria-label="Где змея и золотой фонарик" />
+}
 function Coil({ c }) {
   useEffect(() => { const k = e => { if ((e.code === 'Space' || e.code === 'KeyW') && !e.repeat) { e.preventDefault(); CO.tap() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   const fresh = !!c.at && Date.now() - c.at < 900
   return <div className="coilui"><p className="fstat"><span>Подсечки</span><b className="coilhits">{Array.from({ length: c.need || 0 }, (_, i) => <i key={i} className={i < c.hits ? 'on' : ''} />)}</b></p><p className="fstat"><span>Леска</span><b className="coilmiss">{Array.from({ length: c.max || 3 }, (_, i) => <i key={i} className={i < (c.max - c.miss) ? 'on' : ''} />)}</b></p><div className="coiltime"><i style={{ width: Math.round((c.left ?? 1) * 100) + '%' }} /></div>
-    {fresh && <p className={'coilmsg ' + (c.good ? 'g' : 'b')}>{c.msg}</p>}<button className="cta big bang" onPointerDown={e => { e.preventDefault(); CO.tap() }}>Подсечь!</button><p className="hint">Змея кружит под водой. Жмите, когда её голова проходит через <b style={{ color: '#ffe08a' }}>золотой фонарик</b>.</p></div>
+    <Radar />{fresh && <p className={'coilmsg ' + (c.good ? 'g' : 'b')}>{c.msg}</p>}<button className="cta big bang" onPointerDown={e => { e.preventDefault(); CO.tap() }}>Подсечь!</button><p className="hint">Змея кружит под водой. Жмите, когда белая голова на круге заходит в <b style={{ color: '#ffe08a' }}>золотую дугу</b>. Круг светится — пора!</p></div>
 }
 function Cast() { // бегунок: чем ближе к середине, тем лучше рыба
   const [x, setX] = useState(0), r = useRef(0); useEffect(() => { let raf; const t0 = performance.now(), f = n => { r.current = Math.sin((n - t0) / 520); setX(r.current); raf = requestAnimationFrame(f) }; raf = requestAnimationFrame(f); const k = e => { if ((e.code === 'Space' || e.code === 'KeyW') && !e.repeat) { e.preventDefault(); go() } }; addEventListener('keydown', k); return () => { cancelAnimationFrame(raf); removeEventListener('keydown', k) } }, [])
