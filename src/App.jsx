@@ -10,7 +10,7 @@ import { MATS } from './game/loot.js'
 import { skins } from './ui/skins.js'
 import { logo } from './ui/logo.js'
 import * as MU from './music/index.js'
-import NEWS from './news.json'
+import News from './ui/News.jsx'
 import Create from './ui/Create.jsx'
 import Hud from './ui/Hud.jsx'
 import Battle, { Roll } from './ui/Battle.jsx'
@@ -45,10 +45,6 @@ function Upd() {
   const u = use(s => s.upd), open = use(s => !!s.news); if (!u || open && !u.now) return null
   if (u.now) return <div className="updnow" role="alert"><b>Обновляем игру</b><p>Вышла новая версия. Через пару секунд всё перезапустится, и вы окажетесь на том же месте. Прогресс сохранён.</p>{u.msg && <small>{u.msg}</small>}</div>
   return <button type="button" className={'updbar' + (u.done ? ' done' : '')} onClick={() => set({ news: u.item ? [u.item] : true })}><b>{u.done ? 'Игра обновлена' : 'Вышло обновление'}{u.msg ? ': ' + u.msg : ''}</b><span>{u.done ? 'Нажмите, чтобы прочитать, что изменилось' : 'Включится само, когда вы выйдете из боя и закроете окна. Нажмите, чтобы прочитать, что нового'}</span></button>
-}
-function News() {
-  const n = use(s => s.news); if (!n) return null; const list = Array.isArray(n) ? n : NEWS.slice(0, 8)
-  return <Panel title="Что нового" onClose={() => set({ news: null })} skin="news">{list.map((e, k) => <article key={k}><h3>{e.t}</h3>{e.d && <small>{e.d}</small>}<ul>{e.i.map((x, i) => <li key={i}>{x}</li>)}</ul></article>)}<div className="news-end">{Array.isArray(n) && <button type="button" onClick={() => set({ news: true })}>Все обновления</button>}<button type="button" className="cta" onClick={() => set({ news: null })}>Закрыть</button></div></Panel>
 }
 // на заставке ещё нет меню героя, поэтому звук выключается прямо здесь
 function Tune() { const m = use(s => s.muted); return <button type="button" className="tunebtn" aria-pressed={!m} aria-label={m ? 'Включить музыку и звук' : 'Выключить музыку и звук'} onClick={() => MU.setMute(!m)}>{m ? '♪ выкл' : '♪'}</button> }

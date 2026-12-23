@@ -9,7 +9,7 @@ const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)) } catch
 const calm = () => S.screen === 'game' && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict', 'sea', 'dive'].some(k => S[k]) && !G.du && !G.tr && !G.run && S.loc !== 'dungeon' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '')
 let next = null, busy = false, msg = '', item = null
 async function look() {
-  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(), v = j.v; if (!v || v === ME || v === next) return; msg = typeof j.msg === 'string' ? j.msg.slice(0, 120) : ''; item = j.news && typeof j.news === 'object' && Array.isArray(j.news.i) ? { d: String(j.news.d || '').slice(0, 20), t: msg, i: j.news.i.slice(0, 30).map(x => String(x).slice(0, 200)) } : null
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(), v = j.v; if (!v || v === ME || v === next) return; msg = typeof j.msg === 'string' ? j.msg.slice(0, 120) : ''; item = j.news && typeof j.news === 'object' && Array.isArray(j.news.i) ? { d: String(j.news.d || '').slice(0, 20), t: msg, k: String(j.news.k || '').slice(0, 10), p: /^[\w-]{1,30}$/.test(j.news.p || '') ? j.news.p : '', s: String(j.news.s || '').slice(0, 200), i: j.news.i.slice(0, 30).map(x => String(x).slice(0, 200)) } : null
     const t = ss.get(TK); if (t?.v === v && Date.now() - t.at < 3e5) return // уже пробовали, а браузер отдал старую страницу: подождём
     next = v; set({ upd: { msg, item } }) } catch { }
 }
