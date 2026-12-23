@@ -106,6 +106,32 @@ Object.assign(SKILLS, {
     A('hy_aegis', 'Рунная эгида', 'art', 0, 0, 7, 'большой щит и броня +3', { self: { ward: 1.5, guard: 3 }, cd: 4, ico: 'shield', v: ['brace', 'runes #b0a0ff #ffffff #a8b8ff x1.3', 'bubble #b0a0ff x1'] }),
   ],
 })
+// ─── Приёмы мастерства: звёзды внешних созвездий, по четыре на класс ───
+SKILLS.warrior.push(
+  A('m_rend', 'Рваная рана', 'hit', 1, 1.3, 0, 'глубокая кровь и раскол брони', { fx: ['bleed2', 'sunder'], cd: 2, ico: 'blood', v: ['chop', 'cut #ff4a3a x1.3', 'splash #a01020 #ff6a6a x.8'] }),
+  A('m_bulwark', 'Стена щитов', 'art', 0, 0, 9, 'огромный щит и броня +4', { self: { ward: 2, guard: 4 }, cd: 5, ico: 'shield', v: ['brace', 'ring #c8d8ff x1.4', 'bubble #9ad0ff x1.1'] }),
+  A('m_earth', 'Землетрясение', 'art', 2, 1.3, 14, 'два толчка: оглушают и ломают броню', { n: 2, fx: ['stun45', 'sunder'], cd: 3, cat: 'power', ico: 'quake', v: ['slam', 'rocks #6a5a52 #a89080 #ff9a5a x1.3', 'ring #ffb070 x1.8', 'spikes #7a6a60 #5a4a44 @.12 x1.3'] }),
+  A('m_titan', 'Удар титана', 'art', 6, 3.6, 15, 'чудовищный удар, сильнее по раненым', { fx: ['exec50'], cd: 2, cat: 'power', ico: 'axe', v: ['leapchop', 'pillar #ff8a5a #ffe08a x1', 'arc #ffffff x1.6', 'ring #ff6a4a x1.8'] }))
+SKILLS.ranger.push(
+  A('m_pierce', 'Пробивная стрела', 'hit', 2, 1.35, 0, 'пробивает броню', { need: 'bow', fx: ['sunder'], cd: 1, shot: ARROW, ico: 'arrows', v: ['aim', 'cut #ffffff x1.2', 'spikes #c8c0d0 x.6'] }),
+  A('m_frostarrow', 'Ледяная стрела', 'art', 1, 1.3, 6, 'холод и шанс заморозить', { need: 'bow', fx: ['chill', 'stun25'], cd: 2, shot: ICE, ico: 'ice', v: ['bow', 'spikes #d8f4ff #8fd0f0 x.8', 'frost #4ad8ff #ffffff x.8'] }),
+  A('m_stag', 'Зов белого оленя', 'art', 0, 0, 8, 'лечит четверть здоровья, урон +35%', { self: { heal: .25, rage: 2 }, cd: 5, ico: 'leaf', v: ['warcry', 'ring #8fe08a x1.4', 'petals #8fe08a #e8ffe0 x1'] }),
+  A('m_comet', 'Стрела-комета', 'art', 4, 3.3, 14, 'огненный выстрел с неба', { need: 'bow', fx: ['burn'], cd: 2, cat: 'power', shot: FIRE, ico: 'meteor', v: ['skyshot', 'pillar #ff8a2e #ffe08a x1.1', 'ring #ffd65a x1.6', 'embers #ff8a4a #ffd08a x1.2'] }))
+SKILLS.rogue.push(
+  A('m_web', 'Паутина', 'hit', -2, .5, 0, 'опутывает: враг слабее и медленнее', { fx: ['weak', 'chill'], cd: 2, ico: 'cage', v: ['throw', 'web #e8e0f4 x1'] }),
+  A('m_shadowstep', 'Шаг сквозь тень', 'art', 0, 0, 6, 'враг почти не попадает, урон +35%', { self: { stealth: 2, rage: 1 }, cd: 4, ico: 'smoke', v: ['fade', 'cloud #2c2536 #6a5a88 x1.1', 'swarm #2c2536 #c98aff x.8'] }),
+  A('m_bite', 'Укус паука', 'art', 1, 1.1, 8, 'два укуса: яд и кровь', { n: 2, fx: ['venom', 'bleed'], cd: 2, ico: 'venom', v: ['flurry', 'splash #8be05a #c8ff9a x.8', 'cut #ffffff @.12 m'] }),
+  A('m_thousand', 'Тысяча порезов', 'art', 3, .7, 15, 'пять стремительных ударов, кровь', { n: 5, fx: ['bleed'], cd: 3, cat: 'power', ico: 'whirl', v: ['flurry', 'cut #ffffff', 'cut #c98aff @.08 m', 'cut #ffffff @.16', 'cut #c98aff @.24 m', 'arc #ffffff @.3 x1.4'] }))
+SKILLS.priest.push(
+  A('m_smite', 'Святой молот', 'hit', 2, 1.4, 0, 'может оглушить', { fx: ['stun30'], cd: 2, ico: 'mace', v: ['slam', 'ring #ffe9a0 x1.3', 'pillar #fff0c0 x.6'] }),
+  A('m_renew', 'Обновление', 'art', 0, 0, 12, 'возвращает почти половину здоровья и снимает яд', { self: { heal: .45, clean: 1 }, cd: 4, ico: 'con', v: ['pray', 'pillar #9fffd0 #ffffff x1.2', 'ring #9fffd0 x1.4'] }),
+  A('m_beacon', 'Свет маяка', 'art', 0, 1, 7, 'слепит: метка и слабость', { fx: ['mark', 'weak'], far: 1, cd: 3, ico: 'sun', v: ['summon', 'pillar #ffe08a #ffffff x1.3', 'ring #ffe08a x1.5'] }),
+  A('m_dawn', 'Рассвет', 'art', 4, 3, 15, 'огонь солнца лечит вас', { fx: ['burn', 'drain'], far: 1, cd: 2, cat: 'power', ico: 'wrath', v: ['summon', 'pillar #ffe9a0 #ffffff #ffd65a x1.6', 'ring #ffffff x2', 'stars #ffe08a #ffffff @.12 x1.3'] }))
+SKILLS.mage.push(
+  A('m_flame', 'Струя пламени', 'hit', 1, 1.1, 2, 'поджигает', { fx: ['burn'], cd: 1, shot: FIRE, ico: 'fire', v: ['cast', 'embers #ff8a4a #ffd08a x.8'] }),
+  A('m_blink', 'Скачок', 'art', 0, 0, 6, 'исчезаете и ставите щит', { self: { stealth: 1, ward: .8 }, cd: 4, ico: 'arcane', v: ['fade', 'swarm #c173e0 #f0d0ff x.9'] }),
+  A('m_chain', 'Цепная молния', 'art', 2, .8, 11, 'три разряда, крит на 18–20', { n: 3, far: 1, crit: 18, cd: 2, ico: 'bolt', v: ['zapcast', 'chain #ffe85a #ffffff #b8a0ff x1.2', 'bolt #b8a0ff #ffffff @.15'] }),
+  A('m_dragon', 'Дыхание дракона', 'art', 4, 3.8, 17, 'огненный шторм', { fx: ['burn'], cd: 2, cat: 'power', big: 1, ico: 'meteor', v: ['meteor', 'pillar #ff5a1e #ff9a3a #ffe08a x1.4', 'embers #ff8a4a #ffd08a x1.4', 'ring #ff8a2e x1.9'] }))
 export const byId = Object.fromEntries(Object.entries(SKILLS).map(([c, l]) => [c, Object.fromEntries(l.map(a => [a.id, a]))]))
 // что этот герой умеет: начальные приёмы и звёзды-умения своего класса
 // созвездия, которые у героя открыты: своё и все, чьи врата зажжены

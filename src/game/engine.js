@@ -459,7 +459,7 @@ async function win(m, shared) {
   else if (mob.elite) { give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
   // у каждого врага своя добыча и свой шанс
   const D = L.drop(m.kind, h.cls); got.mats = D.mats; for (const [id, n] of D.mats) L.add(h, id, n); (h.slain ||= {})[m.kind] = (h.slain[m.kind] || 0) + 1
-  if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(mob.lvl, R.rollRarity(dg ? 10 : 0), R.garb(D.gear, h.cls)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
+  if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(dg ? 10 : 0), R.garb(D.gear, h.cls)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
   const dr = DROPS[m.kind]; if (dr && Math.random() < dr[1]) { give(R.makeUnique(dr[0], h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   const rl = relicDrop(m.kind, R.where.land); if (rl) { give(R.makeUnique(rl, h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   if ((mob.boss || mob.elite) && !mob.pit && !h.felled?.includes(m.kind)) { (h.felled ||= []).push(m.kind); got.star = 1 }

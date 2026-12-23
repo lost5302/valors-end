@@ -8,7 +8,7 @@ import { byId, HYBRID, attuned } from '../game/skills.js'
 import * as T from '../game/stars.js'
 import { Gold, Ico } from './bits.jsx'
 // Звёздное небо: тянуть пальцем или мышью, колесо и щипок меняют масштаб, касание звезды открывает её описание
-const clsName = c => CLASSES[c]?.name || HYBRID[c]?.name || '', COL = Object.fromEntries(T.ART.map(a => [a.cls, a.col])), SIZE = { small: 6, big: 11, art: 17, key: 18, start: 20 }, colOf = n => COL[n.cls] || '#cfd8ff'
+const clsName = c => CLASSES[c]?.name || HYBRID[c]?.name || '', COL = Object.fromEntries(T.ART.filter(a => !a.master).map(a => [a.cls, a.col])), SIZE = { small: 6, big: 11, art: 17, key: 18, start: 20 }, colOf = n => COL[n.cls] || '#cfd8ff'
 const halo = {}, glow = c => halo[c] ||= (() => { const q = document.createElement('canvas'); q.width = q.height = 64; const g = q.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, c + 'ff'); r.addColorStop(.25, c + '88'); r.addColorStop(.6, c + '22'); r.addColorStop(1, c + '00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return q })()
 const SPAN = 6400, BACK = '#0a0b1c' // сторона неба в мировых единицах
 let sky, far, dots
@@ -39,7 +39,7 @@ function paint(g, q, w, h, k, hh, free) {
     else { g.fillStyle = on ? '#ffffff' : can ? '#fff2c8' : '#8f9fd0'; g.beginPath(); if (n.kind === 'key') { g.moveTo(x, y - R); g.lineTo(x + R * .8, y); g.lineTo(x, y + R); g.lineTo(x - R * .8, y); g.closePath() } else g.arc(x, y, R * (on ? .62 : .5), 0, 7); g.fill(); if (n.kind !== 'small') { g.strokeStyle = on ? col : can ? '#ffe9a0' : '#7f90c8'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke() } }
     if (q.z > .85 && n.kind !== 'small' || n.kind === 'art' && q.z > .6) { g.font = `600 ${n.kind === 'art' ? 15 : 13}px Handjet, sans-serif`; g.textAlign = 'center'; g.globalAlpha = (on ? 1 : .72) * dim; g.lineWidth = 4; g.strokeStyle = '#070916cc'; g.strokeText(n.name, x, y + R + 16); g.fillStyle = on ? '#fff6d8' : '#cdd6f8'; g.fillText(n.name, x, y + R + 16) }
   }
-  for (const A of T.ART) { const fs = Math.max(18, 34 * q.z); g.globalAlpha = A.cls === hh.cls ? .95 : open(A) ? .8 : .45; g.font = `700 ${fs}px Handjet, sans-serif`; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#070916aa'; const x = X(A.label[0]), y = Y(A.label[1]); const nm = clsName(A.cls); g.strokeText(nm, x, y); g.fillStyle = A.col; g.fillText(nm, x, y); if (q.z > .45) { g.font = `500 ${fs * .55}px Handjet, sans-serif`; g.fillStyle = '#dfe6ff'; g.fillText('Созвездие: ' + A.title + (A.hy ? ` · ${HYBRID[A.cls].pair.map(c => CLASSES[c].name).join(' + ')}` : ''), x, y + fs * .7) } }
+  for (const A of T.ART) { const fs = Math.max(18, 34 * q.z); g.globalAlpha = A.cls === hh.cls ? .95 : open(A) ? .8 : .45; g.font = `700 ${fs}px Handjet, sans-serif`; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#070916aa'; const x = X(A.label[0]), y = Y(A.label[1]); const nm = A.master ? A.name : clsName(A.cls); g.strokeText(nm, x, y); g.fillStyle = A.col; g.fillText(nm, x, y); if (q.z > .45) { g.font = `500 ${fs * .55}px Handjet, sans-serif`; g.fillStyle = '#dfe6ff'; g.fillText('Созвездие: ' + A.title + (A.hy ? ` · ${HYBRID[A.cls].pair.map(c => CLASSES[c].name).join(' + ')}` : ''), x, y + fs * .7) } }
 }
 export default function Stars({ h }) {
   const cv = useRef(), V = useRef(null), [sel, setSel] = useState(null), hero = useRef(h), pickd = useRef(null), boom = useRef([]), [ask, setAsk] = useState(false); hero.current = h; pickd.current = sel
@@ -54,7 +54,7 @@ export default function Stars({ h }) {
     const size = () => { W = c.clientWidth; H = c.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); sharp.sig = ''; still = 0; fit(top, W, H, Math.min(1.5, dpr)) }
     const OV = small ? 1536 : 2048; fit(over, OV, OV, 1); over.z = OV / SPAN
     const a = T.angle(T.ORDER.indexOf(h.cls)), z0 = Math.max(.42, Math.min(.95, Math.min(c.clientWidth / 760, c.clientHeight / 900))), v = V.current = { x: S0.x * .6, y: S0.y * .6, z: z0 * .55, tx: Math.cos(a) * 640, ty: Math.sin(a) * 640, tz: z0, anc: null }; size()
-    const lim = q => Math.max(-1950, Math.min(1950, q)), toW = (x, y) => [(x - W / 2) / v.z + v.x, (y - H / 2) / v.z + v.y], at = (x, y, R = 24) => { const [X, Y] = toW(x, y); let b = null, d = R / v.z; for (const q of T.NODES.values()) { const e = Math.hypot(q.x - X, q.y - Y) - SIZE[q.kind] * .6; if (e < d) { d = e; b = q } } return b }
+    const lim = q => Math.max(-2350, Math.min(2350, q)), toW = (x, y) => [(x - W / 2) / v.z + v.x, (y - H / 2) / v.z + v.y], at = (x, y, R = 24) => { const [X, Y] = toW(x, y); let b = null, d = R / v.z; for (const q of T.NODES.values()) { const e = Math.hypot(q.x - X, q.y - Y) - SIZE[q.kind] * .6; if (e < d) { d = e; b = q } } return b }
     const pos = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] }
     // масштаб вокруг точки под пальцем или курсором; soft — плавно доезжает
     const zoom = (k, x, y, soft) => { const [X, Y] = toW(x, y); v.tz = Math.max(.11, Math.min(1.9, v.tz * k)); v.anc = [x, y, X, Y]; if (!soft) { v.z = v.tz; pin() } }, pin = () => { const [x, y, X, Y] = v.anc; v.x = v.tx = X - (x - W / 2) / v.z; v.y = v.ty = Y - (y - H / 2) / v.z }

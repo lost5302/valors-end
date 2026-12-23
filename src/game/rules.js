@@ -49,6 +49,8 @@ export const BASES = Object.keys(BASE).filter(b => b !== 'cloak')
 export const SLOT_OF = b => WEAR[b]?.slot || BASE[b][0]
 // где сейчас герой: на первой земле падает одежда с рисунков автора
 export const where = { land: 1 }
+// сила земли: вещи и враги каждой следующей земли крепче, поэтому новая добыча всегда лучше старой
+export const landPower = (l = where.land) => [1, 1, 1.1, 1.25, 1.45][l] || 1
 // как называются вещи этого вида и редкости
 const WADJ = [['Старый', 'Простой', 'Потёртый'], ['Крепкий', 'Ладный', 'Охотничий'], ['Рунный', 'Сумеречный', 'Лунный'], ['Кровавый', 'Пепельный', 'Призрачный']]
 const cap = s => s[0].toUpperCase() + s.slice(1), bend = (adj, g) => g === 'f' ? END.f(fem(adj)) : END[g](adj)
@@ -61,30 +63,33 @@ export function makeItem(lvl, rar, base, bossName) {
   const [slot, noun, g, a] = BASE[base], it = { id: uid(), slot, icon: arm || base, rar, lvl }, T = arm && (ARMS_LIST[arm] || ARMSX[arm])
   const adj = rar < 4 ? pick((T ? WADJ : ADJ)[rar]) : null
   it.name = T ? (adj ? `${bend(adj, T.g)} ${T.name}` : `${cap(T.name)} ${bossName || 'Павшего короля'}`) : adj ? `${g === 'f' ? END.f(fem(adj)) : END[g](adj)} ${noun}` : `${noun[0].toUpperCase() + noun.slice(1)} ${bossName || 'Павшего короля'}`
-  if (slot === 'weapon') { it.die = a; it.dmg = Math.round(lvl * .6 + rar * 1.3); if (rar >= 2) it.hit = rar - 1 }
-  if (slot === 'armor') { it.ac = Math.min(9, a + Math.floor(lvl / 4) + Math.ceil(rar * .75)); if (base === 'robe') it.mp = 4 + lvl + rar * 3; else it.hp = Math.round(lvl * 1.5 + rar * 3) }
-  if (slot === 'cloak') { it.ac = 1 + Math.floor(lvl / 10) + (rar >= 3 ? 1 : 0); it.hp = Math.round(2 + lvl * .8 + rar * 2) }
-  if (slot === 'amulet') { it.hp = Math.round(3 + lvl * 1.2 + rar * 3); it.mp = 2 + rar * 2 }
+  const P = landPower(), acCap = 9 + Math.max(0, where.land - 2)
+  if (slot === 'weapon') { it.die = a; it.dmg = Math.round((lvl * .6 + rar * 1.3) * P); if (rar >= 2) it.hit = rar - 1 }
+  if (slot === 'armor') { it.ac = Math.min(acCap, a + Math.floor(lvl / 4) + Math.ceil(rar * .75)); if (base === 'robe') it.mp = Math.round((4 + lvl + rar * 3) * P); else it.hp = Math.round((lvl * 1.5 + rar * 3) * P) }
+  if (slot === 'cloak') { it.ac = 1 + Math.floor(lvl / 10) + (rar >= 3 ? 1 : 0); it.hp = Math.round((2 + lvl * .8 + rar * 2) * P) }
+  if (slot === 'amulet') { it.hp = Math.round((3 + lvl * 1.2 + rar * 3) * P); it.mp = Math.round((2 + rar * 2) * P) }
+  if (where.land > 1) it.land = where.land
   if (rar >= 1) { const s = pick(Object.keys(STATS)); it.st = { [s]: rar >= 3 ? rar - 1 : 1 }; if (rar === 4) { const t = pick(Object.keys(STATS).filter(k => k !== s)); it.st[t] = 2 } }
-  it.price = Math.round((12 + lvl * 7) * [1, 2, 3.8, 7, 12][rar])
+  it.price = Math.round((12 + lvl * 7) * [1, 2, 3.8, 7, 12][rar] * P)
   return it
 }
 function makeWear(lvl, rar, id, bossName) {
-  const T = WEAR[id], s = T.slot, soft = !!T.soft, it = { id: uid(), slot: s, icon: id, rar, lvl }, small = ['head', 'hands', 'legs'].includes(s)
+  const T = WEAR[id], s = T.slot, soft = !!T.soft, it = { id: uid(), slot: s, icon: id, rar, lvl }, small = ['head', 'hands', 'legs'].includes(s), L = Math.max(where.land, T.land || 1), P = landPower(L), acCap = 9 + Math.max(0, L - 2), pw = v => Math.round(v * P)
   it.name = rar < 4 ? `${bend(pick(WADJ[rar]), T.g)} ${T.name}` : `${cap(T.name)} ${bossName || 'Павшего короля'}`
-  if (s === 'armor') { it.ac = Math.min(9, (soft ? 1 : 3) + Math.floor(lvl / 4) + Math.ceil(rar * .75)); if (soft) it.mp = 4 + lvl + rar * 3; else it.hp = Math.round(lvl * 1.5 + rar * 3) }
-  if (s === 'cloak') { it.ac = 1 + Math.floor(lvl / 10) + (rar >= 3 ? 1 : 0); it.hp = Math.round(2 + lvl * .8 + rar * 2) }
-  if (s === 'amulet') { it.hp = Math.round(3 + lvl * 1.2 + rar * 3); it.mp = 2 + rar * 2 }
-  if (s === 'head') { if (T.by === 'w' || T.by === 's' || rar >= 3) it.ac = 1; if (soft) it.mp = Math.round(2 + lvl * .4 + rar * 1.5); else it.hp = Math.round((T.by === 'w' ? 1 : 2) + lvl * .4 + rar * 1.5) }
-  if (s === 'hands') { if (rar >= 3) it.hit = 1; if (soft) it.mp = Math.round(1 + lvl * .3 + rar); else it.hp = Math.round(1 + lvl * .35 + rar) }
-  if (s === 'legs') { it.ac = 1; it.hp = Math.round(1 + lvl * .25 + rar) }
+  if (s === 'armor') { it.ac = Math.min(acCap, (soft ? 1 : 3) + Math.floor(lvl / 4) + Math.ceil(rar * .75)); if (soft) it.mp = pw(4 + lvl + rar * 3); else it.hp = pw(lvl * 1.5 + rar * 3) }
+  if (s === 'cloak') { it.ac = 1 + Math.floor(lvl / 10) + (rar >= 3 ? 1 : 0); it.hp = pw(2 + lvl * .8 + rar * 2) }
+  if (s === 'amulet') { it.hp = pw(3 + lvl * 1.2 + rar * 3); it.mp = pw(2 + rar * 2) }
+  if (s === 'head') { if (T.by === 'w' || T.by === 's' || T.by === 'q' && T.c?.includes('w') || rar >= 3) it.ac = 1; if (soft) it.mp = pw(2 + lvl * .4 + rar * 1.5); else it.hp = pw((T.by === 'w' ? 1 : 2) + lvl * .4 + rar * 1.5) }
+  if (s === 'hands') { if (rar >= 3) it.hit = 1; if (soft) it.mp = pw(1 + lvl * .3 + rar); else it.hp = pw(1 + lvl * .35 + rar) }
+  if (s === 'legs') { it.ac = 1; it.hp = pw(1 + lvl * .25 + rar) }
+  if (L > 1) it.land = L
   if (rar >= (small ? 2 : 1)) { const a = pick(Object.keys(STATS)); it.st = { [a]: small ? Math.max(1, rar - 2) : rar >= 3 ? rar - 1 : 1 }; if (rar === 4 && !small) { const b = pick(Object.keys(STATS).filter(k => k !== a)); it.st[b] = 2 } }
-  it.price = Math.round((12 + lvl * 7) * [1, 2, 3.8, 7, 12][rar] * (small ? .7 : 1)); return it
+  it.price = Math.round((12 + lvl * 7) * [1, 2, 3.8, 7, 12][rar] * (small ? .7 : 1) * P); return it
 }
 // особые вещи: [имя, кубик, шанс кровотечения]
 const UNIQUE = { katana: ['Катана «Последний лепесток»', [1, 10], .35] }
 export function makeUnique(id, lvl, cls) {
-  const RL = RELICS[id], main0 = CLASSES[cls]?.main || 'dex'; if (RL) return { id: uid(), slot: 'weapon', icon: id, rar: 4, lvl, name: RL.name, die: RL.die, dmg: Math.round(lvl * .65 + 6), hit: 3, proc: RL.proc, lore: RL.lore, st: { [main0]: 3, con: 1 }, price: Math.round((12 + lvl * 7) * 18) }
+  const RL = RELICS[id], main0 = CLASSES[cls]?.main || 'dex'; if (RL) return { id: uid(), slot: 'weapon', icon: id, rar: 4, lvl, name: RL.name, die: RL.die, dmg: Math.round((lvl * .65 + 6) * landPower(Math.max(where.land, RL.land || 2))), hit: 3, proc: RL.proc, lore: RL.lore, st: { [main0]: 3, con: 1 }, price: Math.round((12 + lvl * 7) * 18) }
   const [name, die, bleed] = UNIQUE[id], main = CLASSES[cls]?.main || 'dex'
   return { id: uid(), slot: 'weapon', icon: id, rar: 4, lvl, name, die, dmg: Math.round(lvl * .6 + 5), hit: 3, bleed, st: main === 'dex' ? { dex: 3 } : { [main]: 2, dex: 2 }, price: Math.round((12 + lvl * 7) * 15) }
 }
@@ -93,6 +98,7 @@ export function itemLines(it) {
   const o = []
   if (it.die) o.push(`Урон ${it.die[0]}к${it.die[1]}${it.dmg ? '+' + it.dmg : ''}`)
   if (it.bleed) o.push(`Кровотечение ${Math.round(it.bleed * 100)}%`)
+  if (it.land > 2) o.push(['', '', '', 'Сила Сада ×1,25', 'Сила Моря ×1,45'][it.land] || '')
   if (it.proc) o.push(`${PROC_NAME[it.proc[0]] || it.proc[0]} ${Math.round(it.proc[1] * 100)}%`)
   if (it.hit) o.push(`Попадание +${it.hit}`)
   if (it.ac) o.push(`Броня +${it.ac}`)
@@ -201,7 +207,8 @@ export const BOSSES = ['kingbone', 'broodqueen', 'ashlord', 'frostgiant', 'abyss
 export const FX = { poison: 'отравление', burn: 'вы горите', chill: 'холод, −3 к броску' }
 export function makeMob(kind, lvl) {
   const m = MOBS[kind], grow = Math.min(1, (lvl - 1) / 9), hp = Math.round((9 + lvl * 7.5 + lvl * lvl * .25) * m.hp * (1 + grow * (m.boss ? 1.15 : 1.3))) // звёзды делают героя сильнее, поэтому и враги крепчают
-  return { kind, as: m.as, name: m.name, lvl, boss: !!m.boss, hp, max: hp, ac: 10 + m.ac + Math.floor(lvl * .55), hit: 2 + Math.floor(lvl * .68) + (m.boss ? 1 : 0), dmg: [1, 4 + Math.floor(lvl * .9)], flat: Math.round(lvl * 1.15 * m.dmg * (1 + grow * (lvl > 4 ? .95 : .2))), k: m.dmg, xp: Math.round((10 + lvl * 7) * m.xp), gold: Math.round(rnd(3, 7) * (1 + lvl * .45) * (m.boss ? 7 : m.elite ? 4 : 1)), elite: !!m.elite, run: 10 + Math.floor(lvl / 2) + (m.boss ? 6 : m.elite ? 3 : 0) }
+  const LP = landPower(), hpL = Math.round(hp * (1 + (LP - 1) * .9))
+  return { kind, as: m.as, name: m.name, lvl, boss: !!m.boss, hp: hpL, max: hpL, ac: 10 + m.ac + Math.floor(lvl * .55), hit: 2 + Math.floor(lvl * .68) + (m.boss ? 1 : 0), dmg: [1, 4 + Math.floor(lvl * .9)], flat: Math.round(lvl * 1.15 * m.dmg * (1 + grow * (lvl > 4 ? .95 : .2)) * (1 + (LP - 1) * .6)), k: m.dmg, xp: Math.round((10 + lvl * 7) * m.xp), gold: Math.round(rnd(3, 7) * (1 + lvl * .45) * (m.boss ? 7 : m.elite ? 4 : 1)), elite: !!m.elite, run: 10 + Math.floor(lvl / 2) + (m.boss ? 6 : m.elite ? 3 : 0) }
 }
 
 // ─── Действия в бою. У каждого своя сложность проверки (DC) ───
