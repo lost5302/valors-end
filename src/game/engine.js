@@ -15,13 +15,16 @@ import * as X from './expedition.js'
 import { DELVES } from './delve.js'
 import { THEMES } from './themes.js'
 import { building } from './kit.js'
-import { heroRig, gearOf, creature, Sparks } from './voxel.js'
+import { heroRig, gearOf, creature, Sparks, weaponMesh } from './voxel.js'
 import { appear } from './looks.js'
 import * as PK from './perks.js'
 import { DROPS } from './uniques.js'
 import { canUse } from './skills.js'
 import { left as starsLeft } from './stars.js'
-import { MOVES, HERO_DODGE, heroCrit, parseFx } from './moves.js'
+import { MOVES, HERO_DODGE, parseFx } from './moves.js'
+import { style } from '../style/index.js'
+import { Trails } from '../style/trail.js'
+import { shotMesh, shotAt, TIME, SPIN } from '../style/shots.js'
 import { SIG, relicDrop } from './relics.js'
 import { Effects } from './fx.js'
 import * as QB from './quests.js'
@@ -65,7 +68,7 @@ export function mount(canvas, labels) {
   ren = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false; post = new Post(); soft = (() => { try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render|software/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') } catch { return false } })(); const g0 = gfx; setGfx(soft && gfx === 'auto' && !/shot/.test(location.search) ? 'low' : gfx, true); gfx = g0; if (soft && g0 === 'auto' && !/shot/.test(location.search)) fast = true
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth > 900 ? 2048 : 1536, innerWidth > 900 ? 2048 : 1536); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.radius = 2.6; if ('intensity' in sun.shadow) sun.shadow.intensity = .8; sun.shadow.normalBias = .05
-  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit }); fx = new Effects(scene)
+  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit }); fx = new Effects(scene); trails = new Trails(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = makeD20(); d20.mesh.visible = false; dScene.add(d20.mesh)
   addEventListener('resize', resize); resize()
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
@@ -250,7 +253,7 @@ export function tick(dt) {
   for (const [id, e] of G.peers) PET.follow(scene, id, PET.clean(e.p?.pe), e.g.position, dt, W, { yaw: e.rig.yaw || 0, hide: !e.g.visible || !!S.battle }); for (const [id, e] of G.peers) { const k = BS.clean(e.p?.pb); PET.follow(scene, 'b' + id, k ? [k, 0] : null, e.g.position, dt, W, { yaw: e.rig.yaw || 0, hide: !e.g.visible || !!S.battle, ang: -.75, gap: 1.4, size: BS.BEASTS[k]?.size }) }
   for (const k of petKeys) if (k !== 'me' && !G.peers.has(k)) { PET.drop(k); PET.drop('b' + k); petKeys.delete(k) } for (const id of G.peers.keys()) petKeys.add(id)
   aura(heroM, G.hero?.eq?.weapon?.icon, dt); clad(heroM, outfit, dt); for (const e of G.peers.values()) { aura(e.rig, e.p?.e?.w?.[0], dt); clad(e.rig, e.p?.e, dt) }
-  if (S.fish) AN.update(dt); sparks.update(dt); flyShots(fdt); fx.update(fdt)
+  if (S.fish) AN.update(dt); sparks.update(dt); flyShots(fdt); fx.update(fdt); trails.update(fdt)
   if (S.screen === 'game') { mobs(dt, free && !swim, fdt); if (free && !swim && !S.battle) touch() }
   if (W.folk) { W.folk.partner = S.panel?.id === 'talk' ? S.panel.f : null; W.folk.update(dt, G.pos, S.screen === 'game' ? G.hero : null); const n = free && !swim && !S.panel ? W.folk.near(G.pos) : null; if (S.near !== n) set({ near: n }) }
   if ((boardT -= dt) < 0) { boardT = 5; if (S.screen === 'game' && G.hero && !S.battle && QB.tickBoard(G.hero)) commit() }
@@ -371,6 +374,17 @@ function flyShots(dt) {
   for (let i = tweens.length - 1; i >= 0; i--) { const q = tweens[i]; q.t += dt; const k = Math.min(1, q.t / q.d); q.f(k); if (k >= 1) { tweens.splice(i, 1); q.r() } }
 }
 const smooth = k => k * k * (3 - 2 * k)
+let trails // шлейфы клинков
+// свой снаряд: форма от оружия, полёт от оружия или приёма; брошенный нож — само оружие из руки
+function launch(a, b, S2, i, rig) {
+  const own = S2.shape === 'self' && rig?.weapon, m = own ? weaponMesh(S2.icon) : shotMesh(S2.shape, S2.c), g = new THREE.Group(), y0 = S2.big ? 6.4 : 1.25, p0 = S2.big ? [b[0] - 2.2, b[1] - 1.4] : a, dx = b[0] - p0[0], dz = b[1] - p0[1], l = Math.hypot(dx, dz) || 1, big = S2.big ? 2.3 : 1.12, spin = own || SPIN.has(S2.shape); g.add(m); g.scale.setScalar(big); scene.add(g); if (own) rig.weapon.visible = false
+  const yaw = Math.atan2(dx, dz); let px = p0[0], py = y0, pz = p0[1]
+  return tween(S2.big ? 520 : TIME[S2.path] || 240, k => {
+    const u = S2.big ? k * k : k, [sx, up] = S2.big ? [0, 0] : shotAt(S2.path, u, i), x = p0[0] + dx * u + dz / l * sx, z = p0[1] + dz * u - dx / l * sx, y = Math.max(.15, y0 + (1 - y0) * u + up); g.position.set(x, y, z)
+    if (spin) { g.rotation.set(0, yaw, 0); m.rotation[own ? 'x' : 'z'] = k * (own ? 19 : 9) } else { const vx = x - px, vy = y - py, vz = z - pz, h = Math.hypot(vx, vz); if (h > .001) g.rotation.set(-Math.atan2(vy, h), Math.atan2(vx, vz), 0, 'YXZ') } px = x; py = y; pz = z
+    sparks.emit(x, y, z, S2.c, S2.big ? 5 : 2, { v: .5, up: .4, g: .6, size: S2.big ? .16 : .085, life: .42, spread: .12 })
+  }).then(() => { scene.remove(g); if (own) rig.weapon.visible = true; else m.dispose() })
+}
 // снаряд из светящихся кубиков: огонь, свет, стрела, осколок льда
 function shoot(a, b, cols, big) {
   const m = new THREE.Mesh(big ? new THREE.BoxGeometry(.6, .6, .6) : ['#e8dcc0', '#d8cfb6'].includes(cols[0]) ? new THREE.BoxGeometry(.07, .07, .95) : new THREE.BoxGeometry(.26, .26, .42), new THREE.MeshBasicMaterial({ color: new THREE.Color(cols[0]).multiplyScalar(1.4) })), y0 = big ? 6 : 1.25, p0 = big ? [b[0] - 1.5, b[1] - 1] : a; scene.add(m)
@@ -379,23 +393,36 @@ function shoot(a, b, cols, big) {
 // один обмен ударами: подбегает, бьёт своим приёмом, цель уклоняется ДО удара, получает урон или блокирует
 const any = a => a[Math.floor(Math.random() * a.length)]
 async function strike({ run: runF, who, rig, from, foe, frig, to, move, dodges, ranged, big, shots = 1, far, speed = 1, outcome, fatal, onHit }) {
-  const big2 = rig.size > frig.size ? rig : frig, other = who === 'foe' ? rig : frig, gap = 1.4 + Math.max(0, big2.size - 1) * .85 + (other.human ? 0 : .32 * other.size), [anim, ...list] = move, dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), away = ranged || far, reach = Math.max(0, l - gap), run = runF || (v => (who === 'me' ? (G.runH = v) : (G.runM = v))), at = k => rig.g.position.set(from[0] + (dx / l) * reach * k, 0, from[1] + (dz / l) * reach * k), crit = outcome === 'crit', miss = outcome === 'miss'
-  if (!away && reach > .2) { run(7); await tween(230, k => at(smooth(k))); run(0) }
-  const a = rig.play(anim, speed, .2), y = Math.min(1.3, .7 * frig.size + .4), show = () => { for (const s of list) { const q = parseFx(s); fx.play({ ...q, x: to[0] - (dx / l) * .12, z: to[1] - (dz / l) * .12, dx: dx * (away ? 1 : gap / l), dz: dz * (away ? 1 : gap / l), ang: Math.atan2(dx, dz), h: q.n === 'cut' || q.n === 'claw' || q.n === 'bite' || q.n === 'web' || q.n === 'arc' ? Math.max(.8, Math.min(1.5, frig.size)) : 1 }) } }
+  const st = move.plan ? move : null // удар героя: движение собрано из приёма и оружия
+  const big2 = rig.size > frig.size ? rig : frig, other = who === 'foe' ? rig : frig, gap0 = 1.4 + Math.max(0, big2.size - 1) * .85 + (other.human ? 0 : .32 * other.size), gap = gap0 + (st?.reach || 0), [anim, ...list] = st ? [st.plan.name, ...st.list] : move, dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), away = st ? st.away : ranged || far, reach = Math.max(0, l - gap), run = runF || (v => (who === 'me' ? (G.runH = v) : (G.runM = v))), crit = outcome === 'crit', miss = outcome === 'miss', ap = st ? st.ap : 'run'
+  const at = (k, up = 0, sd = 0) => rig.g.position.set(from[0] + (dx / l) * reach * k + dz / l * sd, up, from[1] + (dz / l) * reach * k - dx / l * sd), puff = (c, n = 6) => sparks.emit(rig.g.position.x, .5, rig.g.position.z, c, n, { v: 1.2, up: 1, g: 1.5, size: .1, life: .45, spread: .3 }), tint = st ? [st.pal[0], '#ffffff'] : ['#ffffff'], turn = y => { rig.face(y); rig.yaw = rig.yawT }
+  if (!away && (reach > .2 || ap === 'behind')) {
+    if (ap === 'dash') { run(9); await tween(150, k => { at(k * (2 - k)); puff(tint, 2) }) } else if (ap === 'zig') { run(8); await tween(270, k => at(smooth(k), 0, Math.sin(k * Math.PI * 2) * .75)) } else if (ap === 'leap') { run(2); await tween(340, k => at(smooth(k), Math.sin(k * Math.PI) * 1.5)); puff(['#cfc4b0', '#a89db0'], 9) } else if (ap === 'slide') { run(3); await tween(230, k => { at(k * (2 - k)); puff(['#cfc4b0', '#8a8494'], 1) }) } else if (ap === 'walk') { run(3.4); await tween(400, k => at(smooth(k))) }
+    else if (ap === 'behind') { puff([tint[0], '#4a4258', '#2c2536'], 18); rig.g.visible = false; await tween(170, () => { }); const q = l + gap0; rig.g.position.set(from[0] + dx / l * q, 0, from[1] + dz / l * q); turn(Math.atan2(-dx, -dz)); rig.g.visible = true; puff([tint[0], '#4a4258', '#2c2536'], 14) } else { run(7); await tween(230, k => at(smooth(k))) } run(0)
+  }
+  const back = ap === 'behind' ? -1 : 1, a = rig.play(st ? st.plan : anim, speed, .2), y = Math.min(1.3, .7 * frig.size + .4), show = () => { for (const s of list) { const q = typeof s === 'string' ? parseFx(s) : s, up = q.n === 'cut' || q.n === 'claw' || q.n === 'bite' || q.n === 'web' || q.n === 'arc' || q.mark; if (miss && st && !q.mark) continue; fx.play({ ...q, x: to[0] - back * (dx / l) * .12, z: to[1] - back * (dz / l) * .12, dx: back * dx * (away ? 1 : gap / l), dz: back * dz * (away ? 1 : gap / l), ang: Math.atan2(back * dx, back * dz), h: up || (st && frig.size > 1.6) ? Math.max(.8, Math.min(1.5, frig.size)) : 1 }) } }
+  if (st) trails.start(rig, st.trail, [st.pal[0], st.pal[1]])
   let dz2 = null; const evade = () => { dz2 = frig.play(any(dodges)); sfx('miss'); sparks.emit(to[0], .1, to[1], ['#c9bfd0', '#a89db0'], 7, { v: 1.8, up: .8, g: 3, size: .1 }); if (dz2.name === 'blink' || dz2.name === 'phase') sparks.emit(to[0], .9, to[1], ['#bfe0ff', '#ffffff', '#c173e0'], 20, { v: 1.6, up: 1.4, g: 0, size: .1, life: .5 }) }
   // уклоняться начинают чуть раньше, чем долетит клинок
-  if (miss && !ranged) a.cue.then(evade); if (crit) zoom = .9
+  if (miss && !ranged && !st?.shot) a.cue.then(evade); if (crit) zoom = .9
   if (!away) { sfx('swing') } await a.hit
-  if (ranged) { if (miss) evade(); for (let i = 1; i < shots; i++) setTimeout(() => S.battle && shoot(from, to, ranged), (i * 170) / (G.fast ? 50 : 1)); await shoot(from, to, ranged, big) }
+  if (st?.shot) { const S2 = { ...st.shot, icon: st.icon }, fly = i => launch(from, to, S2, i, rig); if (miss) evade(); for (let i = 1; i < S2.n; i++) setTimeout(() => S.battle && fly(i), (st.gaps[i] ?? i * .17) * 1000 / (G.fast ? 50 : 1)); await fly(0) }
+  else if (!st && ranged) { if (miss) evade(); for (let i = 1; i < shots; i++) setTimeout(() => S.battle && shoot(from, to, ranged), (i * 170) / (G.fast ? 50 : 1)); await shoot(from, to, ranged, big) }
   if (anim === 'iai') { const s0 = rig.g.position.clone(), q = l + 1.5 - reach; await tween(110, k => { rig.g.position.set(s0.x + (dx / l) * q * k, 0, s0.z + (dz / l) * q * k); sparks.emit(rig.g.position.x, .9, rig.g.position.z, ['#ff9ac0', '#ffffff'], 3, { v: .4, up: .3, g: 0, size: .1, life: .4 }) }) }
-  if (!miss || crit) show(); if (crit && !G.fast) stop3 = .1
+  if (!miss || crit) show(); if (crit && !G.fast) stop3 = .1; else if (st && !miss && !G.fast && st.w > 1.1) stop3 = .05
   // добивание: замедление, камера ближе, вспышка в цвет удара, своя для каждого класса
   if (fatal && who === 'me' && !miss) finisher(to, list, dx, dz, l)
-  if (outcome === 'hit' || crit) { frig.play(crit && !fatal ? 'knock' : 'hit'); frig.flash(crit ? '#b8862a' : '#ffffff'); sparks.emit(to[0] - (dx / l) * .3, y, to[1] - (dz / l) * .3, ranged || ['#ffffff', '#ffe9b0', '#ff8a6a'], crit ? 34 : 15, { v: crit ? 5 : 3.2, up: 3, size: crit ? .17 : .12 }) }
+  if (outcome === 'hit' || crit) { frig.play(crit && !fatal ? 'knock' : 'hit'); frig.flash(crit ? '#b8862a' : '#ffffff'); sparks.emit(to[0] - (dx / l) * .3, y, to[1] - (dz / l) * .3, st ? [st.pal[0], st.pal[1], '#ffffff'] : ranged || ['#ffffff', '#ffe9b0', '#ff8a6a'], crit ? 34 : 15, { v: crit ? 5 : 3.2, up: 3, size: crit ? .17 : .12 }); if (st && st.w > 1.2) shake = Math.max(shake, .22) }
   else if (outcome === 'block') { frig.play('block'); sparks.emit(to[0] - (dx / l) * .6, y, to[1] - (dz / l) * .6, ['#ffffff', '#9ad0ff'], 16, { v: 3, up: 1.8, size: .09 }) }
   onHit?.(); await a.done; if (crit) await wait(260); if (dz2) await dz2.done
+  if (ap === 'behind' && !away) { puff([tint[0], '#4a4258'], 12); rig.g.visible = false; await tween(130, () => { }); rig.g.position.set(from[0], 0, from[1]); turn(Math.atan2(dx, dz)); rig.g.visible = true; puff([tint[0], '#4a4258'], 10); return }
   if (anim === 'iai') { rig.face(Math.atan2(-dx, -dz)); const p0 = rig.g.position.clone(); run(7); await tween(420, k => { const e = smooth(k), o = Math.sin(e * Math.PI) * .9; rig.g.position.set(p0.x + (from[0] - p0.x) * e - (dz / l) * o, 0, p0.z + (from[1] - p0.z) * e + (dx / l) * o) }); run(0); rig.face(Math.atan2(dx, dz)) }
   else if (!away && reach > .2) { run(-3); await tween(240, k => at(1 - smooth(k))); run(0) } rig.g.position.set(from[0], 0, from[1])
+}
+// приём на себя: щит, лечение, ярость
+async function selfAct(rig, a, sty, at, me, speed = 1) {
+  const q = rig.play(sty.plan, speed); trails.start(rig, sty.trail, [sty.pal[0], sty.pal[1]]); await q.hit; sfx(a.self.heal ? 'heal' : 'warp')
+  for (const f of sty.list) { const p = f.me ? me : at; fx.play({ ...f, x: p[0], z: p[1], dx: 0, dz: 1, ang: 0 }) } rig.flash(sty.list[0]?.c[0] || '#ffffff'); return q
 }
 
 const FIN = {
@@ -406,7 +433,7 @@ const FIN = {
   priest: c => [`pillar #fff6d0 ${c} x1.4`, `petals ${c} #ffffff @.1 x1.6`, `ring #ffe08a @.15 x2.2`, `stars #ffffff ${c} @.2 x1.4`],
 }
 function finisher(to, list, dx, dz, l) {
-  if (G.fast) return; const c = (list.map(f => parseFx(f).c?.[0]).find(Boolean)) || '#ffe08a', cls = G.hero?.cls in FIN ? G.hero.cls : 'warrior'
+  if (G.fast) return; const c = (list.map(f => (typeof f === 'string' ? parseFx(f) : f).c?.[0]).find(Boolean)) || '#ffe08a', cls = G.hero?.cls in FIN ? G.hero.cls : 'warrior'
   stop3 = .42; zoom = 1.25; shake = .55; sfx('crit'); buzz('heavy')
   for (const f of FIN[cls](c)) { const q = parseFx(f); fx.play({ ...q, x: to[0], z: to[1], dx: dx / l, dz: dz / l, ang: Math.atan2(dx, dz), h: 1.2 }) }
   sparks.emit(to[0], 1, to[1], [c, '#ffffff', '#fff0b0'], 46, { v: 5.5, up: 4, size: .16, life: 1.1 }); pop(to, 'Добивание!', 'crit')
@@ -420,12 +447,11 @@ export async function act(id) {
   if (!mob.dummy) { const ev = []; if (v === 20) { ev.push('crit'); if (G.lastD === 20) J.stat(h, 'twins') } if (v === 1) { J.stat(h, 'fumble'); if (G.lastD === 1) J.stat(h, 'snake') } G.lastD = v; if (a.fish) J.stat(h, 'eat'); if (r.ok && ['guard', 'skill', 'power'].includes(a.cat)) ev.push(a.cat); if (id === 'potion') ev.push('potion'); if (r.fled) ev.push('run'); ev.forEach(e => note(QB.bump(h, e))) }
   if (a.mult) {
     // обычные удары на крите превращаются в коронный приём оружия, умения и чары просто становятся мощнее
-    const wp = h.eq.weapon?.icon, far = !!(a.far || a.shot), bigger = f => { const q = parseFx(f); return `${f.replace(/ x[\d.]+/, '')} x${(q.s * 1.3).toFixed(2)}` }, crown = r.crit && a.tab === 'hit' && !far, sg = a.tab === 'hit' ? SIG[wp] : null, base = sg ? [far && !sg.shot ? a.v[0] : sg.anim, ...sg.hit] : a.v, move = crown ? heroCrit(h.cls, wp, false) : r.crit ? [base[0], ...base.slice(1).map(bigger), 'ring #ffffff x1.5', 'cut #fff0b0 @.05 x1.4'] : base
-    await strike({ who: 'me', rig: heroM, from: G.bh, frig: m.rig, to: G.bm, move, dodges: MOVES[m.kind].d, fatal: mob.hp <= 0, far, shots: a.shots || 1, ranged: (sg && sg.shot) || a.shot, big: a.big, outcome: r.crit ? 'crit' : r.ok ? 'hit' : 'miss', onHit() { if (r.ok) { if (r.crit) shake = .6; r.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx('hit'); pop([G.bm[0] + (i - (r.parts.length - 1) / 2) * .5, G.bm[1]], '−' + n, r.crit ? 'crit' : 'dmg'); if (i) m.rig.flash() }, i * (G.fast ? 1 : 150))) } else { sfx('miss'); pop(G.bm, 'мимо', 'miss') } } })
+    const sty = style(h.cls, a, h.eq.weapon?.icon, r.crit)
+    await strike({ who: 'me', rig: heroM, from: G.bh, frig: m.rig, to: G.bm, move: sty, dodges: MOVES[m.kind].d, fatal: mob.hp <= 0, outcome: r.crit ? 'crit' : r.ok ? 'hit' : 'miss', onHit() { if (r.ok) { if (r.crit) shake = .6; r.parts.forEach((n, i) => setTimeout(() => { if (!S.battle) return; sfx('hit'); pop([G.bm[0] + (i - (r.parts.length - 1) / 2) * .5, G.bm[1]], '−' + n, r.crit ? 'crit' : 'dmg'); if (i) m.rig.flash() }, (sty.gaps[i] ?? i * .15) * (G.fast ? 6 : 1000))) } else { sfx('miss'); pop(G.bm, 'мимо', 'miss') } } })
     if (r.stun) { pop(G.bm, 'оглушён', 'crit'); sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 14, { v: 1, up: .6, g: 0, size: .12, life: .9 }) }
   } else if (a.self) {
-    const q = heroM.play(a.v[0]), at = a.onFoe ? G.bm : G.bh; await q.hit; sfx(a.self.heal ? 'heal' : 'warp'); if (a.self.rage || a.onFoe) shake = .3
-    for (const f of a.v.slice(1)) fx.play({ ...parseFx(f), x: at[0], z: at[1], dx: 0, dz: 1, ang: 0 }); heroM.flash(parseFx(a.v[1]).c[0])
+    const at = a.onFoe ? G.bm : G.bh, q = await selfAct(heroM, a, style(h.cls, a, h.eq.weapon?.icon), at, G.bh); if (a.self.rage || a.onFoe) shake = .3
     pop(at, a.self.ward ? 'щит ' + G.bs.ward : a.self.rage ? 'ярость' : a.self.stealth ? 'скрытность' : a.self.mark ? 'метка' : '', 'heal'); await q.done
   } else if (id === 'guard') { heroM.play('block'); if (r.ok) sparks.emit(G.bh[0], 1, G.bh[1], ['#7fc4e8', '#d8f0ff'], 16, { v: 1.4, up: 2, g: 1, size: .1 }); await wait(420) }
   else if (a.cat === 'potion') { const q = heroM.play('drink'); await q.hit; sparks.emit(G.bh[0], 1.2, G.bh[1], ['#ff6a6a', '#ffb0b0'], 18, { v: .9, up: 1.8, g: -1, size: .1, life: .9 }); await q.done }
@@ -469,7 +495,7 @@ async function tickHero(h, mob) {
   await dot(); if (h.hp <= 0) return lose(mob)
   bset({ phase: 'player' })
 }
-function end() { if (S.battle && !S.battle.dm && !S.battle.duel && !S.battle.mob?.dummy && !S.battle.mob?.pit) GP.oilUsed(); CO.closed(); G.W.clearView?.(); const [x, z] = G.back; if (!G.W.blocked(x, z)) place0(x, z); else place0(...G.bh); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1.6))); fx.clear(); set({ battle: null }); commit() }
+function end() { if (S.battle && !S.battle.dm && !S.battle.duel && !S.battle.mob?.dummy && !S.battle.mob?.pit) GP.oilUsed(); CO.closed(); G.W.clearView?.(); const [x, z] = G.back; if (!G.W.blocked(x, z)) place0(x, z); else place0(...G.bh); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1.6))); fx.clear(); trails.clear(); set({ battle: null }); commit() }
 const place0 = (x, z) => { G.pos.set(x, 0, z); G.runH = G.runM = 0; G.yaw = YAW[G.dir] }
 async function win(m, shared) {
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
@@ -592,7 +618,7 @@ export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m
 const busts = {}
 export function bust(h) { const k = wornKey(h); return (busts[k] ||= shoot3d(heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)), 64, 1)) }
 // то, чем пользуются арена и манекен
-export const E = { gfx: () => gfx, mood: on => { if (post && !on) post.m.uniforms.mood.value = 1 }, drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },
+export const E = { gfx: () => gfx, mood: on => { if (post && !on) post.m.uniforms.mood.value = 1 }, drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), selfAct: (...a) => selfAct(...a), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },
   free: () => S.screen === 'game' && !busy && !['battle', 'panel', 'loot', 'dead', 'cine', 'fish', 'swim', 'build', 'fade', 'roll', 'trade', 'duel', 'conflict'].some(k => S[k]) && !SW.active(),
   stars: m => { pop(G.bm, 'оглушён', 'crit'); sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 12, { v: 1, up: .6, g: 0, size: .12, life: .9 }) } }
-export const dbg = { seaDraw: () => G.sea?.draw(ren, post, T), info: () => ({ ...ren.info.render, prog: ren.info.programs.length }), spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }
+export const dbg = { seaDraw: () => G.sea?.draw(ren, post, T), info: () => ({ ...ren.info.render, prog: ren.info.programs.length }), spawn: (...a) => spawn(...a), battle: m => battle(m), strike: o => strike(o), self: (...a) => selfAct(...a), hero: () => heroM, fx: () => fx, setZoom: v => { zoom = v }, commit: () => commit(), full: rig => shoot3d(rig, 128, 0, 2.1), scene: () => scene, draw, tick, ren: () => ren, stop: () => cancelAnimationFrame(raf) }

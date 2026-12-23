@@ -127,6 +127,10 @@ supabase functions deploy telegram-auth --no-verify-jwt
 - `kindle.js`: светящаяся флора, фонари, большие достопримечательности и дома `in_l_mill`, `in_l_hunt` (лес), `in_l_sut`, `in_l_chap` (Поле). Интерьеры рисует `gardenhouses.js`, хозяева в `hutfolk.js`. Землю дома отдаёт `hutLand(loc)`.
 - Живые рисунки (`sprites.lively`): от «Крепкой» вещи и выше. Обычные вещи нарочно стоят на месте.
 
+## Почерк боя
+
+Удар героя собирается из приёма (`src/style/phrases.js`, 87 рисунков), повадки оружия (`forms.js`, 163) и стихии. Новое умение или оружие добавляется строкой в этих файлах. Проверка: `node test/style.test.mjs`, `python3 test/style_live.py`; раскадровка любого сочетания: `python3 test/style.py out.jpg "warrior hit w_short"`.
+
 ## Музыка
 Звуковых файлов нет: `music/synth.js` считает инструменты (в отдельном потоке, `worker.js`), `music/score.js` хранит ноты 55 тем (мелодия, аккорды, слои, форма), `music/player.js` играет такт за тактом и сводит темы, `music/pick.js` решает, что звучит (чистая функция), `music/index.js` следит за игрой дважды в секунду. Слои с `hot` включаются, когда врагу осталось меньше 45%. Громкость тем в `music/gains.js` посчитана по записям `test/music_render.mjs`. Настройки в `localStorage.ve_sound`.
 Новая тема: запись в `TRACKS`, строка в `pick.js`, число в `gains.js`. Проверки: `node test/music.test.mjs`, `python3 test/music.py`.
