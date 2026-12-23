@@ -490,3 +490,11 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .fade.deep{background:radial-gradient(120% 90% at 50% 20%,#1c6a7c 0,#0a2836 62%,#061a26 100%);transition:opacity .7s}.fade.deep::after{content:'';position:absolute;inset:-20% 0;background-image:radial-gradient(circle at 23% 31%,#c8f4f4aa 0 3px,transparent 4px),radial-gradient(circle at 71% 64%,#c8f4f466 0 6px,transparent 7px),radial-gradient(circle at 48% 12%,#c8f4f488 0 2px,transparent 3px),radial-gradient(circle at 12% 82%,#c8f4f444 0 9px,transparent 10px);background-size:137px 260px,211px 260px,83px 130px,307px 260px;animation:bubl 1.6s linear infinite}@keyframes bubl{to{transform:translateY(-260px)}}
 .sskip{position:absolute;right:14px;bottom:calc(20px + var(--sab));z-index:3}
 @media(prefers-reduced-motion:reduce){.fade.deep::after{animation:none}}
+/* наёмники */
+.hr-card{display:flex;gap:10px;align-items:flex-start;padding:10px;margin:8px 0;border:1px solid #c8963c55;border-radius:10px;background:linear-gradient(135deg,#2a1e14cc,#1a1410cc)}
+.hr-card.r2{border-color:#7ad0ff77;box-shadow:0 0 10px #7ad0ff22 inset}.hr-card.r3{border-color:#ffb03a;box-shadow:0 0 14px #ffb03a44 inset,0 0 10px #ffb03a33}
+.hr-body{flex:1;display:grid;gap:3px}.hr-body b{font-size:16px;color:#ffe8c0}.hr-body small{opacity:.85}
+.hr-rar{justify-self:start;font-size:11px;border:1px solid;border-radius:6px;padding:1px 6px}.hr-clan{font-weight:700}
+.hr-b{margin:2px 0;color:#c8f0a8;font-size:13px}.hr-off{justify-self:start;font-size:12px;padding:4px 10px}
+.hr-sum{padding:10px;border-radius:10px;background:#0f2a1c88;border:1px solid #5aaa6a66;margin:8px 0}.hr-sum p{margin:4px 0 0;color:#c8f0a8}
+.hr-set{padding:8px 10px;margin:6px 0;border-radius:8px;background:#0006}.hr-set p{margin:3px 0;opacity:.55;font-size:13px}.hr-set p.on{opacity:1;color:#c8f0a8}

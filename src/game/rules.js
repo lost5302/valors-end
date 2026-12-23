@@ -1,5 +1,6 @@
 // Чистые правила игры: без DOM и Three.js, поэтому легко тестировать.
 import { SNAKE_MOBS, OILS } from './serpents.js'
+import { landMods } from '../sea/hires.js'
 import { RELICS, PROC_NAME } from './relics.js'
 import { has, boost } from './perks.js'
 import { WEAR, START, pickWear } from './wear.js'
@@ -147,7 +148,7 @@ export function newHero(name, race, cls, o = {}) {
 export const buffOn = h => h.buff && h.buff.until > Date.now() ? h.buff : null
 // хмель из таверны (fun.js): +сила, −ловкость и мудрость
 const buzzOn = h => { const v = h.buzz?.v || 0; return v < .5 ? null : v < 1.6 ? { str: 1, wis: -1 } : v < 3 ? { str: 2, dex: -1, wis: -2 } : { str: 2, dex: -3, wis: -3 } }
-const buffed = (h, M) => { const b = buffOn(h), z = buzzOn(h); if (!b && !z) return M; const r = { ...M }; for (const k in b?.m || {}) r[k] = (r[k] || 0) + b.m[k]; for (const k in z || {}) r[k] = (r[k] || 0) + z[k]; return r }
+const buffed = (h, M) => { const b = buffOn(h), z = buzzOn(h), c = landMods(h); if (!b && !z && !c) return M; const r = { ...M }; for (const k in b?.m || {}) r[k] = (r[k] || 0) + b.m[k]; for (const k in z || {}) r[k] = (r[k] || 0) + z[k]; for (const k in c || {}) r[k] = (r[k] || 0) + c[k]; return r }
 export const giveBuff = (h, name, m, min = 30) => { h.buff = { name, m, until: Date.now() + min * 60000 } }
 export function derive(h) {
   const C = CLASSES[h.cls], s = { ...h.st }, it = Object.values(h.eq).filter(Boolean), M = buffed(h, mods(h)), g = k => M[k] || 0

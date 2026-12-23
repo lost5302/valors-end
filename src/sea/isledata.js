@@ -24,9 +24,25 @@ export const ISLES = {
   s6: { n: 'Розовая Мель', sub: 'Раковины размером с дом', x: 560, z: -1130, r: 11, rx: 18, rz: 14, th: 'coral', lv: 2, small: 'shell' },
   s7: { n: 'Тихий Угол', sub: 'Два кресла и вид на море', x: -350, z: -1430, r: 11, rx: 18, rz: 13, th: 'jungle', lv: 2, small: 'chairs' },
   s8: { n: 'Осколок', sub: 'Откололся от Белой Тётки и не жалеет', x: 170, z: -1690, r: 12, rx: 18, rz: 14, th: 'ice', lv: 3, small: 'frozen' },
+  // ─── Дальние воды: пятнадцать островов за краем старой карты. На каждом ждут те, кого можно нанять ───
+  w1: { n: 'Пьяная Бухта', sub: 'Тут наливают даже чайкам', x: -960, z: -520, r: 16, rx: 22, rz: 16, th: 'sand', lv: 1, small: 'tavern', near: 'Далеко на западе. Слышно песни' },
+  w2: { n: 'Солёный Колокол', sub: 'Звонит сам, когда кто-то тонет', x: -1110, z: -820, r: 15, rx: 21, rz: 16, th: 'rock', lv: 1, small: 'bell', near: 'На западе, за Пьяной Бухтой' },
+  w3: { n: 'Сонная Мангра', sub: 'Деревья на ногах, и все спят', x: -980, z: -1120, r: 16, rx: 22, rz: 16, th: 'swamp', lv: 2, small: 'hut', near: 'Дальний запад, вода тёмная' },
+  w4: { n: 'Китовое Ребро', sub: 'Дом, построенный из кита', x: -1160, z: -1450, r: 15, rx: 21, rz: 16, th: 'wreck', lv: 2, small: 'bones', near: 'На западе, в тумане' },
+  w5: { n: 'Сорок Свечей', sub: 'Свечи горят, даже под дождём', x: -900, z: -1830, r: 16, rx: 22, rz: 16, th: 'jungle', lv: 2, small: 'shrine', near: 'На северо-западе. Ночью видно огоньки' },
+  n1: { n: 'Снежная Корова', sub: 'Сугроб с рогами. Не спрашивайте', x: -520, z: -2060, r: 16, rx: 22, rz: 16, th: 'ice', lv: 3, small: 'frozen', near: 'Север, за Белой Тёткой' },
+  n2: { n: 'Северная Звезда', sub: 'Маяк, который светит вверх', x: -90, z: -2240, r: 15, rx: 21, rz: 16, th: 'rock', lv: 3, small: 'beacon', near: 'Самый север. Свет бьёт в небо' },
+  n3: { n: 'Сахарная Голова', sub: 'Соляная шахта посреди льда', x: 300, z: -2110, r: 16, rx: 22, rz: 16, th: 'ice', lv: 3, small: 'mine', near: 'Север, к востоку от Звезды' },
+  n4: { n: 'Гнездо Буревестника', sub: 'Птица размером с парус. Яйца тоже', x: 700, z: -2260, r: 17, rx: 22, rz: 17, th: 'rock', lv: 3, small: 'nest', near: 'Северо-восток, над ним кружат птицы' },
+  e1: { n: 'Пряный остров', sub: 'Пахнет корицей за милю', x: 1010, z: -490, r: 16, rx: 22, rz: 16, th: 'jungle', lv: 1, small: 'garden', near: 'Далеко на востоке. По запаху найдёте' },
+  e2: { n: 'Пушкарская Коса', sub: 'Старая батарея смотрит в море', x: 1190, z: -770, r: 15, rx: 21, rz: 16, th: 'sand', lv: 2, small: 'battery', near: 'На востоке, длинная песчаная коса' },
+  e3: { n: 'Медный Рог', sub: 'Гора с медными жилами. Звенит', x: 1010, z: -1060, r: 17, rx: 22, rz: 17, th: 'lava', lv: 2, small: 'mine', near: 'Восток, дымит медным дымом' },
+  e4: { n: 'Перламутровая Лагуна', sub: 'Вода тут поёт', x: 1230, z: -1390, r: 16, rx: 22, rz: 16, th: 'coral', lv: 2, small: 'shell', near: 'Дальний восток, вода розовая' },
+  e5: { n: 'Беглая Скала', sub: 'Сюда бегут с каторги. Обратно — никто', x: 1000, z: -1710, r: 16, rx: 22, rz: 16, th: 'rock', lv: 3, small: 'camp', near: 'Восток, за Царским Пальцем' },
+  e6: { n: 'Последний Причал', sub: 'Дальше карты нет. Причал есть', x: 1190, z: -2060, r: 16, rx: 22, rz: 16, th: 'wreck', lv: 3, small: 'tavern', near: 'Самый дальний восток. Там кончается море' },
 }
 export const VENEC = [130, -1480] // водоворот над затонувшим городом
-export const KRAKEN = [-300, -1050], SERPENT = [330, -1640], EDGE = [-790, 860, -1900, -330]
+export const KRAKEN = [-300, -1050], SERPENT = [330, -1640], EDGE = [-1260, 1330, -2380, -330]
 export const isleLoc = id => 'isle_' + id, idOf = l => l?.startsWith?.('isle_') ? l.slice(5) : null, onIsle = l => !!l?.startsWith?.('isle_')
 // Черепаха плывёт по кругу, Часовой остров всплывает по часам: место одно и то же у всех
 export const SWIM = 26 * 60e3, TIDE = 8 * 60e3
@@ -44,7 +60,7 @@ export function stow(h, o) { const s = sea(h), out = []; for (const [k, n] of Ob
 export const enough = (h, o) => Object.entries(o).every(([k, n]) => k === 'gold' ? h.gold >= n : (sea(h).hold[k] || 0) >= n)
 export function spend(h, o) { if (!enough(h, o)) return false; for (const [k, n] of Object.entries(o)) k === 'gold' ? (h.gold -= n) : (sea(h).hold[k] -= n); return true }
 export const rank = h => { let r = 0; const b = h.sea?.bounty || 0; RANKS.forEach((q, i) => { if (b >= q[0]) r = i }); return r }
-export function blame(h, n) { const s = sea(h), a = rank(h); if (h.sea.crew.soika) n = round(n * .75); s.bounty = max(0, s.bounty + n); return rank(h) - a }
+export function blame(h, n) { const s = sea(h), a = rank(h); if (h.sea.crew.soika) n = round(n * .75); if (n > 0 && h.sea._bb) n = round(n * (1 - h.sea._bb)); s.bounty = max(0, s.bounty + n); return rank(h) - a }
 export function note(h, t) { const s = sea(h); s.log.unshift([Date.now(), t]); if (s.log.length > 40) s.log.length = 40 }
 export const count = (h, k, n = 1) => { const s = sea(h); return (s.n[k] = (s.n[k] || 0) + n) }
 
@@ -84,5 +100,6 @@ export const RESPAWN = 45 * 60e3
 export const supReady = (h, id) => Date.now() >= (h.sea?.sup?.[id] || 0)
 // ─── Карты кладов: каждая ведёт на один остров ───
 export const CLUES = { s1: 'Там, где спал кто-то худой. Копать у ног', s2: 'Четвёртая пальма знает. Она пришла позже', s3: 'Между двумя прудами, ближе к правому', s4: 'За троном. Короли прячут за спиной', s5: 'Под последним ребром', s6: 'Где раковина смотрит на север', s7: 'Не под креслами. Рядом. Они заметили бы', s8: 'Лёд тоньше там, где он темнее', echo: 'Позади каменной головы. Она не расскажет', clock: 'В тени часов, когда их видно', horn: 'Там, где камень ещё тёплый', reef: 'У сломанной арфы' }
+Object.assign(CLUES, { w1: 'Под бочкой, которая никогда не пустеет', w2: 'Где упал язык колокола', w3: 'Под хижиной. Хозяин спит, не разбудите', w4: 'Между третьим и четвёртым ребром', w5: 'В центре круга, где свеча не горит', n1: 'Под рогом коровы', n2: 'Там, куда не падает свет маяка', n3: 'В конце шахты, где соль сладкая', n4: 'Под самым большим яйцом. Аккуратно', e1: 'Под корнями корицы', e2: 'У пушки, которая смотрит на берег', e3: 'Там, где жила медь, а теперь пусто', e4: 'Где раковина смотрит на восток', e5: 'Под цепью, которую кто-то бросил', e6: 'Под последней доской причала' })
 export const freshMap = (h, r = Math.random) => { const s = sea(h), l = Object.keys(CLUES).filter(k => !s.maps.includes(k) && !(s.dug || []).includes(k)); return l.length ? l[floor(r() * l.length)] : null }
 export function nearest(x, z, t = Date.now()) { let b = null, d = 1e9; for (const id in ISLES) { if (ISLES[id].tide && !risen(t)) continue; const [a, c] = whereIs(id, t), k = hypot(a - x, c - z) - ISLES[id].r; if (k < d) { d = k; b = id } } return [b, d] }

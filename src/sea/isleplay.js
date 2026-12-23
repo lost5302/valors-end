@@ -10,6 +10,7 @@ import * as L from '../game/loot.js'
 import * as PET from '../game/pet.js'
 import * as ACT from '../game/acts.js'
 import { ISLES, HOLD, RESPAWN, sea, stow, blame, note, count, idOf, onIsle, freshMap, supReady, TROPHY, HEADS } from './isledata.js'
+import { B as HB } from './hires.js'
 import { MATES, HAIL, joined, SEA_TALES, ISLE_FOLK } from './seatales.js'
 import { CREW } from './crew.js'
 import { mateTurn } from './bosses.js'
@@ -18,7 +19,7 @@ const p = (x, z) => ({ x, z }), line = (say, who = '', o = {}) => ({ say, who, .
 export const nameOf = k => MATES[k]?.n || CREW[k]?.n || ISLE_FOLK[k]?.n || ''
 // ─── Припасы ───
 let last = 0
-function supply(q) { const h = G.hero; if (!supReady(h, q.id) || S.battle || S.cine) return; const got = stow(h, { [q.k]: q.n }); if (!got.length) { if (Date.now() - last > 6e3) { last = Date.now(); say('Трюм полон. Корпус покрепче вместит больше', 'warn') } return } sea(h).sup[q.id] = Date.now() + RESPAWN; sfx('coin'); buzz('light'); E.hero().play('cheer', 1.6); G.W.emit?.(q.x, .8, q.z, [HOLD[q.k][1], '#ffffff'], 18, { v: 1.6, up: 3, g: 4, size: .1, life: .8 }); say(got.join(', ')); E.commit() }
+function supply(q) { const h = G.hero; if (!supReady(h, q.id) || S.battle || S.cine) return; const got = stow(h, { [q.k]: Math.round(q.n * (1 + HB(h, 'sup'))) }); if (!got.length) { if (Date.now() - last > 6e3) { last = Date.now(); say('Трюм полон. Корпус покрепче вместит больше', 'warn') } return } sea(h).sup[q.id] = Date.now() + RESPAWN; sfx('coin'); buzz('light'); E.hero().play('cheer', 1.6); G.W.emit?.(q.x, .8, q.z, [HOLD[q.k][1], '#ffffff'], 18, { v: 1.6, up: 3, g: 4, size: .1, life: .8 }); say(got.join(', ')); E.commit() }
 // ─── Клад ───
 async function dig() { const h = G.hero, id = G.W.isle; if (!sea(h).maps.includes(id) || S.battle || ACT.active()) return; if (navigator.webdriver && !location.search.includes('dig')) return dug(3); ACT.dig(G.W.dig, dug) }
 export function dug(n) {

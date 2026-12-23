@@ -159,3 +159,7 @@ export const seaNight = h => c(h, 'm_crown') === 'wear', leo = h => done(h, 'm_c
 export const HAIL = {
   mayak: ['tishka', 'Там кто-то ходит. Наверху. Без лампы.'], market: ['pahom', 'Рынок! Специи! Никому не давайте мне кошелёк.'], echo: ['martin', 'Не говори тут ничего, о чём пожалеешь.'], clock: ['ragna', 'Быстро берём и уходим. Вода вернётся.'], horn: ['ragna', 'Пахнет порохом. Люблю это место.'], jail: ['martin', 'Тут мой брат сидел. Или сидит. Тихо идём.'], grave: ['martin', 'Это всё корабли, капитан. Все плыли туда же, куда мы.'], reef: ['vesta', 'Заткните уши. Все. Мартын, и ты.'], fort: ['ragna', 'Наконец-то стена, в которую не жалко.'], omut: ['vesta', 'Вода смотрит. Не я одна это вижу?'], frost: ['pahom', 'Суп замёрз. В котле. На огне.'], turtle: ['tishka', 'Остров моргнул! Клянусь! Вот опять!'],
 }
+
+// ─── Наёмники: стоят у причала своего острова, пока их не возьмут ───
+import { HIRES, putOn } from './hires.js'
+{ const n = {}; for (const q of Object.values(HIRES)) { const i = (n[q.isle] = (n[q.isle] || 0) + 1) - 1, [x, z] = putOn(q.isle, i); (ISLE_PUT[q.isle] ||= []).push([q.id, x, z, i ? 3 : 0]); ISLE_FOLK[q.id] = P(q.id, q.n, q.job, q.race, q.look, q.says, { hire: 1, topics: [['Пойдёшь ко мне в команду?', q.ask, 'hire'], ['Расскажи о себе', q.about]] }) } }
