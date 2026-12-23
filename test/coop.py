@@ -32,7 +32,15 @@ with sync_playwright() as p:
     for q in P: q.evaluate("f=>{window.__r=null;window.__hold=0;(eval('('+f+')'))().then(r=>window.__r=r,e=>window.__r={err:''+e.stack})}",PLAY)
     def res(tag):
         o=[]
-        for q in P: q.wait_for_function("()=>window.__r",timeout=120000); o.append(q.evaluate("()=>window.__r"))
+        LOOK="()=>{const b=__game.S.battle;return [!!window.__r,b&&{ph:b.phase||b.st,round:b.round,hp:b.mob?.hp,max:b.mob?.max,log:(b.log||[]).slice(-3),ros:(b.ros||[]).map(r=>[r.n,r.hp,r.go,r.dn])}]}"
+        for q in P:
+            for t in range(6): # длинный бой ждём, пока он идёт; встал — показываем, на чём
+                was=q.evaluate(LOOK)
+                try: q.wait_for_function("()=>window.__r",timeout=60000); break
+                except Exception:
+                    if q.evaluate(LOOK)==was: print('БОЙ ВСТАЛ',[z.evaluate(LOOK) for z in P]); raise
+                    print('   бой долгий, ждём',was)
+            o.append(q.evaluate("()=>window.__r"))
         for x in o: print('  ',tag,{k:v for k,v in x.items() if k!='лог'})
         return o
     o=res('волк'); print('   журнал у второго:',o[1]['лог'][:9]); heal()
