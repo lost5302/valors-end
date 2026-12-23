@@ -118,7 +118,7 @@ export function pitFight(i) {
 }
 export function pitWon(m, got) {
   const h = G.hero, i = m.st.pit - 1, first = (h.pit || 0) <= i
-  if (first) { h.pit = i + 1; const g = pitPrize(h, i); h.gold += g; got.gold += g; got.title = i === PIT.length - 1 ? 'Вы новый чемпион Каменного Брода!' : `Песчаная лестница: ${m.st.name} повержен` }
+  if (first) { h.pit = i + 1; const g = pitPrize(h, i); h.gold += g; got.gold += g; got.title = i === PIT.length - 1 ? 'Вы новый чемпион Старого Бора!' : `Песчаная лестница: ${m.st.name} повержен` }
   else got.title = `Реванш: ${m.st.name} снова на песке`
   h.pitWins = (h.pitWins || 0) + 1; if (G.W) { G.W.hot = 0; G.W.cheer?.() }
 }

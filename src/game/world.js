@@ -137,7 +137,7 @@ export function tufts(W, n, r, ok, cols) {
 
 // ─── ГОРОД ───
 export function buildTown() {
-  const W = base('town', 'Город Каменный Брод'), r = rng(11), SX = 52, SZ = 78, Z0 = 17
+  const W = base('town', 'Старый Бор'), r = rng(11), SX = 52, SZ = 78, Z0 = 17
   W.bounds = [-21, 21, -18.6, 52.4]; W.sky = '#1d1a2b'; W.fog = [22, 52]; W.hemi = ['#8f86b8', '#3a2f38', 1.25]; W.sun = ['#a9b4e6', 1.15]; W.spawn = [0, 4.4]
   const road = (x, z) => { // каменная площадь и улицы
     const w = Math.sin(x * 1.7) * .2 + Math.cos(z * 2.1) * .2
@@ -236,7 +236,7 @@ export function roam(W, r, kind, size, x0, z0, R0, sp, shy = 1.5) { const q = cr
 // ─── Арена: круг с песком, трибуны и зрители ───
 function buildArena() {
   // ═══ АРЕНА КАМЕННОГО БРОДА: песок, трибуны с трёх сторон, ложа знати, жаровни, клетка, распорядитель ═══
-  const W = base('in_arena', 'Арена Каменного Брода'), r = rng(77), hw = 12, hd = 8.5
+  const W = base('in_arena', 'Арена Старого Бора'), r = rng(77), hw = 12, hd = 8.5
   Object.assign(W, { inside: true, bounds: [-9.6, 9.6, -5.6, hd + .9], sky: '#120c14', fog: [40, 90], hemi: ['#d8b898', '#2a1a14', .95], sun: null, spawn: [0, 7] })
   const M_ = c => typeof c === 'string' ? lam({ color: c }) : c, em = (c, e) => lam({ color: c, emissive: e || c })
   const bx = (w, h, d, c, x, y, z, ry = 0) => { const m = boxM(w, h, d, M_(c)); m.rotation.y = ry; W.add(m, x, y, z); return m }
@@ -398,6 +398,8 @@ export function buildInterior(name) {
     for (const [s, z, c] of [[-1, -1, '#6a2a24'], [-1, 3, '#4a5a2a']]) { const sh = new THREE.Mesh(new THREE.CircleGeometry(.5, 10), lam({ color: c, side: THREE.DoubleSide })); sh.rotation.y = -s * Math.PI / 2; W.add(sh, s * 8.45, 1.9, z); const b = new THREE.Mesh(new THREE.CircleGeometry(.14, 8), lam({ color: '#a08a5a', side: THREE.DoubleSide })); b.rotation.y = -s * Math.PI / 2; W.add(b, s * 8.42, 1.9, z) }
     for (const [x, z] of [[-7.6, -.2], [-7.6, .8], [-7.2, 1.3]]) { W.add(boxM(.9, .5, .6, lam({ color: '#7a6234' })), x, .25, z); for (const dy of [.12, .3]) W.add(boxM(.92, .04, .62, lam({ color: '#5a4422' })), x, dy, z); W.circle(x, z, .5) }
     cand(7.5, 1.78, -4.95); cand(7.3, 1.78, -4.8); cand(-3.6, .52, -5.4)
+    // пустая рамка над стойкой: тридцать лет здесь висел портрет, а теперь только светлое пятно на стене
+    { const fr = lam({ color: '#6a4626' }), X = 2.62, y = 2.42, z = -5.86; W.add(boxM(1.1, .72, .02, lam({ color: '#9a8a70' })), X, y, z - .01); for (const [w, h, dx, dy] of [[1.24, .1, 0, .41], [1.24, .1, 0, -.41], [.1, .92, -.57, 0], [.1, .92, .57, 0]]) W.add(boxM(w, h, .08, fr), X + dx, y + dy, z); W.add(boxM(.05, .05, .1, dark), X, y + .55, z); W.labels.push({ x: X, y: y + .62, z: z + .3, text: 'Пустая рамка', kind: 'npc' }) }
     counter(2.2, -4.4, 6.4, 'Стойка', 'tavern'); shelf(2.2, -5.75, 6.2, Array.from({ length: 14 }, (_, i) => [i % 3 === 1 ? 'mpot' : 'hpot', 0])); cand(-.6, 1.08, -4.2); cand(5, 1.08, -4.2); W.lights.push({ x: 2.2, y: 2, z: -3.8, color: '#ffa060', power: 7, dist: 9 })
     // пиво на стойке: два бочонка с краном и ряд кружек с пеной
     const keg = x => { const k = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .7, 10), wood); k.rotation.z = Math.PI / 2; W.add(k, x, 1.42, -4.55); for (const d of [-.25, .25]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .06, 10), dark); h.rotation.z = Math.PI / 2; W.add(h, x + d, 1.42, -4.55) } W.add(boxM(.08, .18, .08, lam({ color: '#c8a050' })), x, 1.35, -4.2); W.add(boxM(.6, .12, .3, dark), x, 1.12, -4.55) }

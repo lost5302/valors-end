@@ -25,7 +25,7 @@ export function Pit({ h }) {
   return <Panel title="Распорядитель Громобой" onClose={close}><p>«Песчаная лестница! Семь бойцов, один чемпион. Проиграешь — встанешь и попробуешь снова. Здесь не грабят, здесь смотрят!»</p>
     <Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" />{low && <p className="hint warn">Вы ранены. Подлечитесь в таверне, прежде чем выходить на песок.</p>}
     <ol className="list pit">{PIT.map((p, i) => { const won = i < done, open = i <= done; return <li key={i} className={'item' + (won ? ' won' : open ? ' next' : ' shut')}><Mob kind={p.kind} size={44} /><div><b>{i + 1}. {open ? p.name : '???'}</b><small>{open ? p.say : 'Сначала победите того, кто выше'}</small>{open && <small>Уровень {Math.max(1, h.lvl + p.d)}{p.elite ? ', сильный боец' : ''}{won ? ', побеждён' : ''}</small>}</div><div className="acts">{open && <button className={won ? '' : 'cta'} onClick={() => pitFight(i)}>{won ? 'Реванш' : <>На песок <Gold n={pitPrize(h, i)} /></>}</button>}</div></li> })}</ol>
-    <p className="hint">{done >= PIT.length ? `Вы чемпион Каменного Брода. Побед на песке: ${h.pitWins || 0}.` : `Пройдено ступеней: ${done} из ${PIT.length}. Награда распорядителя платится за первую победу над каждым бойцом.`} Поединки с живыми игроками: подойдите к ним на арене.</p></Panel>
+    <p className="hint">{done >= PIT.length ? `Вы чемпион Старого Бора. Побед на песке: ${h.pitWins || 0}.` : `Пройдено ступеней: ${done} из ${PIT.length}. Награда распорядителя платится за первую победу над каждым бойцом.`} Поединки с живыми игроками: подойдите к ним на арене.</p></Panel>
 }
 
 // ─── Пекарня «Тёплый каравай» ───
