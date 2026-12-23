@@ -55,10 +55,10 @@ import * as PET from './pet.js'
 import * as BS from './beasts.js'
 import { hutLand } from './kindle.js'
 import * as SEA from '../sea/voyage.js'
-import { buildPort } from '../sea/port.js'
+import { buildPort, portSteps } from '../sea/port.js'
 import * as HB from '../sea/portplay.js'
 import * as IS from '../sea/isleplay.js'
-import { buildIsle } from '../sea/islebuild.js'
+import { buildIsle, isleSteps } from '../sea/islebuild.js'
 import { buildDeck } from '../sea/deck.js'
 import * as GP from './gardenplay.js'
 
@@ -95,14 +95,17 @@ const key = down => e => {
 // ─── Локации ───
 // светящиеся вещи ярче белого: обработка кадра превращает излишек в мягкий ореол
 function hot(m, k = 1.6) { if (!m?.isMeshBasicMaterial || m.transparent || m.userData.hot) return; const c = m.color; if (Math.max(c.r, c.g, c.b) < .25) return; m.userData.hot = 1; c.multiplyScalar(k) }
+let given = null
+const construct = name => name === 'town' ? buildTown() : name === 'sea_deck' ? buildDeck(G.hero) : name === 'port' ? buildPort(G.hero) : IS.onIsle(name) ? buildIsle(name, G.hero) : name.startsWith('in_g_') || name.startsWith('in_l_') || name.startsWith('in_p_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })
+const polish = W => { W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()) }
 export function load(name) {
   if (G.W) { SW.reset(); scene.remove(G.W.group); G.W.dispose() }
   for (const m of G.mobs) scene.remove(m.g); G.mobs = []; clearLabels(); for (const e of G.peers.values()) scene.remove(e.g); G.peers.clear()
   R.where.have = G.hero ? [...(G.hero.inv || []), ...Object.values(G.hero.eq || {})].filter(Boolean).map(i => i.icon) : []
   R.where.land = HB.inPort(name) || name === 'sea_deck' || IS.onIsle(name) ? 4 : GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   if (G.hero && R.where.land > (G.hero.land || 1)) G.hero.land = R.where.land // самая дальняя земля: по ней лавки подбирают силу вещей
-  const W = (G.W = name === 'town' ? buildTown() : name === 'sea_deck' ? buildDeck(G.hero) : name === 'port' ? buildPort(G.hero) : IS.onIsle(name) ? buildIsle(name, G.hero) : name.startsWith('in_g_') || name.startsWith('in_l_') || name.startsWith('in_p_') ? buildGardenHouse(name, G.hero) : name.startsWith('in_') ? buildInterior(name, G.hero) : name.startsWith('vil_') ? buildVillage(name, G.vil.data, G.vil.own) : name === 'forest' ? buildForest(G.hero) : name === 'field' ? buildField(G.hero) : name === 'garden' ? buildGarden(G.hero, GP.worldEnd()) : G.run && DELVES[G.run.id] ? buildDelve(G.run, G.hero.lvl) : buildDungeon(G.hero.lvl, G.theme || QB.wantTheme(G.hero), { seed: G.run?.party ? G.run.seed : 0 })); scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  W.group.traverse(o => hot(o.material)); detailAll(W.group, ren.capabilities.getMaxAnisotropy()); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
+  const pre = given?.name === name ? given : null, W = (G.W = pre || construct(name)); given = null; scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
+  if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
   if (W.delve) {
@@ -272,21 +275,23 @@ export function tick(dt) {
   // камера: только плавное следование, без поворота
   const portrait = cam.aspect < .8, b = S.battle, want = b ? (R.MOBS[b.ref.kind]?.size > 4.8 ? (portrait ? 41 : 30) : b.mob.boss ? (portrait ? 35 : 25) : portrait ? 24 : 19) + (CO.crowd() > 1 ? (portrait ? 4 : 2.5) : 0) : preview ? (portrait ? 20 : 16) : S.fish ? (portrait ? 24 : 19) : W.inside ? (portrait ? 30 : 25) : portrait ? 33 : 30
   sweep = Math.max(0, sweep - dt); dist += (want * (1 - .17 * Math.min(1, zoom * 2)) - dist) * Math.min(1, dt * (zoom > 0 ? 7 : sweep > 0 ? .95 : 3.2))
+  { const v = W.vista, to = v && !b && !look && !preview && !S.fish && !S.act && S.screen === 'game' ? v.at(G.pos.x, G.pos.z) : 0; vk += (to - vk) * Math.min(1, dt * 1.7); if (vk < .002) vk = 0; v?.tick(dt, vk, scene.fog) }
   if (look) { look.k = Math.min(1, look.k + dt / Math.max(.01, look.t / 1000)); const e = look.k * look.k * (3 - 2 * look.k); look.x = look.x0 + (look.x1 - look.x0) * e; look.z = look.z0 + (look.z1 - look.z0) * e; dist = look.d0 + (look.d1 * (portrait ? 1.2 : 1) - look.d0) * e; target.x = look.x; target.z = look.z }
   const tx = look ? look.x : b ? b.cx : G.pos.x + (preview && !portrait ? -2.6 : 0), tz = look ? look.z : b ? b.cz + (portrait ? 2.3 : b.mob.boss ? .9 : 1.5) : G.pos.z + (S.fish ? (portrait ? 3.4 : 1.7) : 0) + (preview ? (portrait ? 2.8 : .2) : -.3)
   target.x += (tx - target.x) * Math.min(1, dt * 6); target.z += (tz - target.z) * Math.min(1, dt * 6); shake = Math.max(0, shake - dt * 2.4)
-  const pw = look?.p ? look.p * Math.PI / 180 : PITCH; tiltC += (pw - tiltC) * Math.min(1, dt * (look ? 2.4 : sweep > 0 ? 1.05 : 6)); if (!look && Math.abs(tiltC - PITCH) < .002) tiltC = PITCH; if (scene.fog && G.W?.fog) { const W = G.W; const fk = look ? 18 + Math.max(0, dist - 30) : sweep > 0 ? Math.max(0, dist - 30) * 1.2 : 0; scene.fog.near += ((W.fog[0] + 13 + fk) * FUN.wxl.fn - scene.fog.near) * Math.min(1, dt * 3); scene.fog.far += ((W.fog[1] + 14 + fk * 1.6) * FUN.wxl.ff - scene.fog.far) * Math.min(1, dt * 3) } liftC += ((look?.h || 0) - liftC) * Math.min(1, dt * 2.4); if (!preview && !shot) cam.rotation.x = -tiltC
+  const pw = look?.p ? look.p * Math.PI / 180 : PITCH; tiltC += (pw - tiltC) * Math.min(1, dt * (look ? 2.4 : sweep > 0 ? 1.05 : 6)); if (!look && Math.abs(tiltC - PITCH) < .002) tiltC = PITCH; if (scene.fog && G.W?.fog) { const W = G.W; const fk = look ? 18 + Math.max(0, dist - 30) : sweep > 0 ? Math.max(0, dist - 30) * 1.2 : 0; scene.fog.near += ((W.fog[0] + 13 + fk) * FUN.wxl.fn - scene.fog.near) * Math.min(1, dt * 3); scene.fog.far += ((W.fog[1] + 14 + fk * 1.6) * FUN.wxl.ff - scene.fog.far) * Math.min(1, dt * 3); if (vk && W.vista) { scene.fog.near += (W.vista.fog[0] - scene.fog.near) * vk; scene.fog.far += (W.vista.fog[1] - scene.fog.far) * vk } } liftC += ((look?.h || 0) - liftC) * Math.min(1, dt * 2.4); const vw = vk * vk * (3 - 2 * vk), VS = W.vista, tilt = VS ? tiltC + (VS.p - PITCH) * vw : tiltC, D = VS ? dist + (VS.d - 30) * vw : dist, F = VS ? 24 + (VS.f + (portrait ? 9 : 0) - 24) * vw : 24, far = vw > .01 ? 460 : 120; if (!preview && !shot) cam.rotation.x = -tilt; if (!preview && (cam.fov !== F || cam.far !== far)) { cam.fov = F; cam.far = far; cam.updateProjectionMatrix() }
   // сцена вплотную: всё, что оказалось между камерой и ней, срезаем
   if (!preview) { const n = look?.near && look.k > .5 ? Math.max(1, dist - look.near) : 1; if (cam.near !== n) { ghost(n === 1); cam.near = n; cam.updateProjectionMatrix() } }
-  cam.position.set(target.x + (Math.random() - .5) * shake * .5, .9 + liftC + Math.sin(tiltC) * dist + (Math.random() - .5) * shake * .4, target.z + Math.cos(tiltC) * dist)
+  cam.position.set(target.x + (Math.random() - .5) * shake * .5, .9 + liftC + Math.sin(tilt) * D + (Math.random() - .5) * shake * .4, target.z + Math.cos(tilt) * D)
   // стартовый экран: низкая камера прямо перед героем; сдвигаем кадр, чтобы он стоял слева (на телефоне сверху)
   if (preview) { const w = root.clientWidth, h = root.clientHeight, p = w / h < .8; target.copy(G.pos); cam.rotation.x = -.1; pzoom += ((preview.close ? 1 : 0) - pzoom) * Math.min(1, dt * 5); const D = (p ? 21 : w / h < 1.4 ? 13 : 9.4) * (1 - pzoom * (p ? .5 : .45)); cam.near = Math.max(.3, D - 2.4); cam.position.set(G.pos.x, (p ? 2.9 : 2.2) - pzoom * (p ? .6 : .2), G.pos.z + D); cam.setViewOffset(w, h, p ? 0 : w * (w > 1000 ? .3 : .26), p ? h * .11 : w / h < 1.4 ? -h * .07 : -h * .02, w, h); shot = true; for (const f of W.folk?.all || []) if (f.pos.z > G.pos.z - .8 || Math.abs(f.pos.x - G.pos.x) < 1.6 && f.pos.z > 3.5) f.g.visible = false } else if (shot) { shot = false; cam.near = 1; cam.clearViewOffset(); cam.rotation.x = -PITCH }
   { // тень привязана к сетке своих пикселей: при ходьбе края теней не дрожат
     const q = W.sunPos || [-9, 22, 8], ts = 40 / sun.shadow.mapSize.x, Z = sv1.set(q[0], q[1], q[2]).normalize(), X = sv2.set(0, 1, 0).cross(Z).normalize(), Y = sv3.copy(Z).cross(X), tx = target.x, tz = target.z - 2, a = tx * X.x + tz * X.z, b = tx * Y.x + tz * Y.z, da = Math.round(a / ts) * ts - a, db = Math.round(b / ts) * ts - b, ox = X.x * da + Y.x * db, oy = X.y * da + Y.y * db, oz = X.z * da + Y.z * db
     sun.target.position.set(tx + ox, oy, tz + oz); sun.position.set(target.x + q[0] + ox, q[1] + oy, target.z + q[2] + oz) }
   // пять ближайших огней
+  lampK = Math.min(1, lampK + dt * .7); if (post.m.uniforms.mood.value < 1) post.m.uniforms.mood.value = Math.min(1, post.m.uniforms.mood.value + dt * .5)
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
-  lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = look?.near ? 6 : 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
+  lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = look?.near ? 6 : 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = lampK * l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
   if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
@@ -294,6 +299,23 @@ export function tick(dt) {
 const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], isle: ['#143a68', '#fff2cc', 1.16], abyss: ['#02303a', '#a8fff0', 1.1], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
   w_snow: ['#5878b8', '#f4f8ff', .82], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .78], w_rain: ['#2a3a58', '#d8e4f8', .88], w_fog: ['#506070', '#e8ecf0', .8], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
 const gA = new THREE.Color(), gB = new THREE.Color()
+let vk = 0, lampK = 1
+// ─── Море и берег без перехода ─── остров собирают заранее по частям, а потом море и ходьба просто меняются местами
+export const seam = {
+  gen: name => name === 'port' ? portSteps(G.hero) : isleSteps(name, G.hero), polish: W => polish(W), T: () => T,
+  // собрать шейдеры заранее, чтобы первый кадр не споткнулся
+  warm: (o, sc) => { try { ren.setRenderTarget(post.rt); const q = ren.compileAsync(o, cam, sc || scene).catch(() => { }); ren.setRenderTarget(null); return q } catch { return Promise.resolve() } },
+  // отдаёт место морю; движку остаётся пустая оболочка, пока герой плавает
+  release() { const W = G.W; if (W.stub) return null; W.group.removeFromParent(); G.W = Object.assign(Object.create(W), { stub: 1, group: new THREE.Group(), update() { }, dispose() { } }); return W },
+  stub: () => !!G.W?.stub, reload() { noSweep = true; load(S.loc); noSweep = false; armed = false },
+  // герой уже стоит на причале: движок подхватывает кадр
+  enter(name, W, x, z, yaw) { given = W; noSweep = true; W.group.position.set(0, 0, 0); W.group.rotation.y = 0; const mood = post.m.uniforms.mood.value; load(name); noSweep = false; place(x, z); look = null; tiltC = PITCH; liftC = 0; sweep = 0; shake = 0; vk = W.vista?.at(x, z) || 0; dist = want0(); target.z = z - .3; armed = false; lampK = 0; G.yaw = yaw; G.dir = Math.abs(Math.sin(yaw)) > .7 ? (Math.sin(yaw) > 0 ? 2 : 3) : Math.cos(yaw) > 0 ? 0 : 1; if (heroM) { heroM.yaw = heroM.yawT = yaw } const l = seam.lit(W, x, z); zone = null; zoneT = 0; scene.background.copy(l.hor); scene.fog.color.copy(l.hor); scene.fog.near = l.fd.x; scene.fog.far = l.fd.y; hemi.color.copy(l.hs); hemi.intensity = l.hI; sun.color.copy(l.sunC); sun.intensity = l.sI; post.m.uniforms.mood.value = mood; commit(); IN.onLoad(name) },
+  // где встанет камера, если герой в этой точке
+  cam(W, x, z) { const v = W.vista?.at(x, z) || 0, e = v * v * (3 - 2 * v), V = W.vista || { p: PITCH, d: 30, f: 24 }, t = PITCH + (V.p - PITCH) * e, d = want0() + (V.d - 30) * e; return { x, y: .9 + Math.sin(t) * d, z: z - .3 + Math.cos(t) * d, lx: x, ly: .9, lz: z - .3, f: 24 + (V.f + (cam.aspect < .8 ? 9 : 0) - 24) * e } },
+  // свет, который будет на берегу в этой точке: море заранее подтягивает к нему свой
+  lit(W, x, z) { const Z = W.zones[W.zoneAt(x, z)], n = W.wild ? SKY.night() : 0, C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k), v = W.vista?.at(x, z) || 0, F = W.vista?.fog || W.fog, q = W.sunPos || [-9, 22, 8]; return { hor: C(Z.sky, '#070b20', n * .72), hs: C(Z.hemi, '#6a88d8', n * .5), hg: new THREE.Color(W.hemi[1]), hI: W.hemi[2] * 1.62 * (1 - n * .36) * FUN.wxl.h, sunC: C(Z.sun[0], '#9ab4ff', n * .75), sI: Z.sun[1] * 1.6 * (1 - n * .66) * FUN.wxl.s, sun: new THREE.Vector3(...q).normalize(), pos: q, fd: new THREE.Vector2((W.fog[0] + 13) * FUN.wxl.fn * (1 - v) + F[0] * v, (W.fog[1] + 14) * FUN.wxl.ff * (1 - v) + F[1] * v) } },
+}
+const want0 = () => cam.aspect < .8 ? 33 : 30
 let look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, near: o.near, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
 export function draw() {
@@ -548,7 +570,7 @@ export function closeLoot() { const l = S.loot; set({ loot: null }); if (l?.kind
 // ─── Море ───
 let boarding = null
 async function ashore(won) { const b = boarding; if (!b) return void travel('forest'); boarding = null; G.hero.hp = Math.max(G.hero.hp, Math.round(R.derive(G.hero).hp * (won ? .5 : 1))); await travel(b.loc, { at: b.at }); G.sea = b.sea; set({ sea: { ...S.sea, board: false } }); b.r(won) }
-SEA.link(G, { deed: k => HB.deed(k).forEach(q => toast(q.msg, 'good')), port: async () => { const h = G.hero; (h.sea ||= {}).port = 1; commit(true); await travel('port') }, gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
+SEA.link(G, { seam: () => seam, heroRig: () => heroM, deed: k => HB.deed(k).forEach(q => toast(q.msg, 'good')), port: async () => { const h = G.hero; (h.sea ||= {}).port = 1; commit(true); await travel('port') }, gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
   save: () => commit(), travel: (...a) => travel(...a), xp: n => { const h = G.hero, k = R.gainXp(h, n); if (k) toast(`Уровень ${h.lvl}!`, 'good', 'star'); commit() },
   board: spec => new Promise(async r => { G.deck = spec || null; boarding = { r, sea: G.sea, loc: S.loc, at: [G.pos.x, G.pos.z] }; G.sea = null; post.m.uniforms.mood.value = 1; const d = R.derive(G.hero); G.hero.hp = d.hp; G.hero.mp = d.mp; set({ sea: { ...S.sea, board: true } }); await travel('sea_deck') }),
   spoils: () => { const n = 60 + G.hero.lvl * 12; G.hero.gold += n; commit(); toast(`С воды подобрали ${n} золота`, 'good') } })

@@ -79,6 +79,6 @@ export function makeWake(scene, N = 54) {
   const me = new THREE.Mesh(g, m); me.frustumCulled = false; scene.add(me); const H = []; let acc = 0
   return { m: me, reset() { H.length = 0 }, tick(dt, x, z, yaw, v, w0) {
     acc += v * dt; if (!H.length || acc > 1.3) { acc = 0; H.unshift({ x, z, yaw, a: Math.min(1, v / 7), t: 0 }); if (H.length > N + 1) H.pop() } H[0].x = x; H[0].z = z; H[0].yaw = yaw; for (const h of H) h.t += dt
-    for (let i = 0; i <= N; i++) { const h = H[Math.min(i, H.length - 1)], w = w0 + h.t * .85, cx = cos(h.yaw), cz = -sin(h.yaw), a = i < H.length ? h.a * Math.max(0, 1 - h.t / 9) : 0; for (let k = 0; k < 3; k++) { const s = k - 1, X = h.x + cx * s * w, Z = h.z + cz * s * w, o = (i * 3 + k) * 3; pos[o] = X; pos[o + 1] = height(X, Z) + .16; pos[o + 2] = Z; uv[o] = s; uv[o + 1] = a; uv[o + 2] = 0 } }
+    for (let i = 0; i <= N; i++) { const h = H[Math.min(i, H.length - 1)], w = w0 + h.t * .85, cx = cos(h.yaw), cz = -sin(h.yaw), a = i < H.length ? h.a * Math.max(0, 1 - h.t / 9) * (1 - (me.userData.calm || 0)) : 0; for (let k = 0; k < 3; k++) { const s = k - 1, X = h.x + cx * s * w, Z = h.z + cz * s * w, o = (i * 3 + k) * 3; pos[o] = X; pos[o + 1] = height(X, Z) + .16; pos[o + 2] = Z; uv[o] = s; uv[o + 1] = a; uv[o + 2] = 0 } }
     g.attributes.position.needsUpdate = g.attributes.uvw.needsUpdate = true } }
 }

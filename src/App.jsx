@@ -69,6 +69,6 @@ export default function App() {
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
     {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.sea ? 'Подняться на свой корабль' : dead.room ? 'Проснуться в своей комнате' : dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
     {screen === 'game' && <EventBar />}{screen === 'game' && <Act />}<div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>
-    <div className={'fade' + (fade ? ' on' : '')} />
+    <div className={'fade' + (fade ? ' on' : '') + (S.deep ? ' deep' : '')} />
   </div>
 }

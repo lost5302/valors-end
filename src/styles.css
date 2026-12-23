@@ -486,3 +486,7 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .act[class*=" act-"]{padding:0;gap:0}.act-top b,.act-btn,.act-score b{font-family:var(--pf);letter-spacing:0}.act-top b{font-size:24px}.act-btn{font-size:23px;border-radius:6px}.act-meter,.act-tube,.act-crust{border-radius:3px;box-sizing:border-box}
 
 .snote.low{top:calc(30% + 180px);bottom:auto}
+
+.fade.deep{background:radial-gradient(120% 90% at 50% 20%,#1c6a7c 0,#0a2836 62%,#061a26 100%);transition:opacity .7s}.fade.deep::after{content:'';position:absolute;inset:-20% 0;background-image:radial-gradient(circle at 23% 31%,#c8f4f4aa 0 3px,transparent 4px),radial-gradient(circle at 71% 64%,#c8f4f466 0 6px,transparent 7px),radial-gradient(circle at 48% 12%,#c8f4f488 0 2px,transparent 3px),radial-gradient(circle at 12% 82%,#c8f4f444 0 9px,transparent 10px);background-size:137px 260px,211px 260px,83px 130px,307px 260px;animation:bubl 1.6s linear infinite}@keyframes bubl{to{transform:translateY(-260px)}}
+.sskip{position:absolute;right:14px;bottom:calc(20px + var(--sab));z-index:3}
+@media(prefers-reduced-motion:reduce){.fade.deep::after{animation:none}}

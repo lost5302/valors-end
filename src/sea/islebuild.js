@@ -11,6 +11,8 @@ import * as SKY from '../game/sky.js'
 import { makeWater, sea as wave } from './water.js'
 import { makeShip, lookOf, bricks, windTime, BOW, STERN } from './ship.js'
 import { makeBirds } from './land.js'
+import { moor, vista } from './moor.js'
+import { peak } from './peaks.js'
 import { ISLES, HOLD, supReady, sea as own, CLUES } from './isledata.js'
 import { ISLE_FOLK, ISLE_PUT, ISLE_FINDS, ISLE_LOOKS, ISLE_EGGS, ISLE_CHATS } from './seatales.js'
 import './bosses.js'
@@ -52,7 +54,9 @@ const VEG = {
 }
 
 // ─── Общий строитель ───
-export function buildIsle(name, hero) {
+// строится по частям: между ними море успевает нарисовать кадр
+export function buildIsle(name, hero) { const g = isleSteps(name, hero); for (;;) { const q = g.next(); if (q.done) return q.value } }
+export function* isleSteps(name, hero) {
   const id = name.slice(5), D = ISLES[id] || { n: 'Венец', sub: 'Город на дне. Окна горят', rx: 36, rz: 34, th: 'abyss', lv: 3 }, T = TH[D.th], seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), W = base(name, D.n), r = rng(abs(seed)), C = Chunks(W), { at, add } = C, N1 = noise(abs(seed) % 900 + 3), pick = a => a[(r() * a.length) | 0], H = () => hero, abyss = id === 'abyss', small = !!D.small
   const RX = D.rx, RZ = D.rz, near = (h, x, z, d = 27) => !!h && abs(h.x - x) < d && abs(h.z - z) < d
   // d>0 суша, примерно в метрах от кромки
@@ -73,6 +77,7 @@ export function buildIsle(name, hero) {
   // тропа от причала к сердцу острова и к людям
   const WAY = []; { const go = (a, b2) => WAY.push([...a, ...b2]), hub = small ? [0, 1.5] : [-2, 1.6]; if (!abyss) go([-RX + 5, 2.5], hub); for (const q of ISLE_PUT[id] || []) go(hub, [q[1], q[2] + 1]); const f = SET[id]?.foes?.find(q => q[3]?.boss); if (f && !abyss) go(hub, [f[1], f[2]]); if (small) go(hub, [RX * .4, -RZ * .3]); if (id === 'echo' || id === 'clock') go(hub, [id === 'echo' ? 8 : 2, id === 'echo' ? -9 : -2]) }
   const way = (x, z) => { let m = 9; for (const [a, b2, c2, d2] of WAY) { const ux = c2 - a, uz = d2 - b2, k = max(0, min(1, ((x - a) * ux + (z - b2) * uz) / (ux * ux + uz * uz || 1))), q = hypot(x - a - ux * k, z - b2 - uz * k + sin(k * 6) * .5); if (q < m) m = q } return m - 1.05 }, cl01 = v => max(0, min(.999, v))
+  yield
   // ─── Земля ───
   { const PP = small ? 11 : 9, gw = RX * 2 + 26, gh = RZ * 2 + 22, X = x => (x + gw / 2) * PP, Z = z => (z + gh / 2) * PP
     const c = cv(Math.round(gw * PP), Math.round(gh * PP), (g, w, h) => {
@@ -87,43 +92,53 @@ export function buildIsle(name, hero) {
       SET[id]?.paint?.({ ...ctx, g, X, Z, PP }) })
     const m = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), lam({ map: tex(c), transparent: true })); m.rotation.x = -PI / 2; m.receiveShadow = true; m.renderOrder = 0; W.add(m); W.groundCanvas = c; W.gsize = [gw, gh] }
   if (abyss) { const f = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), lam({ color: '#143040' })); f.rotation.x = -PI / 2; f.receiveShadow = true; W.add(f, 0, -.06, 0) }
+  yield
   // ─── Море вокруг ───
   const wat = abyss ? null : makeWater(64), U = wat?.material.uniforms, cA = new THREE.Color(), cB = new THREE.Color(), SK = new THREE.Color(T.sky); W.tide = U
-  if (wat) { W.group.add(wat); wave.rg.h = 0; U.uFd.value.set(40, 96); U.uSd.value[0].set(BOW - .5, STERN + .2, 3.4, -3); U.uS.value[1].set(0, 9999, 1, 0)
-    W.anim.push((t, dt, h) => { const n = W.dusk || 0, I = ISLES[id]; wave.t += dt; wave.sw += (.13 - wave.sw) * min(1, dt * 2); wat.position.set(h ? Math.round(h.x / 2) * 2 : 0, 0, h ? Math.round(h.z / 2) * 2 - 8 : 0); U.uT.value = wave.t; U.uSw.value = .13; U.uRh.value.x = 0; U.uY.value = (W.seaY ?? -.62) + sin(t * .4) * .05; const F = (k, a, b) => U[k].value.copy(cA.set(a).lerp(cB.set(b), n)); F('uDeep', T.deep, '#04101e'); F('uShal', T.shal, '#12485a'); SK.set(T.sky); U.uHor.value.copy(SK).lerp(cB.set('#0c1838'), n * .8); U.uFog.value.copy(SK).lerp(cB.set('#070b20'), n * .72); F('uZen', shade(T.sky, .72), '#0a1230'); F('uSunC', T.sun[0], '#7f9ad8'); U.uGlow.value = n * .55; U.uSun.value.set(-.7, .5, -.3).normalize(); windTime(wave.t); void I }) }
+  if (wat) { W.group.add(wat); wave.rg.h = 0; U.uFd.value.set(40, 96); U.uSd.value[0].set(BOW - 2.8, STERN - .7, 3.05, -3); U.uS.value[1].set(0, 9999, 1, 0)
+    const F = (k, a, b, n) => U[k].value.copy(cA.set(a).lerp(cB.set(b), n)); W.level = () => (W.seaY ?? -.62); W.paint = () => { const n = W.dusk || 0; F('uDeep', T.deep, '#04101e', n); F('uShal', T.shal, '#12485a', n); SK.set(T.sky); U.uHor.value.copy(SK).lerp(cB.set('#0c1838'), n * .8); U.uFog.value.copy(SK).lerp(cB.set('#070b20'), n * .72); F('uZen', shade(T.sky, .72), '#0a1230', n); F('uSunC', T.sun[0], '#7f9ad8', n); U.uGlow.value = n * .55; U.uSun.value.set(-.7, .5, -.3).normalize() }; W.calm = .13
+    W.anim.push((t, dt, h) => { if (wat.visible = !W.atSea) { wave.t += dt; wave.sw += (.13 - wave.sw) * min(1, dt * 2); wat.position.set(h ? Math.round(h.x / 2) * 2 : 0, 0, h ? Math.round(h.z / 2) * 2 - 8 : 0); U.uT.value = wave.t; U.uSw.value = wave.sw; U.uRh.value.x = 0; U.uY.value = W.level() + sin(t * .4) * .05; W.paint(); windTime(wave.t) } }) }
   // борт острова: камни под кромкой и пена, которая дышит
   if (edge) { const foam = []; for (let i = 0, n = Math.round((RX + RZ) * 3.2); i < n; i++) { const a = i / n * 2 * PI; let d = .7; while (d < 1.4 && edge(cos(a) * RX * d, sin(a) * RZ * d) > 0) d += .012; const x = cos(a) * RX * d, z = sin(a) * RZ * d; if (onPier(x, z)) continue; if (r() < (abyss ? .9 : .55)) { const s = .6 + r() * (abyss ? 2 : .8), b2 = at(x, z, r() * 6, 1, false); b2(r() < .5 ? 'rock' : 'rock2', 0, abyss ? .3 * s : -.18, 0, 1.4 * s, (abyss ? 1.7 : .9) * s, 1.2 * s, shade(T.rock, .8 + r() * .35), 0, r() * 6) } if (!abyss && i % 2) foam.push([x, z, a]) }
     if (foam.length) { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, .34), new THREE.MeshBasicMaterial({ color: '#f4fcff', transparent: true, opacity: .62, depthWrite: false }), foam.length), o = new THREE.Object3D(); im.frustumCulled = false; W.group.add(im); W.anim.push(t => { foam.forEach(([x, z, a], i) => { const k = (t * .22 + (i % 7) / 7) % 1, s = 1 + (1 - k) * .055; o.position.set(x * s, .02 + (1 - k) * .01, z * s); o.rotation.set(-PI / 2, 0, -(atan2(z, x) + PI / 2)); o.scale.setScalar(sin(k * PI) * (.6 + (i % 3) * .3)); o.updateMatrix(); im.setMatrixAt(i, o.matrix) }); im.instanceMatrix.needsUpdate = true }) } }
   if (RAFTS) for (const [x0, x1, z0, z1] of RAFTS) { for (let x = x0 + .7; x < x1; x += 1.4) { add('leaf', x, -.35, z1 - .1, 1.3, .6, .4, shade(T.dark ? '#3a3038' : '#6a4a30', .8 + r() * .3)); add('leaf', x, -.35, z0 + .1, 1.3, .6, .4, shade(T.dark ? '#3a3038' : '#6a4a30', .7 + r() * .3)) } for (let x = x0; x <= x1; x += (x1 - x0) / 4) for (const z of [z0 + .2, z1 - .2]) if (!onPier(x, z) && r() < .8) { add('solid', x, .3, z, .3, 1.3, .3, T.dark ? '#2e2830' : '#5a4028'); add('solid', x, .98, z, .4, .1, .4, T.dark ? '#8a1f28' : '#c8a860') } }
+  yield
   // ─── Причал и свой корабль ───
   if (!abyss) {
     for (let x = pierX; x < -RX + 9; x += .46) { if (D0(x, 2.5) > 3.4) break; add('leaf', x, -.04, 2.5, .42, .14, 3.5, shade('#8a6846', .78 + r() * .36)) } for (let x = pierX + .3; x < -RX + 5; x += 3) for (const z of [.7, 4.3]) { add('solid', x, -.2, z, .3, 1.9 + r() * .4, .3, '#4a3828'); if (r() < .4) add('solid', x, .8, z, .4, .12, .4, '#c8a860') }
-    const sx = pierX - 4.1, S0 = makeShip('mine', lookOf(H().sea?.ship, H().sea)); W.ship = S0; S0.sail = 0; W.group.add(S0.g); for (let i = 0; i < 40; i++) S0.update(.1, 0); S0.g.traverse(o => { o.frustumCulled = false }); W.anim.push((t, dt) => { S0.g.position.set(sx, U.uY.value + sin(wave.t * .8) * .06 - .1, 1); S0.g.rotation.set(sin(wave.t * .7) * .008, 0, sin(wave.t * .9) * .016); U.uS.value[0].set(sx, 1, 1, 0); S0.update(dt, .3) })
+    W.berth = { x: pierX - 4.1, z: 1, gz: 2.5, side: 1, foot: [pierX + 3, 2.5], plank: [pierX - .2, 2.5], out: [-RX - 34, 0], lead: 38 }; moor(W, makeShip('mine', lookOf(H().sea?.ship, H().sea)))
+    W.lookout = x => min(1, max(0, (-RX + 7 - x) / 5))
     W.triggers.push({ x: pierX + .9, z: 2.5, r: 1.15, panel: 'isleship' }); label(pierX + 1, 3.4, 2.5, 'На корабль', 'gate'); lamp(-RX + 3.4, .2); keep(-RX + 4, 2.5, 5.5)
     for (let i = 0; i < 6; i++) add('solid', pierX + .2 - i * .42, .3 + i * .3, 2.5, .5, .1, 1.5, '#7a5638', 0, 0, -.6)
   }
+  yield
   // ─── Сердце острова ───
-  const F = SET[id] || SMALL[D.small]; W.set = F?.build?.(ctx) || {}
+  const F = SET[id] || SMALL[D.small]; W.set = F?.build?.(ctx) || {}; peak(ctx, id)
   // куда вообще можно дойти от причала: всё нужное кладём только туда
   const RC = new Set(), rk = (x, z) => Math.round(x / .6) * 1000 + Math.round(z / .6); { const Q = [[...W.spawn]]; RC.add(rk(...W.spawn)); for (let i = 0; i < Q.length; i++) for (const [a, b] of [[.6, 0], [-.6, 0], [0, .6], [0, -.6]]) { const x = Q[i][0] + a, z = Q[i][1] + b, k = rk(x, z); if (!RC.has(k) && !W.blocked(x, z, .42)) { RC.add(k); Q.push([x, z]) } } }
   const spot = (x0, z0, q = .8) => { for (let i = 0; i < 420; i++) { const a = i * 2.4, R = i * .05, x = x0 + cos(a) * R, z = z0 + sin(a) * R; if (land(x, z) && D0(x, z) > .9 && !solid(x, z, q) && RC.has(rk(x, z)) && !W.triggers.some(t => hypot(t.x - x, t.z - z) < (t.r || 1) + 1)) return [x, z] } return [x0, z0] }
   ctx.spot = spot
+  yield
   // ─── Жители ───
   const gone = p => !!H().sea?.crew?.[p] || (id === 'jail' && TL.chose(H(), 'c_soika') === 'all' && TL.state(H(), 'c_soika') === 'done')
   const put = (ISLE_PUT[id] || []).filter(q => !gone(q[0])).map(([p, x, z, dir]) => { circ(x, z, .32); keep(x, z, 2); return { p: ISLE_FOLK[p], x, z, dir } })
   for (const q of ISLE_FINDS_AT[id] || []) for (const [x, z] of q.l) keep(x, z, 1.4); for (const [, x, z] of ISLE_LOOKS[id] || []) keep(x, z, 1.7)
   if (put.length) { W.folk = makeFolk(W, [], put, { NODES: [], EDGES: [], DOORS: {}, chats: ISLE_CHATS, greet: (h, says) => says[(Math.random() * says.length) | 0] })
     for (const s of W.folk.all) { const a = prop('mark'), b = prop('markq'); W.add(a, 0, 2.6, 0); W.add(b, 0, 2.6, 0); W.anim.push((t, dt, h) => { const T2 = TL.at(name)[s.p.id], q = T2 && TL.state(H(), T2.id), n = !!T2 && near(h, s.pos.x, s.pos.z) && W.folk.partner !== s; a.visible = n && q === 'new'; b.visible = n && q === 'full'; a.position.set(s.pos.x, (s.p.look.kid ? 2.6 : 3.2) + sin(t * 3) * .1, s.pos.z); b.position.copy(a.position); a.rotation.y = b.rotation.y = sin(t * 1.6) * .6 }) } W.set.folk?.(W.folk) }
+  yield
   // ─── Находки историй ───
   for (const { k, tale, l, c } of ISLE_FINDS_AT[id] || []) l.forEach(([x0, z0], i) => { const [x, z] = spot(x0, z0, .5), ev = 'find:' + k, f = { tale, ev, id: k[0] + i, x, z, r: 1.35, c }; W.finds.push(f); const m = FINDM[k](), g = glow(c, 2.6, .5); W.add(m, x, 0, z); W.add(g, x, .6, z); W.anim.push((t, dt, h) => { const on = near(h, x, z) && !TL.got(H(), tale, ev, f.id) && TL.wants(H(), tale, ev); m.visible = g.visible = on; if (on) { g.material.opacity = .4 + sin(t * 3 + i) * .16; m.position.y = .08 + sin(t * 2 + i) * .06; m.rotation.y = t * .8 } }) })
+  yield
   // ─── Припасы: лежат на берегу, через время море приносит новые ───
   W.supplies = []; const kinds = SUPK[D.th] || ['wood', 'cloth', 'iron', 'powder'], ns = abyss ? 0 : small ? 5 : D.safe ? 4 : 8
   for (let i = 0; i < ns; i++) { const a = i / ns * 6.283 + r(), R0 = small ? .62 : .5 + r() * .32, [x, z] = spot(cos(a) * RX * R0, sin(a) * RZ * R0, .7), k = kinds[i % kinds.length], sid = id + '.' + i, n = 2 + (r() * 3 | 0) + (D.lv > 1 ? 1 : 0), g = SUPM[k](r), gl = glow('#ffe9b0', 1.9, .4); keep(x, z, 1.1); W.add(g, x, 0, z); g.rotation.y = r() * 6; W.add(gl, x, .5, z); const q = { id: sid, k, n, x, z }; W.supplies.push(q); W.anim.push((t, dt, h) => { const on = near(h, x, z) && supReady(H(), sid); g.visible = gl.visible = on; if (!on) return; gl.material.opacity = .22 + sin(t * 2.4 + i) * .14; if (h && hypot(h.x - x, h.z - z) < 1.15) W.onSupply?.(q) }) }
+  yield
   // ─── Сундуки, странности, клад ───
   const chestAt = (x0, z0, cid) => { const [x, z] = spot(x0, z0, .9), g = new THREE.Group(), w = lam({ color: abyss ? '#2a5a62' : '#6a4a30' }), m = lam({ color: '#c8a860' }), b = boxM(.95, .5, .65, w), l = new THREE.Group(), t1 = boxM(.97, .26, .67, w), lk = boxM(.16, .2, .06, m), b1 = boxM(.1, .52, .68, m), b2 = b1.clone(); b.position.y = .25; t1.position.set(0, .13, .33); lk.position.set(0, .02, .68); b1.position.set(-.34, .25, 0); b2.position.set(.34, .25, 0); l.position.set(0, .5, -.33); l.add(t1, lk); g.add(b, l, b1, b2); W.add(g, x, 0, z); W.box(x, z, .48, .34); keep(x, z, 1.7); const op = () => Date.now() < (H().woods?.[cid] || 0); l.rotation.x = op() ? -1.9 : 0; W.anim.push((t, dt, h) => { g.visible = near(h, x, z) }); W.chests.push({ id: cid, x, z, g, get open() { return op() }, set open(v) { (H().woods ||= {})[cid] = Date.now() + 36e5 * 3 }, lid() { let a = 0; W.anim.push((t, dt) => { if (a < 1.9) { a += dt * 5; l.rotation.x = -min(1.9, a) } }) } }) }
   const nc = F?.chests || (small ? [[RX * .45, -RZ * .45], [-RX * .2, RZ * .5]] : D.safe ? [[RX * .6, RZ * .4]] : [[RX * .62, -RZ * .42], [-RX * .45, -RZ * .56], [RX * .4, RZ * .56]]); nc.forEach(([x, z], i) => chestAt(x, z, 'I_' + id + i))
   for (const [eid, x, z] of ISLE_LOOKS[id] || []) { W.looks.push({ id: eid, x, z, r: 2, name: ISLE_EGGS[eid][0] }); const g = glow('#ffe9b0', 1.3, .5); W.add(g, x, 1.1, z); W.anim.push((t, dt, h) => { g.visible = near(h, x, z, 18) && !(H().eggs || []).includes(eid); g.material.opacity = max(0, sin(t * 2 + x)) * .5 }) }
   if (CLUES[id]) { const [x, z] = spot(...(F?.dig || [RX * .5, RZ * .1]), 1.1); keep(x, z, 2); W.dig = { x, z }; const g = new THREE.Group(), red = lam({ color: '#c8323a' }); for (const s of [-1, 1]) { const m = boxM(1.5, .05, .26, red); m.rotation.y = s * PI / 4; m.position.y = .05; g.add(m) } W.add(g, x, 0, z); const gl = glow('#ff6a5a', 3, .5); W.add(gl, x, .6, z); const on = () => (H().sea?.maps || []).includes(id); W.anim.push((t, dt, h) => { g.visible = gl.visible = on() && !W.digging && near(h, x, z); gl.material.opacity = .4 + sin(t * 3) * .2 }); W.triggers.push({ x, z, r: 1.2, run: () => W.onDig?.() }); label(x, 1.6, z, 'Копать', 'npc', on) }
+  yield
   // ─── Растения: где свободно ───
   { const V = T.veg, free = (x, z, q) => way(x, z) > (q > 1 ? 1.5 : .3) && !busy.some(b => hypot(b[0] - x, b[1] - z) < b[2] + q) && !solid(x, z, q) && D0(x, z) > 1.1 && !(x < -RX + 11 && abs(z - 2.5) < 2.6) && !(abyss && abs(x) < 4.6 && z > -21); let made = 0, L = []; const N = Math.round(T.n * (small ? 1 : D.th === 'jungle' ? 1.9 : 2.6)); for (let i = 0; i < N * 12 && made < N; i++) { const x = (r() - .5) * RX * 2, z = (r() - .5) * RZ * 2, k = pick(V), big = !['bush', 'fern', 'reed', 'shell', 'drift', 'shroom', 'pearl', 'kelp'].includes(k); if (!free(x, z, big ? 1.1 : .5) || L.some(q => hypot(q[0] - x, q[1] - z) < (big ? q[2] ? 2.2 : 1.2 : .7))) continue; const s = .8 + r() * .5, hit = VEG[k](at(x, z, r() * 6, s, big), r, T, id); if (hit) circ(x, z, hit * s); L.push([x, z, big]); made++ }
     // трава, ракушки, камешки: пусто не бывает
@@ -131,11 +146,15 @@ export function buildIsle(name, hero) {
   if (T.plank) for (let i = 0, m = 0; i < 900 && m < (T.dark ? 26 : 54); i++) { const x = (r() - .5) * RX * 2, z = (r() - .5) * RZ * 2; if (D0(x, z) < .8 || solid(x, z, .9) || busy.some(b => hypot(b[0] - x, b[1] - z) < b[2] + .5) || (abs(z - 2.5) < 1.8 && x < -4) || W.triggers.some(t => hypot(t.x - x, t.z - z) < 2.2)) continue; m++; const k = r() * 7 | 0, a = at(x, z, k === 5 ? 0 : r() * 6, 1, false); keep(x, z, .7)
     if (k < 2) { const c2 = pick(['#6a4a30', '#7a5838', '#8a6240']); a('solid', 0, .4, 0, .8, .8, .8, c2); a('solid', 0, .4, 0, .86, .12, .86, shade(c2, .7)); if (r() < .6) a('solid', .1, 1.06, 0, .56, .5, .56, shade(c2, 1.15)); circ(x, z, .52) } else if (k === 2) { a('solid', 0, .42, 0, .62, .84, .62, '#7a5838'); a('solid', 0, .2, 0, .66, .08, .66, '#3a3a40'); a('solid', 0, .66, 0, .66, .08, .66, '#3a3a40'); for (let q = 0; q < 4; q++) a('solid', (r() - .5) * .3, .92, (r() - .5) * .3, .2, .16, .16, pick(T.dark ? ['#8a94a0'] : ['#e8a03a', '#c8483a', '#a8d0e0', '#8ac04a'])); circ(x, z, .42) } else if (k === 3) { for (let q = 0; q < 10; q++) { const t = q / 10 * 6.28; a('solid', cos(t) * .36, .06, sin(t) * .36, .18, .1, .18, '#c8b07a') } } else if (k === 4) { a('leaf', 0, .02, 0, 2, .04, 1.3, pick(['#a83a4a', '#3a6a8a', '#c89a3a', '#5a4a8a'])); a('leaf', 0, .03, 0, 1.6, .04, .9, '#e8dcc0') } else if (k === 5 && !T.dark) { for (const q of [-.8, .8]) a('solid', q, .8, 0, .1, 1.6, .1, '#4a3426'); a('solid', 0, 1.55, 0, 1.8, .06, .06, '#4a3426'); for (let q = 0; q < 5; q++) a('solid', -.6 + q * .3, 1.26, 0, .12, .44, .08, pick(['#c8b890', '#a8c8d8', '#e8a88a'])); circ(x, z, .4) } else { a('solid', 0, .18, 0, .3, .36, .3, '#3a2a20'); a('glow', 0, .24, 0, .2, .22, .2, pick(['#ffc46a', '#ff8a6a', '#8fe0ff'])); pool(x, z, 1.8, '#ffb060', .6) } }
   C.build(); if (PL.length) pools(W, PL, ['turtle', 'sand', 'coral', 'ice', 'fort'].includes(D.th) ? .1 : .2)
+  yield
   // ─── Враги ───
   const lv = max(13, H().lvl) + (D.lv > 2 ? 1 : 0), calm = id === 'jail' && TL.chose(H(), 'c_soika') === 'all'; for (const [kind, x0, z0, o] of (calm ? [] : F?.foes || (FOES[D.th] || []).slice(0, small ? 1 + D.lv : 9).map((k, i, l) => { const a = i / l.length * 6.283 + 1; return [k, cos(a) * RX * .5, sin(a) * RZ * .5] }))) { const [x, z] = spot(x0, z0, .9); W.spawns.push({ kind, x, z, lvl: lv + (o?.boss ? 1 : 0), elite: o?.boss, off: o?.off?.(H()) ? 1 : 0 }) }
+  yield
+  if (!abyss) { yield; vista(W, id, { p: 15 * PI / 180, d: 27, f: 40 }) }
   // ─── Воздух ───
-  if (!abyss && !['ice', 'lava'].includes(D.th)) { const birds = makeBirds(W.group, small ? 3 : 5); W.anim.push((t, dt, h) => { birds.on = (W.dusk || 0) < .6; birds.update(t, h?.x || 0, (h?.z || 0) - 6) }) }
+  if (!abyss && !['ice', 'lava'].includes(D.th)) { const birds = makeBirds(W.group, small ? 3 : 5); W.anim.push((t, dt, h) => { birds.on = (W.dusk || 0) < .6 && !W.atSea; birds.update(t, h?.x || 0, (h?.z || 0) - 6) }) }
   W.anim.push((t, dt, h) => { if (!W.emit || !h) return; const x = h.x + (Math.random() - .5) * 26, z = h.z + (Math.random() - .5) * 20, A = AIR[abyss ? 'abyss' : D.th]; if (A && Math.random() < dt * A.n) W.emit(x, A.y ? A.y * Math.random() : .3, z, A.c, 1, A.o) })
+  yield
   // ─── Карта острова ───
   const HXm = RX + 13, HZm = RZ + 11, mini = cv(HXm * 4, HZm * 4, g => { px(g, abyss ? '#0c2a38' : shade(T.shal, .8), 0, 0, HXm * 4, HZm * 4); g.imageSmoothingEnabled = true; g.drawImage(W.groundCanvas, (HXm - W.gsize[0] / 2) * 2, (HZm - W.gsize[1] / 2) * 2, W.gsize[0] * 2, W.gsize[1] * 2); if (!abyss) px(g, '#8a6846', (pierX + HXm) * 2, (HZm + .6) * 2, 28, 8) })
   const pos = p => { const f = W.folk?.all.find(q => q.p.id === p); return f && [f.pos.x, f.pos.z] }

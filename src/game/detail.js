@@ -70,7 +70,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') } }
+const U = { uOrg: { value: new THREE.Vector3() }, uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -78,7 +78,7 @@ const VS = `#include <project_vertex>
  #ifdef USE_INSTANCING
  dW = instanceMatrix * dW;
  #endif
- dW = modelMatrix * dW; vDW = dW.xyz; vec3 dN = objectNormal;
+ dW = modelMatrix * dW; vDW = dW.xyz - uOrg; vec3 dN = objectNormal;
  #ifdef USE_INSTANCING
  dN = mat3(instanceMatrix) * dN;
  #endif
@@ -89,7 +89,7 @@ const SW = `#include <begin_vertex>
  #ifdef USE_INSTANCING
  ip = instanceMatrix[3].xyz;
  #endif
- vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph * (.7 + uWind * .3)) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg * uWind; transformed.x += sw; transformed.z += sw * .45;
+ vec3 w0 = (modelMatrix * vec4(ip, 1.)).xyz - uOrg; float hg = clamp(position.y + .5, 0., 2.), ph = uT * 1.6 + w0.x * .37 + w0.z * .29, sw = (sin(ph * (.7 + uWind * .3)) + sin(ph * 2.3 + 1.7) * .35) * uSW * hg * uWind; transformed.x += sw; transformed.z += sw * .45;
  // трава и кусты расступаются перед героем
  vec4 wv = vec4(transformed, 1.);
  #ifdef USE_INSTANCING
@@ -98,7 +98,7 @@ const SW = `#include <begin_vertex>
  wv = modelMatrix * wv; vec2 dd = wv.xz - uHP.xz; float dl = length(dd), pk = smoothstep(1.5, .2, dl) * hg * uSW * 9. * (1. - smoothstep(.5, 1.4, wv.y)); vec2 pd = dl > .001 ? dd / dl : vec2(0.); transformed.x += pd.x * pk * .55; transformed.z += pd.y * pk * .55; transformed.y -= pk * .18; }`
 const CF = `#include <color_fragment>
  { vec3 bc = diffuseColor.rgb; float mxc = max(bc.r, max(bc.g, bc.b)), mnc = min(bc.r, min(bc.g, bc.b)), sat = (mxc - mnc) / (mxc + .02);
-   vec3 n = abs(normalize(vDN)); float up = smoothstep(.6, .9, n.y), dd = 1. - smoothstep(uDF.x * .8, uDF.y, length(vDW - cameraPosition));
+   vec3 n = abs(normalize(vDN)); float up = smoothstep(.6, .9, n.y), dd = 1. - smoothstep(uDF.x * .8, uDF.y, length(vDW + uOrg - cameraPosition));
    vec3 P = floor(vDW * 8.) / 8. + 1. / 16.; vec2 A = P.xz * uDS * .25, S = (n.x > n.z ? P.zy : P.xy) * uDS * .5;
    vec4 tA = texture2D(uDT2, A), tS = texture2D(uDT2, S);
    float wG = smoothstep(.0, .07, bc.g - max(bc.r, bc.b) * .9), wR = smoothstep(.1, .28, bc.r - bc.g) * smoothstep(.15, .35, sat), wW = smoothstep(.04, .16, bc.r - bc.b) * (1. - wG) * (1. - wR), wS = (1. - smoothstep(.1, .3, sat)) * (1. - wG);
@@ -133,7 +133,7 @@ const NM = `#include <normal_fragment_maps>
  { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dHt), hy = dFdy(dHt); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * uBump * .55); }`
 const FS = `#include <map_fragment>
  float dHt = .5;
- { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW - cameraPosition));
+ { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW + uOrg - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
    float a0 = texture2D(uDT, A).r, b0 = texture2D(uDT, B).g, c0 = texture2D(uDT, C).g;
@@ -150,9 +150,9 @@ export function detailize(m, k) {
   if (m.transparent && !m.alphaTest) return
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump; s.uniforms.uToon = U.uToon; s.uniforms.uShT = U.uShT; s.uniforms.uHiT = U.uHiT
-    s.vertexShader = 'uniform float uT, uSW, uWind; uniform vec3 uHP; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
-    s.fragmentShader = TOON_HEAD + 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM).replace('#include <opaque_fragment>', TOON) }
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uOrg = U.uOrg; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump; s.uniforms.uToon = U.uToon; s.uniforms.uShT = U.uShT; s.uniforms.uHiT = U.uHiT
+    s.vertexShader = 'uniform float uT, uSW, uWind; uniform vec3 uHP, uOrg; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
+    s.fragmentShader = TOON_HEAD + 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump; uniform vec2 uDF; uniform vec3 uOrg; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM).replace('#include <opaque_fragment>', TOON) }
   m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true
 }
