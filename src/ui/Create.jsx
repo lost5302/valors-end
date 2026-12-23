@@ -56,7 +56,7 @@ export default function Create() {
           <ul className="abil">{Object.keys(STATS).map(k => <li key={k} className={k === C.main ? 'main' : ''}><span>{STATS[k]}</span><b>{h.st[k]}</b><i>{mod(h.st[k]) >= 0 ? '+' : ''}{mod(h.st[k])}</i></li>)}</ul>
           <p className="hint">Здоровье {d.hp}, мана {d.mp}, броня {d.ac}, попадание +{d.hit}</p></>}
       </form>}
-    <footer className="go"><div><button type="button" className="cta" onClick={begin}>{saved ? 'Играть' : 'Начать'}</button>{signed ? <button type="button" onClick={() => cloud.signOut()}>Выйти из аккаунта</button> : <><button type="button" className="tg" onClick={() => login('tg')}>Войти через Telegram</button><button type="button" onClick={() => login(saved ? 'up' : 'new')}>Регистрация по почте</button></>}</div><p>{saveNote(mode)}</p></footer>
+    <footer className="go"><div><button type="button" className="cta" onClick={begin}>{saved ? 'Играть' : 'Начать'}</button>{signed ? <button type="button" onClick={() => cloud.signOut()}>Выйти из аккаунта</button> : <><button type="button" className="tg" onClick={() => login('tg')}>Войти через Telegram</button><button type="button" onClick={() => login(saved ? 'up' : 'new')}>Регистрация по почте</button></>}</div><p>{saveNote(mode)} <button type="button" className="newslink" onClick={() => set({ news: true })}>Что нового</button></p></footer>
     {auth && <Auth way={auth} onClose={() => setAuth(null)} />}
   </div>
 }

@@ -8,6 +8,7 @@ import { resume, watchUpdates } from './net/update.js'
 import { MATS } from './game/loot.js'
 import { skins } from './ui/skins.js'
 import { logo } from './ui/logo.js'
+import NEWS from './news.json'
 import Create from './ui/Create.jsx'
 import Hud from './ui/Hud.jsx'
 import Battle, { Roll } from './ui/Battle.jsx'
@@ -35,11 +36,15 @@ function Conflict() {
   return <Panel title="Найдены два героя"><p>На аккаунте остаётся один. Выберите, кем продолжить: второй будет заменён.</p><ul className="list"><B h={c.rem} t="Из облака" /><B h={c.loc} t="С этого устройства" /></ul></Panel>
 }
 skins()
-// обновление: сверху плашка «вышло обновление», при перезапуске — экран «обновляем», после — «что нового»
+// обновление: сверху плашка «вышло обновление», при перезапуске — экран «обновляем», после — «игра обновлена». Нажать — список изменений
 function Upd() {
-  const u = use(s => s.upd); if (!u) return null
-  if (u.now) return <div className="updnow" role="alert"><b>Обновляем игру</b><p>Вышла новая версия. Через пару секунд всё перезапустится, и вы окажетесь на том же месте. Прогресс сохранён.</p>{u.msg && <small>Что нового: {u.msg}</small>}</div>
-  return <div className={'updbar' + (u.done ? ' done' : '')} role="status"><b>{u.done ? 'Игра обновлена' : 'Вышло обновление'}</b><span>{u.done ? (u.msg || 'Добро пожаловать обратно') : 'Включится само, когда вы выйдете из боя и закроете окна. Прогресс не пропадёт.'}</span>{!u.done && u.msg && <small>{u.msg}</small>}</div>
+  const u = use(s => s.upd), open = use(s => !!s.news); if (!u || open && !u.now) return null
+  if (u.now) return <div className="updnow" role="alert"><b>Обновляем игру</b><p>Вышла новая версия. Через пару секунд всё перезапустится, и вы окажетесь на том же месте. Прогресс сохранён.</p>{u.msg && <small>{u.msg}</small>}</div>
+  return <button type="button" className={'updbar' + (u.done ? ' done' : '')} onClick={() => set({ news: u.item ? [u.item] : true })}><b>{u.done ? 'Игра обновлена' : 'Вышло обновление'}{u.msg ? ': ' + u.msg : ''}</b><span>{u.done ? 'Нажмите, чтобы прочитать, что изменилось' : 'Включится само, когда вы выйдете из боя и закроете окна. Нажмите, чтобы прочитать, что нового'}</span></button>
+}
+function News() {
+  const n = use(s => s.news); if (!n) return null; const list = Array.isArray(n) ? n : NEWS.slice(0, 8)
+  return <Panel title="Что нового" onClose={() => set({ news: null })} skin="news">{list.map((e, k) => <article key={k}><h3>{e.t}</h3>{e.d && <small>{e.d}</small>}<ul>{e.i.map((x, i) => <li key={i}>{x}</li>)}</ul></article>)}{Array.isArray(n) && <button type="button" onClick={() => set({ news: true })}>Все обновления</button>}</Panel>
 }
 export default function App() {
   const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim), building = use(s => !!s.build && s.build.mode !== 'menu')
@@ -53,7 +58,7 @@ export default function App() {
     <canvas ref={cv} className="world" /><div ref={lb} className="labels" aria-hidden="true" />
     {screen === 'load' && !conflict && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Разжигаем фонари…</p></div>}
     {screen === 'nogl' && <div className="splash"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Браузер не дал запустить 3D (WebGL). Включите аппаратное ускорение или откройте игру в другом браузере.</p></div>}
-    <Upd />
+    <Upd /><News />
     {screen === 'create' && <Create />}
     {screen === 'kicked' && <div className="splash kicked"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Ваш аккаунт открыли на другом устройстве. Здесь игра остановлена, чтобы прогресс не раздвоился.</p><button className="cta" onClick={() => location.reload()}>Играть на этом устройстве</button></div>}
     {screen === 'game' && !battle && !dead && !cine && <Hud />}<Cine /><Swim />{screen === 'game' && !dead && <Coach />}{screen === 'game' && battle && <Battle />}
