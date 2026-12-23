@@ -36,8 +36,9 @@ const shake = v => { V.shake = max(V.shake, v) }
 const cine = (f, t = 4) => { V.cine = { f, t0: V.T, e: V.T + t }; ui({ cine: true }); return sec(t).then(() => { V.cine = null; ui({ cine: false }) }) }
 const fade = async f => { ui({ fade: true }); await sec(.7); await f(); await sec(.35); ui({ fade: false }) }
 
+export const allowed = h => !!h?.garden?.end
 export function open(from = 'river') {
-  if (V) return; const G = V_G, hero = G.hero, scene = new THREE.Scene(), low = E.gfx() === 'low' || E.soft(); sea.t = 0; sea.sw = .035; sea.rg.h = 0
+  if (V || !allowed(V_G.hero)) return; const G = V_G, hero = G.hero, scene = new THREE.Scene(), low = E.gfx() === 'low' || E.soft(); sea.t = 0; sea.sw = .035; sea.rg.h = 0
   const water = makeWater(low ? 76 : 118); scene.add(water); const heaven = new Heaven(scene, water)
   V = { scene, water, heaven, T: 0, wait: [], cam: new THREE.PerspectiveCamera(44, 1, .8, 900), camP: new THREE.Vector3(), camL: new THREE.Vector3(), cut: 1, shake: 0, crew: {}, bits: new Bits(scene, low ? 380 : 760), balls: [], barrels: [], spots: [], bolts: [], mode: 'boat', sayT: 0, camYaw: 0, low, ph: '', aim: 0, reload: 0, barrelCd: 0, brace: 0, keys: {}, crates: [], hero: heroRig(hero.race, hero.cls, appear(hero.race, hero.look), gearOf(hero)), pos: [1.6, 6.4], fps: 0 }
   const s = (V.p = { ship: makeShip('mine'), x: ANCHOR[0], z: ANCHOR[1], yaw: 0, v: 0, turn: 0, sail: 0, hp: 100, max: 100, y: 0, pit: 0, rol: 0, vy: 0, vp: 0, vr: 0, kick: 0 }); s.ship.sail = 0; scene.add(s.ship.g); for (let i = 0; i < 40; i++) s.ship.update(.1, 0)

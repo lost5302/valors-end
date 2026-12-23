@@ -41,5 +41,9 @@ export default function Sea() {
   </div>
 }
 const PARTS = [['river', 'С самого начала', 'Лодка, река и корабль в тумане. Минут десять'], ['ship', 'Открытое море', 'Сразу на палубе «Второго Утра»'], ['storm', 'Шторм', 'Четыре волны-стены подряд'], ['fight', 'Морской бой', 'Сторожевой корабль Царя и абордаж']]
-export const SeaPier = () => <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь через реку опущена. В лодке сидит Сом и смотрит на воду. «Сом дальше не рыбачит. Но отвезёт».</p><p className="hint">Проба новой главы. Добыча с абордажа настоящая, остальное не сохраняется.</p><ul className="list">{PARTS.map(([k, t, d], i) => <li className="item" key={k}><div><b>{t}</b><small>{d}</small></div><div className="acts"><button className={i ? '' : 'cta'} onClick={() => { SN.wake(); V.open(k) }}>Плыть</button></div></li>)}</ul></Panel>
+// Море открыто тем, кто закончил историю Сада (любая концовка)
+export function SeaPier() {
+  const h = use(s => s.hero); if (!V.allowed(h)) return <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь толщиной с руку перегородила реку от башни до башни. Лодка привязана, вода под ней чёрная. Рыбак Сом не оборачивается: «Рано. Сначала узнай, кто ты. Потом плыви».</p><p className="hint">{h?.garden ? 'Чтобы цепь опустили, закончите историю Сада Сброшенных Кож.' : 'Чтобы цепь опустили, пройдите третью землю, Сад Сброшенных Кож. Вход туда на южном краю Поля Тысячи Знамён.'}</p><button className="cta" onClick={() => set({ panel: null })}>Уйти</button></Panel>
+  return <Panel title="Царская цепь" onClose={() => set({ panel: null })}><p className="story">Цепь через реку опущена. В лодке сидит Сом и смотрит на воду. «Сом дальше не рыбачит. Но отвезёт».</p><p className="hint">Проба новой главы. Добыча с абордажа настоящая, остальное не сохраняется.</p><ul className="list">{PARTS.map(([k, t, d], i) => <li className="item" key={k}><div><b>{t}</b><small>{d}</small></div><div className="acts"><button className={i ? '' : 'cta'} onClick={() => { SN.wake(); V.open(k) }}>Плыть</button></div></li>)}</ul></Panel>
+}
 void S; void Gold
