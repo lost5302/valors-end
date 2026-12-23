@@ -80,7 +80,7 @@ function paintMotes(n) { const C = motes.geometry.attributes.color.array, L = cf
 // rain — 0..1, n — ночь 0..1, sunK — сила солнца в этом месте
 export function tick(dt, T, x, z, n, rain, px, fogCol) {
   if (!on || !scene) return
-  mist.position.set(Math.round(x), 0, Math.round(z)); for (const q of mist.children) { const u = q.material.uniforms; u.time.value = T % 2000; u.hp.value.set(x, z); u.k.value += ((cfg.mist * q.userData.k * (.2 + n * .8 + rain * .4)) - u.k.value) * Math.min(1, dt * .5); if (fogCol) u.col.value.copy(fogCol).lerp(cA.set(n > .5 ? '#8aa0d8' : '#f0e8dc'), .55) }
+  mist.position.set(Math.round(x), 0, Math.round(z)); for (const q of mist.children) { const u = q.material.uniforms; u.time.value = T % 2000; u.hp.value.set(x, z); u.k.value += ((cfg.mist * q.userData.k * (.2 + n * .8 + rain * .12)) - u.k.value) * Math.min(1, dt * .5); if (fogCol) u.col.value.copy(fogCol).lerp(cA.set(n > .5 ? '#8aa0d8' : '#f0e8dc'), .55) }
   if (pend) scatter(x, z)
   const day = 1 - n, wet = 1 - rain * .85
   // лучи: днём золотые, ночью — бледные лунные и реже

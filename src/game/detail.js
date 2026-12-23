@@ -33,6 +33,33 @@ function paint() {
   return img
 }
 
+// Вторая фактура, по материалу: R — булыжник с раствором, G — трава с цветочками, B — доски, A — кладка из кирпича
+function paint2() {
+  const r = rnd(913), M4 = Array.from({ length: 4 }, () => new Float32Array(N * N).fill(.5)), [cob, gr, pl, br] = M4
+  const at = (x, y) => (((y | 0) % N + N) % N) * N + (((x | 0) % N + N) % N), add = (A, x, y, v) => { const i = at(x, y); A[i] = Math.max(0, Math.min(1, A[i] + v)) }
+  // булыжник: ячейки Вороного, у каждого камня свой тон, светлая кромка сверху-слева, тёмный шов
+  const pts = Array.from({ length: 560 }, () => [r() * N, r() * N, (r() - .5) * .22])
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let d1 = 1e9, d2 = 1e9, k = 0, dx = 0, dy = 0
+    for (let i = 0; i < pts.length; i++) { let ex = pts[i][0] - x, ey = pts[i][1] - y; ex -= Math.round(ex / N) * N; ey -= Math.round(ey / N) * N; const d = ex * ex + ey * ey; if (d < d1) { d2 = d1; d1 = d; k = i; dx = ex; dy = ey } else if (d < d2) d2 = d }
+    const e = Math.sqrt(d2) - Math.sqrt(d1); let v = .55 + pts[k][2]; if (e < .9) v = .16; else if (e < 1.6) v = .34; else { const lit = (dx + dy) > 0 ? .09 : -.06; v += lit * Math.min(1, e / 3) } cob[y * N + x] = v }
+  for (let i = 0; i < 260; i++) add(cob, r() * N, r() * N, (r() - .5) * .16)
+  // трава: светлые и тёмные кочки, травинки, цветы (значение 1 — цветок, его цвет выбирает шейдер)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) gr[y * N + x] = .5
+  for (let i = 0; i < 220; i++) { const cx = r() * N, cy = r() * N, rr = 1 + r() * 2.6, b = (r() - .5) * .3; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= rr * rr) add(gr, cx + x, cy + y, b * (1 - Math.hypot(x, y) / (rr + 1))) }
+  for (let i = 0; i < 520; i++) { const x = r() * N, y = r() * N; add(gr, x, y, .14); add(gr, x, y + 1, -.1) }
+  for (let i = 0; i < 150; i++) { const x = r() * N | 0, y = r() * N | 0; gr[at(x, y)] = 1; if (r() < .4) gr[at(x + 1, y)] = 1 }
+  // доски: полосы по 4 пикселя, щели, волокна, сучки, гвоздики
+  for (let y = 0; y < N; y++) { const row = y >> 2, ph = (row * 37) % 13, tone = ((row * 7919) % 11) / 11 * .14 - .07; for (let x = 0; x < N; x++) { let v = .52 + tone + Math.sin((x + ph * 9) * .19 + Math.sin(x * .05 + row) * 2.5) * .05; if ((y & 3) === 3) v = .2; if ((x + row * 23) % 48 === 0) v = .24; pl[y * N + x] = v } }
+  for (let i = 0; i < 30; i++) { const x = r() * N, y = (r() * 32 | 0) * 4 + 1; add(pl, x, y, -.2); add(pl, x + 1, y, -.14); add(pl, x, y + 1, -.1) }
+  for (let row = 0; row < 32; row++) for (let x = (row * 23) % 48 + 2; x < N; x += 48) { add(pl, x, row * 4 + 1, .28) }
+  // кирпич: 8×4, ряды со сдвигом, раствор, у каждого кирпича свой тон и скол
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const row = y >> 2, off = row & 1 ? 4 : 0, bx = (x + off) >> 3, id = (bx * 73 + row * 151) % 97; let v = .5 + (id / 97 - .5) * .2; if ((y & 3) === 0 || ((x + off) & 7) === 0) v = .22; else if ((y & 3) === 1) v += .06; br[y * N + x] = v }
+  for (let i = 0; i < 70; i++) { const x = r() * N, y = r() * N; add(br, x, y, -.18); add(br, x + 1, y, -.1) }
+  const img = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) for (let c = 0; c < 4; c++) img[i * 4 + c] = M4[c][i] * 255
+  return img
+}
+let T2 = null
+export function detailTex2(aniso = 8) { if (T2) return T2; T2 = new THREE.DataTexture(paint2(), N, N, THREE.RGBAFormat); T2.wrapS = T2.wrapT = THREE.RepeatWrapping; T2.magFilter = THREE.NearestFilter; T2.minFilter = THREE.NearestMipmapLinearFilter; T2.generateMipmaps = true; T2.anisotropy = aniso; T2.needsUpdate = true; return T2 }
 export function detailTex(aniso = 8) {
   if (T) return T
   T = new THREE.DataTexture(paint(), N, N, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.NearestFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = aniso; T.needsUpdate = true; return T
@@ -43,7 +70,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) } }
+const U = { uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -69,6 +96,29 @@ const SW = `#include <begin_vertex>
  wv = instanceMatrix * wv;
  #endif
  wv = modelMatrix * wv; vec2 dd = wv.xz - uHP.xz; float dl = length(dd), pk = smoothstep(1.5, .2, dl) * hg * uSW * 9. * (1. - smoothstep(.5, 1.4, wv.y)); vec2 pd = dl > .001 ? dd / dl : vec2(0.); transformed.x += pd.x * pk * .55; transformed.z += pd.y * pk * .55; transformed.y -= pk * .18; }`
+const CF = `#include <color_fragment>
+ { vec3 bc = diffuseColor.rgb; float mxc = max(bc.r, max(bc.g, bc.b)), mnc = min(bc.r, min(bc.g, bc.b)), sat = (mxc - mnc) / (mxc + .02);
+   vec3 n = abs(normalize(vDN)); float up = smoothstep(.6, .9, n.y), dd = 1. - smoothstep(uDF.x * .8, uDF.y, length(vDW - cameraPosition));
+   vec3 P = floor(vDW * 8.) / 8. + 1. / 16.; vec2 A = P.xz * uDS * .25, S = (n.x > n.z ? P.zy : P.xy) * uDS * .5;
+   vec4 tA = texture2D(uDT2, A), tS = texture2D(uDT2, S);
+   float wG = smoothstep(.0, .07, bc.g - max(bc.r, bc.b) * .9), wR = smoothstep(.1, .28, bc.r - bc.g) * smoothstep(.15, .35, sat), wW = smoothstep(.04, .16, bc.r - bc.b) * (1. - wG) * (1. - wR), wS = (1. - smoothstep(.1, .3, sat)) * (1. - wG);
+   float fl = step(.96, tA.g) * wG * up; float tv = (tA.r - .5) * wS * 1.2 + (min(tA.g, .8) - .5) * wG * 1.4 * (1. - fl);
+   float sv = (tS.a - .5) * (wS * .75 + wR) + (tS.b - .5) * wW;
+   float v2 = mix(sv, tv, up), k2 = uDK * dd * 1.25;
+   diffuseColor.rgb *= 1. + v2 * k2 * 3.;
+   // большие цветовые пятна: трава то желтеет, то синеет, земля то рыжая, то серая, камень то лиловый, то зеленоватый
+   float cn = texture2D(uCL, vDW.xz * .021 + .13).r * .65 + texture2D(uCL, vDW.xz * .057).r * .35; cn = smoothstep(.25, .75, cn); float ck = clamp(uDK * 1.6, 0., 1.);
+   diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.16, 1.1, .74), vec3(.8, 1.0, 1.1), cn), wG * ck * .85);
+   diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.12, .96, .82), vec3(.9, .94, 1.02), cn), wW * up * ck * .8);
+   diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.06, .96, 1.1), vec3(.94, 1.04, .94), cn), wS * ck * .7);
+   // цветы в траве: красные, жёлтые, белые, голубые
+   if (fl > .5) { float hh = fract(sin(dot(floor(P.xz * 4.), vec2(12.9898, 78.233))) * 43758.5); vec3 fc = hh < .3 ? vec3(.95, .3, .3) : hh < .55 ? vec3(1., .85, .3) : hh < .8 ? vec3(.98, .96, .9) : vec3(.5, .7, 1.); diffuseColor.rgb = mix(diffuseColor.rgb, fc * (.6 + mxc * .5), .85 * dd); }
+   // мох в швах камня и у самой земли
+   if (uMoss > 0.) { float mo = up * wS * smoothstep(.36, .2, tA.r) + (1. - up) * wS * (1. - smoothstep(.0, .7, vDW.y)) * smoothstep(.45, .3, tS.a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .36, .16) * (.7 + mxc * .6), clamp(mo * uMoss * .8 * dd, 0., .75)); }
+   // дождь: всё темнеет и становится насыщеннее, на земле собираются лужи
+   if (uWet > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.25)) * .78, uWet * (.4 + up * .6)); } }`
+const EM = `#include <emissivemap_fragment>
+ if (uWet > .01) { vec3 n2 = normalize(vDN); if (n2.y > .9) { vec2 pq = floor(vDW.xz * 16.) / 16. * .05; float pm = texture2D(uCL, pq).r * .7 + texture2D(uCL, pq * 2.7 + .3).r * .3; pm = smoothstep(.56, .64, pm) * uWet; vec2 ce = floor(vDW.xz * .9); float hs = fract(sin(dot(ce, vec2(12.99, 78.23))) * 43758.5), rr = fract(uT * .7 + hs), ring = smoothstep(.05, 0., abs(length(fract(vDW.xz * .9) - .5 - (hs - .5) * .3) - rr * .45)) * (1. - rr); totalEmissiveRadiance += vec3(.025, .035, .06) * pm + vec3(.16, .2, .28) * ring * pm * .5; diffuseColor.rgb *= 1. - pm * .62; } }`
 const FS = `#include <map_fragment>
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
@@ -87,10 +137,10 @@ export function detailize(m, k) {
   if (m.transparent && !m.alphaTest) return
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss
     s.vertexShader = 'uniform float uT, uSW; uniform vec3 uHP; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
-    s.fragmentShader = 'uniform sampler2D uDT, uCL; uniform float uDS, uDK, uT, uCO, uCZ; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS) }
+    s.fragmentShader = 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss; uniform vec2 uDF; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM) }
   m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true
 }
-export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); U.uCL.value = cloudTex(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }
+export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); U.uDT2.value = detailTex2(aniso); U.uCL.value = cloudTex(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }
