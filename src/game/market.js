@@ -55,16 +55,16 @@ const own = cls => R.CLASSES[cls].weapon
 // первый взгляд решает: у прилавков лежит то, что подходит герою, а запас меняется раз в десять минут
 const shelves = {}
 export function stock(kind, h, land = 3) {
-  const key = kind; const s = shelves[kind]; if (s && s.lvl === h.lvl && s.id === h.id && Date.now() - s.t < 6e5) return s.items; const was = R.where.land; R.where.land = land; let items
-  const wear = (gen, n) => { const l = []; for (let i = 0; i < 200 && l.length < n; i++) { const rar = Math.min(3, R.rollRarity(14)), id = pickWear(gen, h.cls, rar, Math.random, land); if (!l.some(x => x.icon === id)) l.push(R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), rar, id)) } return l }
-  kind = { psail: 'scale', panchor: 'blade', plost: 'gems' }[kind] || kind; try { items = kind === 'hunt' ? wear('armor', 8) : kind === 'sut' ? [...wear('armor', 5), ...[own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 7).map(b => R.makeItem(h.lvl, Math.max(1, Math.min(3, R.rollRarity(16))), b))] : kind === 'blade' ? [own(h.cls), own(h.cls), own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 10).map(b => R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), Math.max(1, Math.min(3, R.rollRarity(20))), b)) : kind === 'scale' ? wear('armor', 12) : wear('amulet', 6) } finally { R.where.land = was }
-  items.sort((a, b) => a.price - b.price); shelves[key] = { lvl: h.lvl, id: h.id, t: Date.now(), items }; return items
+  const key = kind; const s = shelves[kind]; if (s && s.lvl === h.lvl && s.id === h.id && s.land === h.land && Date.now() - s.t < 6e5) return s.items; const top = Math.max(land, h.land || 1), rq = () => R.shopRars(h.lvl, 1)[0]; const was = R.where.land; R.where.land = land; let items
+  const wear = (gen, n) => { const l = []; for (let i = 0; i < 200 && l.length < n; i++) { const rar = rq(), id = pickWear(gen, h.cls, rar, Math.random, land); if (!l.some(x => x.icon === id)) l.push(R.tune(R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), rar, id), top)) } return l }
+  kind = { psail: 'scale', panchor: 'blade', plost: 'gems' }[kind] || kind; try { items = kind === 'hunt' ? wear('armor', 8) : kind === 'sut' ? [...wear('armor', 5), ...[own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 7).map(b => R.tune(R.makeItem(h.lvl, rq(), b), top))] : kind === 'blade' ? [own(h.cls), own(h.cls), own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 10).map(b => R.tune(R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), rq(), b), top)) : kind === 'scale' ? wear('armor', 12) : wear('amulet', 6) } finally { R.where.land = was }
+  items.sort((a, b) => a.price - b.price); shelves[key] = { lvl: h.lvl, id: h.id, land: h.land, t: Date.now(), items }; return items
 }
 export const taken = (kind, it) => { const s = shelves[kind]; if (s) s.items = s.items.filter(x => x !== it) }
 // шесть клинков на день, по одному каждого рода, чтобы нашлось любому классу
 const KIN = [['sword'], ['dagger'], ['axe', 'mace', 'spear', 'hammer', 'scythe', 'glaive'], ['bow', 'crossbow'], ['staff', 'wand']]
 export function rarities(d = day()) { const r = seeded(d * 7919 + 13), ids = deck(Object.keys(SNAKE_RELICS), r), o = KIN.map(k => ids.find(i => k.includes(RELICS[i].kind))).filter(Boolean); return [...o, ...ids.filter(i => !o.includes(i))].slice(0, 6) }
-export const rarePrice = (h, id) => R.buyPrice(h, Math.round((12 + h.lvl * 7) * 24))
+export const rarePrice = (h, id) => R.buyPrice(h, Math.round((12 + h.lvl * 7) * 70 * R.landPower(3)))
 // масла: чем хитрее, тем дороже
 const DEAR = { gold: 2.2, king: 2, leech: 1.6, eel: 1.6, dream: 1.5 }
 export const oilPrice = (h, k) => R.buyPrice(h, Math.round((46 + h.lvl * 6) * (DEAR[k] || 1)))
@@ -73,7 +73,7 @@ export const OIL_IDS = Object.keys(OILS)
 const PLAIN = Object.entries(SNAKE_MATS).filter(([, m]) => m.lvl <= 10).map(([k]) => k)
 export const rate = (id, d = day()) => { let n = 0; for (const c of id) n = (n * 31 + c.charCodeAt(0)) | 0; return Math.round((.7 + seeded(n + d * 101)() * .9) * 20) / 20 }
 export const mats = (d = day()) => deck(PLAIN, seeded(d * 31 + 7)).slice(0, 7).map((id, i) => ({ id, n: 4 + (i * 3 + d) % 5 }))
-export const matBuy = (h, id) => R.buyPrice(h, Math.ceil(L.matPrice(id) * rate(id) * 3)), matSell = id => Math.max(1, Math.round(L.matPrice(id) * rate(id)))
+export const matBuy = (h, id) => R.buyPrice(h, Math.ceil(L.matPrice(id) * rate(id) * 3)), matSell = id => Math.max(1, Math.round(L.matPrice(id) * rate(id) * .5))
 export const bought = (h, key) => (h.mkt?.d === day() && h.mkt.b?.[key]) || 0
 export const note = (h, key, n = 1) => { if (h.mkt?.d !== day()) h.mkt = { d: day(), b: {} }; h.mkt.b[key] = (h.mkt.b[key] || 0) + n }
 // ─── Торг ───  один раз в день с каждым продавцом: кость и обаяние против упрямства

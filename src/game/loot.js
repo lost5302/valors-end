@@ -56,6 +56,8 @@ export function drop(kind, cls, luck = 1) {
 export const count = (h, id) => h.mats?.[id] || 0
 export const add = (h, id, n) => { h.mats ||= {}; const v = Math.max(0, Math.min(9999, count(h, id) + n)); if (v) h.mats[id] = v; else delete h.mats[id] }
 const COMMON = new Set(['mask', 'moonsteel', 'bloodvial', 'crest', 'flagcloth', 'ore', 'cog', 'runestone', 'scale', 'hymn'])
+// скупщик даёт за материал половину цены: рыба идёт по полной, это заработок рыбака
+export const matSell = id => (MATS[id].fish ? matPrice(id) : Math.max(1, Math.round(matPrice(id) * .5)))
 export const matPrice = id => MATS[id].fish ? FISH[MATS[id].fish].price : 2 + MATS[id].lvl * 3 + (MATS[id].lvl > 5 && !COMMON.has(id) ? 60 : 0)
 
 // ─── Мастерская ───

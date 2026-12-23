@@ -24,8 +24,8 @@ export function drop(key) { const e = L.get(key); if (e) { e.scene.remove(e.rig.
 export function clear() { for (const k of [...L.keys()]) drop(k) }
 export function follow(scene, key, own, pos, dt, W, o = {}) {
   let e = L.get(key); const id = own && own.join(); if (e && (e.id !== id || e.scene !== scene)) { drop(key); e = null } if (!own) return
-  if (!e) { const rig = creature(own[0]), s = AGE[own[1]][2]; rig.g.scale.multiplyScalar(s); rig.g.position.set(pos.x - .9, 0, pos.z + .5); scene.add(rig.g); L.set(key, e = { id, rig, scene, w: Math.random() * 6, t: 0 }) }
-  const g = e.rig.g; g.visible = !o.hide; if (o.hide) return; const q = g.position, a = (o.yaw || 0) + Math.PI + .7, tx = pos.x + Math.sin(a) * (o.gap || 1.25), tz = pos.z + Math.cos(a) * (o.gap || 1.25), dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz)
+  if (!e) { const rig = creature(own[0]), s = o.size || AGE[own[1]][2]; rig.g.scale.multiplyScalar(s); rig.g.position.set(pos.x - .9, 0, pos.z + .5); scene.add(rig.g); L.set(key, e = { id, rig, scene, w: Math.random() * 6, t: 0 }) }
+  const g = e.rig.g; g.visible = !o.hide; if (o.hide) return; const q = g.position, a = (o.yaw || 0) + Math.PI + (o.ang ?? .7), tx = pos.x + Math.sin(a) * (o.gap || 1.25), tz = pos.z + Math.cos(a) * (o.gap || 1.25), dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz)
   if (d > 9) { q.x = tx; q.z = tz } let v = 0; if (d > (o.tight ? .12 : .45)) { v = Math.min(7.5, d * 3.4); const k = Math.min(1, v * dt / d); q.x += dx * k; q.z += dz * k; e.rig.face(Math.atan2(dx, dz)) } else if (o.look !== undefined) e.rig.face(o.look); else if ((e.t -= dt) < 0) { e.t = 2 + Math.random() * 4; e.rig.face(Math.random() * 6.28) } e.rig.update(dt, v > .4 ? 4 : 0); void W; return e
 }
 export const rigOf = key => L.get(key)?.rig
