@@ -31,7 +31,7 @@ export function Pad() { // экранные стрелки: можно вест�
     <A c="u" l="Вверх" a={on.z === -1} d="M3 1h1v1h1v1h1v1h1v1H0V4h1V3h1V2h1z" /><A c="l" l="Влево" a={on.x === -1} d="M1 3v1h1v1h1v1h1v1h1V0H4v1H3v1H2v1z" /><A c="r" l="Вправо" a={on.x === 1} d="M6 3v1H5v1H4v1H3v1H2V0h1v1h1v1h1v1z" /><A c="d" l="Вниз" a={on.z === 1} d="M3 6h1V5h1V4h1V3h1V2H0v1h1v1h1v1h1z" /></div>
 }
 const CLOUD = { idle: 'Сохранение на устройстве', guest: 'Сохранение на устройстве', ok: 'Сохранено в облаке', saving: 'Сохраняю в облако', offline: 'Нет связи, копия на устройстве' }
-function Chat() {
+export function Chat() {
   const list = use(s => s.chat), [t, setT] = useState(''), end = useRef(); useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [list.length])
   return <form className="chat" onSubmit={e => { e.preventDefault(); cloud.say(t); setT('') }}><div className="msgs">{list.length ? list.map(m => <p key={m.id} className={m.me ? 'me' : ''}><b>{m.n}</b> {m.t}</p>) : <p className="hint">Пока тихо. Вас услышат все, кто сейчас в игре.</p>}<i ref={end} /></div><div><input id="chat-in" aria-label="Сообщение" maxLength={120} autoComplete="off" value={t} onChange={e => setT(e.target.value)} placeholder="Сказать вслух" /><button disabled={!t.trim()}>Сказать</button></div></form>
 }

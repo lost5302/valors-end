@@ -56,6 +56,7 @@ import * as PET from './pet.js'
 import * as BS from './beasts.js'
 import { hutLand } from './kindle.js'
 import * as SEA from '../sea/voyage.js'
+import * as FL from '../sea/fleet.js'
 import { buildPort, portSteps } from '../sea/port.js'
 import * as HB from '../sea/portplay.js'
 import * as IS from '../sea/isleplay.js'
@@ -253,7 +254,7 @@ export function tick(dt) {
   if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && !swim && G.W && !(G.W.water?.(G.pos.x, G.pos.z) < .1 && S.loc === 'garden') && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
   DETAIL.uT.value = (DETAIL.uT.value + dt) % 10000
   IN.tick(dt)
-  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); GP.watch(); void HB.watch(); void IS.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
+  if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); GP.watch(); void HB.watch(); void IS.watch(); FL.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp
     if (!W.blocked(nx, G.pos.z)) G.pos.x = nx; if (!W.blocked(G.pos.x, nz)) G.pos.z = nz
@@ -294,8 +295,10 @@ export function tick(dt) {
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
   lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = look?.near ? 6 : 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = lampK * l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
-  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), dk: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
+  if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; cloud.sendState?.(myState()) }
 }
+// всё, что другие игроки должны знать обо мне
+const myState = o => { const h = G.hero; return { n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), dk: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) , ...FL.extra(), ...o } }
 // цвет каждого места: [тени, свет, насыщенность]; погода подмешивает своё
 const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], isle: ['#143a68', '#fff2cc', 1.16], abyss: ['#02303a', '#a8fff0', 1.1], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
   w_snow: ['#5878b8', '#f4f8ff', .82], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .78], w_rain: ['#2a3a58', '#d8e4f8', .88], w_fog: ['#506070', '#e8ecf0', .8], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
@@ -401,13 +404,13 @@ function die(dt) {
 
 // ─── Пошаговый бой: игрок бросает, потом бросает враг ───
 function battle(m, joined) {
-  if (!joined && !m.duel && S.loc !== 'sea_deck') { const p = CO.taken(m); if (p && CO.enter(p)) return }
+  if (!joined && !m.duel && (S.loc !== 'sea_deck' || G.deck?.key)) { const p = CO.taken(m); if (p && CO.enter(p)) return }
   const W = G.W, mob = (m.st ||= Object.assign(R.makeMob(m.kind, m.lvl), { dungeon: S.loc === 'dungeon' })), gp = m.g.position, off = R.MOBS[m.kind].size > 4.8 ? 3.1 : mob.boss ? 2.15 : 1.75, mid = [(G.pos.x + gp.x) / 2, (G.pos.z + gp.z) / 2]
   let spot = m.spot; if (!spot) for (const c of [mid, [G.pos.x, G.pos.z], [gp.x, gp.z]]) { for (const [dx, dz, dir] of [[off, 0, 2], [0, -off, 1]]) if (!W.blocked(c[0] - dx, c[1] - dz, .35) && !W.blocked(c[0] + dx, c[1] + dz, .35)) { spot = { c, dx, dz, dir }; break } if (spot) break }
   spot ||= { c: mid, dx: (gp.x - G.pos.x) / 2, dz: (gp.z - G.pos.z) / 2, dir: 2 }
   const hp = [spot.c[0] - spot.dx, spot.c[1] - spot.dz], mp = [spot.c[0] + spot.dx, spot.c[1] + spot.dz]; if (joined) G.pos.set(hp[0], 0, hp[1]); const ay = Math.atan2(mp[0] - hp[0], mp[1] - hp[1]); heroM.g.position.set(hp[0], 0, hp[1]); heroM.face(ay); m.rig.face(ay + Math.PI); m.rig.play('roar', 1.1); gp.set(mp[0], 0, mp[1])
   G.back = [G.pos.x, G.pos.z]; G.bs = PK.opening(G.hero, mob); G.hurt = false; G.bh = hp; G.bm = mp; G.keys.clear(); G.pad.x = G.pad.z = 0
-  W.clearView?.(spot.c[0], spot.c[1]); set({ panel: null, battle: { ref: m, mob: { ...mob }, cx: spot.c[0], cz: spot.c[1], phase: 'player', log: [`${mob.name}, уровень ${mob.lvl}. Ваш ход`], st: { ...G.bs } } }); sfx('hurt'); buzz('medium'); if (!joined && !mob.dummy && PT.size() && S.loc !== 'sea_deck') CO.open(m, spot)
+  W.clearView?.(spot.c[0], spot.c[1]); set({ panel: null, battle: { ref: m, mob: { ...mob }, cx: spot.c[0], cz: spot.c[1], phase: 'player', log: [`${mob.name}, уровень ${mob.lvl}. Ваш ход`], st: { ...G.bs } } }); sfx('hurt'); buzz('medium'); if (!joined && !mob.dummy && PT.size() && (S.loc !== 'sea_deck' || G.deck?.key)) CO.open(m, spot)
 }
 const bset = p => set(s => ({ battle: s.battle && { ...s.battle, ...p, log: p.say ? [...s.battle.log.slice(-5), p.say] : s.battle.log }, hero: { ...G.hero } }))
 // ─── Постановка боя ───
@@ -573,8 +576,8 @@ export function closeLoot() { const l = S.loot; set({ loot: null }); if (l?.kind
 
 // ─── Море ───
 let boarding = null
-async function ashore(won) { const b = boarding; if (!b) return void travel('forest'); boarding = null; G.hero.hp = Math.max(G.hero.hp, Math.round(R.derive(G.hero).hp * (won ? .5 : 1))); await travel(b.loc, { at: b.at }); G.sea = b.sea; set({ sea: { ...S.sea, board: false } }); b.r(won) }
-SEA.link(G, { seam: () => seam, heroRig: () => heroM, deed: k => HB.deed(k).forEach(q => toast(q.msg, 'good')), port: async () => { const h = G.hero; (h.sea ||= {}).port = 1; commit(true); await travel('port') }, gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
+async function ashore(won) { const b = boarding; if (!b) return void travel('forest'); boarding = null; G.hero.hp = Math.max(G.hero.hp, Math.round(R.derive(G.hero).hp * (won ? .5 : 1))); await travel(b.loc, { at: b.at }); G.sea = b.sea; G.deck = null; set({ sea: { ...S.sea, board: false } }); b.r(won) }
+SEA.link(G, { me: o => myState(o), loc: () => cloud.setLoc(S.loc), wait: ms => wait(ms), free: () => E.free(), kick: () => E.kick(), unboard: won => ashore(won), seam: () => seam, heroRig: () => heroM, deed: k => HB.deed(k).forEach(q => toast(q.msg, 'good')), port: async () => { const h = G.hero; (h.sea ||= {}).port = 1; commit(true); await travel('port') }, gfx: () => gfx, soft: () => soft, mood: () => { if (post) post.m.uniforms.mood.value = 1 },
   save: () => commit(), travel: (...a) => travel(...a), xp: n => { const h = G.hero, k = R.gainXp(h, n); if (k) toast(`Уровень ${h.lvl}!`, 'good', 'star'); commit() },
   board: spec => new Promise(async r => { G.deck = spec || null; boarding = { r, sea: G.sea, loc: S.loc, at: [G.pos.x, G.pos.z] }; G.sea = null; post.m.uniforms.mood.value = 1; const d = R.derive(G.hero); G.hero.hp = d.hp; G.hero.mp = d.mp; set({ sea: { ...S.sea, board: true } }); await travel('sea_deck') }),
   spoils: () => { const n = 60 + G.hero.lvl * 12; G.hero.gold += n; commit(); toast(`С воды подобрали ${n} золота`, 'good') } })
@@ -582,10 +585,10 @@ SEA.link(G, { seam: () => seam, heroRig: () => heroM, deed: k => HB.deed(k).forE
 // ─── Другие игроки ───
 export function setPeers(list) {
   if (!scene) return // игроки уже слышны, а мир ещё не открыт
-  PT.hear(list)
+  FL.hear(list); PT.hear(list)
   const seen = new Set()
   for (const p of list) {
-    if (p.l !== S.loc || S.loc === 'sea_deck' || (p.l === 'dungeon' && (!X.runKey() || p.rn !== X.runKey())) || seen.size > 40) continue; seen.add(p.id); let e = G.peers.get(p.id)
+    if (p.l !== S.loc || S.loc === 'sea_deck' && (!G.deck?.key || p.bk !== G.deck.key) || (p.l === 'dungeon' && (!X.runKey() || p.rn !== X.runKey())) || seen.size > 40) continue; seen.add(p.id); let e = G.peers.get(p.id)
     const ek = JSON.stringify([p.e, p.a]); if (e && (e.r !== p.r || e.c !== p.c || e.ek !== ek)) { scene.remove(e.g); G.peers.delete(p.id); e = null }
     if (!e) { const q = heroRig(p.r, p.c, appear(p.r, p.a), p.e); e = { g: q.g, rig: q, r: p.r, c: p.c, ek }; e.g.position.set(p.x, 0, p.z); scene.add(e.g); G.peers.set(p.id, e) }
     e.p = p; e.say = p.say

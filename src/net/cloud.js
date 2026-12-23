@@ -6,6 +6,7 @@ import { S, set, toast } from '../store.js'
 import { RACES, CLASSES, MOBS, validHero, newer, uid } from '../game/rules.js'
 import { DELVES } from '../game/delve.js'
 import { clean as cleanCoop } from '../game/coop.js'
+import { clean as cleanSea, cleanDeck } from '../sea/fleet.js'
 import { cleanLook } from '../game/looks.js'
 import { titleOf, stat } from '../game/journal.js'
 import { CLOAK } from '../game/loot.js'
@@ -35,6 +36,7 @@ function cleanPeer(id, p) {
   const o = { id, t0: p, n: str(p.n, 16) || 'Без имени', g: str(p.g, 5), r: p.r, c: p.c, v: Math.max(1, Math.min(99, p.v | 0)), l: p.l, x: Math.max(-120, Math.min(120, p.x)), z: Math.max(-120, Math.min(120, p.z)), d: [0, 1, 2, 3].includes(p.d) ? p.d : 0, b: p.b ? 1 : 0 }
   const gi = (v, ok) => (Array.isArray(v) && ok.includes(v[0]) ? [v[0], Math.max(0, Math.min(4, v[1] | 0))] : null); if (p.e && typeof p.e === 'object') o.e = { w: gi(p.e.w, WEAPS), a: gi(p.e.a, BODIES), m: Number.isInteger(p.e.m) ? Math.max(0, Math.min(4, p.e.m)) : null }
   if (Array.isArray(p.lb) && typeof p.lb[0] === 'string') o.lb = [str(p.lb[0], 12), p.lb[1] ? 1 : 0, Number.isInteger(p.lb[2]) ? p.lb[2] : 0, Array.isArray(p.lb[3]) ? p.lb[3].slice(0, 6).map(x => str(x, 16)) : null]; if (typeof p.rn === 'string') { o.rn = str(p.rn, 20); o.dk = p.dk ? 1 : 0 }
+  if (p.sh) { const q = cleanSea(p.sh); if (q) o.sh = q } if (typeof p.bk === 'string') o.bk = str(p.bk, 24); if (p.bd) { const q = cleanDeck(p.bd); if (q) o.bd = q } if (Array.isArray(p.sg) && Number.isInteger(p.sg[0])) o.sg = [p.sg[0], str(p.sg[1], 20)]
   if (typeof p.ac === 'string') o.ac = str(p.ac, 12)
   o.a = cleanLook(p.a); o.i = str(p.i, 16); o.f = p.f ? 1 : 0; if (typeof p.tt === 'string' && titleOf(p.tt)) o.tt = p.tt; if (p.du && typeof p.du === 'object' && !Array.isArray(p.du)) o.du = p.du; if (p.tr && typeof p.tr === 'object' && !Array.isArray(p.tr)) o.tr = p.tr; if (o.e && typeof p.e.c === 'string' && (Object.hasOwn(CLOAK, p.e.c) || WEAR[p.e.c]?.slot === 'cloak')) o.e.c = p.e.c; if (o.e && Array.isArray(p.e.t)) o.e.t = ['head', 'hands', 'legs', 'amulet'].map((s, i) => typeof p.e.t[i] === 'string' && Object.hasOwn(WEAR, p.e.t[i]) && WEAR[p.e.t[i]].slot === s ? p.e.t[i] : 0); if (Number.isFinite(p.vr)) o.vr = p.vr
   const m = p.m; if (Array.isArray(m) && Number.isFinite(m[0]) && m[1]) { const last = said.get(id); if (last?.ts !== m[0]) { said.set(id, { ts: m[0], text: str(m[1], 120), at: Date.now() }); if (last || Date.now() - m[0] < 30000) chat(o.n, str(m[1], 120)) } }

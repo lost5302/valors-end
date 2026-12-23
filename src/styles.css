@@ -490,6 +490,12 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .fade.deep{background:radial-gradient(120% 90% at 50% 20%,#1c6a7c 0,#0a2836 62%,#061a26 100%);transition:opacity .7s}.fade.deep::after{content:'';position:absolute;inset:-20% 0;background-image:radial-gradient(circle at 23% 31%,#c8f4f4aa 0 3px,transparent 4px),radial-gradient(circle at 71% 64%,#c8f4f466 0 6px,transparent 7px),radial-gradient(circle at 48% 12%,#c8f4f488 0 2px,transparent 3px),radial-gradient(circle at 12% 82%,#c8f4f444 0 9px,transparent 10px);background-size:137px 260px,211px 260px,83px 130px,307px 260px;animation:bubl 1.6s linear infinite}@keyframes bubl{to{transform:translateY(-260px)}}
 .sskip{position:absolute;right:14px;bottom:calc(20px + var(--sab));z-index:3}
 @media(prefers-reduced-motion:reduce){.fade.deep::after{animation:none}}
+
+.stags{position:absolute;inset:0;pointer-events:none;overflow:hidden}.stags div{position:absolute;left:0;top:0;width:0;display:grid;justify-items:center;white-space:nowrap;font-family:var(--pf);text-shadow:0 2px 0 #0d090f,0 0 6px #0d090fcc;color:#ffe9b8}.stags b{font:700 22px/1 var(--pf)}.stags small{font:600 16px/1.1 var(--pf);color:#cfe4ee}.stags .mate small,.stags .mate b{color:#a8f0b0}.stags q{quotes:none;font:600 17px/1.15 var(--pf);color:#17121d;background:#ffe9b8;padding:4px 9px;margin-bottom:4px;max-width:230px;white-space:normal;text-align:center;text-shadow:none}.stags q:empty{display:none}
+.seamates .squad{top:calc(112px + var(--sat))}.seaui .chat{z-index:7}.snav button{position:relative}.snav em{position:absolute;right:-4px;top:-6px;background:#c8323a;color:#fff;font:700 14px/1 var(--pf);padding:3px 5px}
+@media(max-width:560px){.isfree .snav{flex-wrap:wrap;max-width:96px}.snav:has(button:nth-of-type(3)) .swant{top:102px}}
+
+.war .seamates .squad{top:calc(172px + var(--sat))}@media(max-width:560px){.war .seamates .squad li:nth-child(n+3){display:none}}
 /* наёмники */
 .hr-card{display:flex;gap:10px;align-items:flex-start;padding:10px;margin:8px 0;border:1px solid #c8963c55;border-radius:10px;background:linear-gradient(135deg,#2a1e14cc,#1a1410cc)}
 .hr-card.r2{border-color:#7ad0ff77;box-shadow:0 0 10px #7ad0ff22 inset}.hr-card.r3{border-color:#ffb03a;box-shadow:0 0 14px #ffb03a44 inset,0 0 10px #ffb03a33}

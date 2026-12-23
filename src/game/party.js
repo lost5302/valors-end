@@ -13,6 +13,7 @@ import { G, E } from './engine.js'
 import * as X from './expedition.js'
 import { ME } from './arena.js'
 import * as CO from './coop.js'
+import * as FL from '../sea/fleet.js'
 import { DELVES } from './delve.js'
 import { hutLand } from './kindle.js'
 import { cloud } from '../net/cloud.js'
@@ -26,7 +27,7 @@ export const key = () => id
 // можно ли играть вместе: без входа друг друга не видно
 export const net = () => cloud.api.mode !== 'local' || !!window.__lan
 const live = m => now() - m.at < LIVE
-const show = () => { const l = [...mates.values()].map(m => ({ i: m.p.i, n: m.p.n, v: m.p.v, r: m.p.r, a: m.p.a, c: m.p.c, hp: m.p.pt.hp, mh: m.p.pt.mh, l: m.p.l, fl: m.p.pt.q?.[2] || 0, d: m.p.pt.q?.[0], b: m.p.b, prep: m.p.lb?.[0] || 0, on: live(m) })), j = JSON.stringify([id, l]); if (j !== show.j) { show.j = j; set({ party: id ? { id, list: l } : null }) } }
+const show = () => { const l = [...mates.values()].map(m => ({ i: m.p.i, n: m.p.n, v: m.p.v, r: m.p.r, a: m.p.a, c: m.p.c, hp: m.p.pt.hp, mh: m.p.pt.mh, l: m.p.l, fl: m.p.pt.q?.[2] || 0, d: m.p.pt.q?.[0], b: m.p.b, prep: m.p.lb?.[0] || 0, sc: m.p.l === 'sea' ? m.p.sh?.c || m.i || m.p.i : 0, on: live(m) })), j = JSON.stringify([id, l]); if (j !== show.j) { show.j = j; set({ party: id ? { id, list: l } : null }) } }
 const keep = () => { try { id ? localStorage.setItem(KEY, JSON.stringify({ id, t: now() })) : localStorage.removeItem(KEY) } catch { } }
 export function join(k, quiet) { if (!/^[a-z0-9]{6,24}$/.test(k || '') || id === k) return; if (id) leave(1); id = k; since = now(); mates.clear(); heard.clear(); ev = []; cloud.api.party?.(id); keep(); show(); if (!quiet) { sfx('key'); buzz('good') } }
 export function create() { if (!net()) return need(); if (!id) { join(newId()); toast('Группа собрана. Позовите друзей', 'good') } return id }
@@ -57,10 +58,10 @@ export function state() {
 export function hear(list) {
   if (S.screen !== 'game') return; const fresh = new Set()
   for (const p of list) {
-    if (p.pi?.to === ME && !S.partyAsk && p.pi.id !== id && !off.includes(p.pi.id + p.i) && !S.battle && p.l === S.loc) { set({ partyAsk: { id: p.pi.id, from: p.i, n: p.n, v: p.v, r: p.r, a: p.a, t: now() } }); sfx('crit'); buzz('good') }
+    if (p.pi?.to === ME && !S.partyAsk && p.pi.id !== id && !off.includes(p.pi.id + p.i) && !S.battle && p.l === (G.sea ? 'sea' : S.loc)) { set({ partyAsk: { id: p.pi.id, from: p.i, n: p.n, v: p.v, r: p.r, a: p.a, t: now() } }); sfx('crit'); buzz('good') }
     if (!id || p.pt?.id !== id || !p.i || p.i === ME) continue; const o = mates.get(p.i); if (o && o.p.t0 === p.t0) continue; fresh.add(p.i)
     if (!o) { for (const [k, m] of mates) if (m.p.n === p.n && !live(m)) mates.delete(k); if (mates.size >= MAX - 1) { if (now() - since < 6000) { leave(1); toast('Эта группа уже полна: в ней четверо', 'warn'); return } continue } toast(`${p.n} в группе`, 'good', 'hands'); sfx('level') }
-    mates.set(p.i, { p, at: now() }); news(p, !o); CO.hear(p)
+    mates.set(p.i, { p, at: now() }); if (!G.sea) { news(p, !o); CO.hear(p) }
   }
   if (id) show()
 }
@@ -105,12 +106,13 @@ function call() {
   const left = Math.max(0, Math.ceil(6 - (now() - call.t) / (G.fast ? 100 : 1000))); if (!left) return void follow(1); if (left !== g.left) set({ partyGo: { ...g, left } })
 }
 export function follow(yes) { const g = S.partyGo; if (!g) return; set({ partyGo: null }); if (yes && g.can) { call.t = now() + 9000; void go(g.i) } else { stay.add(g.k); sfx('miss') } }
-const OK = ['town', 'forest', 'field', 'garden', 'port']
+const OK = ['sea', 'town', 'forest', 'field', 'garden', 'port']
 // прыгнуть к другу: в то же место или в его поход
-export const reach = m => m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (hutLand(m.l) !== 'field' || !!G.hero.field) && (m.l !== 'port' && hutLand(m.l) !== 'port' || !!G.hero.sea?.port) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('in_')))
+export const reach = m => m.l === 'sea' ? m.on && !S.battle && !S.fish && !S.swim && !(S.sea && FL.captain() === FL.shipOf(m.i)) && FL.canJoin(FL.shipOf(m.i)) : m.on && !S.battle && !S.fish && !S.swim && (!locked(G.hero) || inGarden(m.l)) && (!inGarden(m.l) || !!G.hero.garden) && (hutLand(m.l) !== 'field' || !!G.hero.field) && (m.l !== 'port' && hutLand(m.l) !== 'port' || !!G.hero.sea?.port) && (m.l === 'dungeon' ? m.d && !(S.loc === 'dungeon' && mates.get(m.i)?.p.rn === X.runKey()) : S.loc !== 'dungeon' && (OK.includes(m.l) ? m.l !== 'field' || !!G.hero.field : m.l.startsWith('isle_') ? m.l !== 'isle_abyss' && !!G.hero.sea?.port : m.l.startsWith('in_')))
 export async function go(i) {
+  if (G.sea && mates.get(i)?.p.l !== 'sea') return toast('Сначала сойдите на берег', 'warn');
   const m = mates.get(i), p = m?.p; if (!p || S.battle || S.cine) return; set({ panel: null }); if (p.l === 'dungeon' && p.pt.q) { const [d, seed, fl] = p.pt.q; stay.delete(seed); if (d !== 'forest' && !G.hero.field) return toast('Сначала дойдите до Поля Тысячи Знамён сами', 'warn'); return X.enter(d, 'torch', { seed, party: 1, floor: fl, kd: p.pt.kd }) }
-  if (p.l.startsWith('in_')) return E.travel(p.l); const at = [p.x, p.z]; if (p.l === S.loc) return E.warp({ warp: at, force: 1 }); await E.travel(p.l, { at }); if (G.W.blocked(G.pos.x, G.pos.z)) E.place(...G.W.spawn)
+  if (p.l === 'sea') return FL.join(i); if (p.l.startsWith('in_')) return E.travel(p.l); const at = [p.x, p.z]; if (p.l === S.loc) return E.warp({ warp: at, force: 1 }); await E.travel(p.l, { at }); if (G.W.blocked(G.pos.x, G.pos.z)) E.place(...G.W.spawn)
 }
 // друг открыл сборы: подойти и открыть их у себя
 export async function gather(i) { const p = mates.get(i)?.p, d = p?.lb?.[0]; if (!d) return; await go(i); if (S.loc === p.l) set({ panel: { id: 'prep', d } }) }

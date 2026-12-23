@@ -14,6 +14,7 @@ import { MATES, MATE_IDS, FIRE, joined, hearts } from '../sea/seatales.js'
 import { TH } from '../sea/islebuild.js'
 import { Panel, Gold, Ico, Face, Bust } from './bits.jsx'
 import { ShipPic } from './Port.jsx'
+import * as FL from '../sea/fleet.js'
 import { sfx } from '../sfx.js'
 const close = () => set({ panel: null }), H = () => G.hero, go = id => set({ panel: { id } }), sailing = () => !!S.sea && !S.sea.board, W = n => Math.round(n)
 const Hold = ({ h }) => { const s = D.sea(h); return <p className="hold" aria-label="Трюм">{Object.entries(D.HOLD).map(([k, [n, c]]) => <span key={k}><i style={{ background: c }} />{n} <b>{s.hold[k]}</b></span>)}<small>{D.full(h)} из {D.cap(h)}</small></p> }
@@ -31,7 +32,7 @@ export function SeaChart({ h }) {
       const v = V.voyage(), at = v ? [v.p.x, v.p.z] : IS.onIsle(S.loc) && D.ISLES[S.loc.slice(5)] ? D.whereIs(S.loc.slice(5)) : [0, D.HARBOR[1] - 30]; if (t % 800 < 560) { P('#1a1018', X(at[0]) - 8, Z(at[1]) - 8, 16, 16); P('#ffffff', X(at[0]) - 5, Z(at[1]) - 5, 10, 10) } }; draw(0); const id = setInterval(() => draw(performance.now()), 240); return () => clearInterval(id) }, [pick])
   const tap = e => { const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * w, y = (e.clientY - b.top) / b.height * hh; let m = null, d = 52; for (const id of all) { const [a, z] = D.whereIs(id), k = Math.hypot(X(a) - x, Z(z) - y); if (k < d) { d = k; m = id } } if (m) { sfx('coin'); setPick(m) } }, q = pick && D.ISLES[pick], at = IS.onIsle(S.loc) && !sailing() ? S.loc.slice(5) : null, star = joined(h, 'yuna') && pick && s.isles[pick] && pick !== at && !(q.tide && !D.risen())
   return <Panel title="Море Утонувших Корон" skin="chart" onClose={close}><canvas ref={c} width={w} height={hh} onClick={tap} aria-label="Карта моря" />
-    {q ? <div className="isleinfo"><b>{q.n}</b><p>{q.sub}. {q.near ? q.near + '.' : ''}{q.tide && !D.risen() ? ` Сейчас под водой, поднимется через ${Math.ceil(D.untilRise() / 60)} мин.` : ''}{s.maps.includes(pick) ? ` Клад: «${D.CLUES[pick]}».` : ''}</p><div className="row"><button className="cta" onClick={() => { s.mark = pick; commit(); close(); toast(`Курс: ${q.n}`) }}>Проложить курс</button>{star && <button onClick={() => { close(); s.mark = null; sailing() ? V.voyage()?.fm?.jump(pick) : (SN.wake(), V.depart(pick)) }}>Идти по звёздам</button>}</div></div> : <p className="hint">{all.length ? 'Коснитесь острова, чтобы узнать о нём и проложить курс.' : 'Острова появятся на карте, когда вы их увидите. Зажжённый маяк откроет ближние сразу.'}</p>}
+    {q ? <div className="isleinfo"><b>{q.n}</b><p>{q.sub}. {q.near ? q.near + '.' : ''}{q.tide && !D.risen() ? ` Сейчас под водой, поднимется через ${Math.ceil(D.untilRise() / 60)} мин.` : ''}{s.maps.includes(pick) ? ` Клад: «${D.CLUES[pick]}».` : ''}</p><div className="row"><button className="cta" onClick={() => { s.mark = pick; commit(); close(); toast(`Курс: ${q.n}`) }}>Проложить курс</button>{star && <button onClick={() => { close(); s.mark = null; sailing() ? V.voyage()?.fm?.jump(pick) : (SN.wake(), void FL.sail(pick)) }}>Идти по звёздам</button>}</div></div> : <p className="hint">{all.length ? 'Коснитесь острова, чтобы узнать о нём и проложить курс.' : 'Острова появятся на карте, когда вы их увидите. Зажжённый маяк откроет ближние сразу.'}</p>}
     <p className="legend"><span><i style={{ background: '#fff' }} />вы</span><span><b style={{ color: '#ff8a7a' }}>✕</b>клад</span>{s.seenBoard && <span><i style={{ background: '#6a2a2a' }} />разыскивается</span>}</p></Panel>
 }
 // ─── Судовая книга ───
@@ -46,7 +47,7 @@ export function ShipBook({ h }) {
 }
 // ─── Причал у острова ───
 export function IsleShip({ h }) {
-  const s = D.sea(h); return <Panel title={`«${PP.shipName(h)}»`} onClose={close}><p className="story">{Object.keys(s.crew).length > 3 ? 'На борту тесно и громко. Кто-то уже поёт, кто-то просит не петь.' : 'Мартын держит трап. Все на местах, суп почти готов.'}</p><Hold h={h} /><button className="cta" onClick={() => { SN.wake(); V.depart() }}>Отдать концы</button><div className="row"><button onClick={() => go('seachart')}>Карта моря</button><button onClick={() => go('shipbook')}>Судовая книга</button><button onClick={() => go('hires')}>Команда</button></div></Panel>
+  const s = D.sea(h); return <Panel title={`«${PP.shipName(h)}»`} onClose={close}><p className="story">{Object.keys(s.crew).length > 3 ? 'На борту тесно и громко. Кто-то уже поёт, кто-то просит не петь.' : 'Мартын держит трап. Все на местах, суп почти готов.'}</p><Hold h={h} />{h.sea?.sunk > 0 ? <button className="cta" onClick={() => { SN.wake(); void FL.sail() }}>{FL.captain() ? 'Отплыть капитаном' : 'Отдать концы'}</button> : <><p className="hint">Это корабль друга. Когда капитан отплывёт, вас позовут на борт.</p><button onClick={() => { close(); void travel('port') }}>На лодке в порт</button></>}<div className="row"><button onClick={() => go('seachart')}>Карта моря</button><button onClick={() => go('shipbook')}>Судовая книга</button><button onClick={() => go('hires')}>Команда</button></div></Panel>
 }
 // ─── Снаряжение ───
 export function KitShop({ h }) {

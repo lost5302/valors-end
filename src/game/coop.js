@@ -55,7 +55,7 @@ export function open(m, sp) {
   C = { id: R.uid().replace(/[^\w-]/g, '').slice(0, 20), m, acts: [], n: 0, Q: [], qd: 0, rt: now(), ft: 0, sl: slots(at), miss: new Map(), st: { h: ME, q: 0, kind: m.kind, lvl: m.lvl, k: m.k ?? -1, at, hp: mob.hp, max: mob.max, base: mob.max, rd: 1, hv: 0, ph: 0, M: { w: G.bs.weak ? 1 : 0, s: 0, u: 0, z: 0 }, end: 0, ros: [me], w: [], L: [] } }
   E.bset({ co: 1 }); ui(); C.mt = now(); E.kick()
 }
-const inRun = p => p.l === S.loc && (S.loc !== 'dungeon' || (p.rn && p.rn === X.runKey()))
+const inRun = p => !G.sea && p.l === S.loc && (S.loc !== 'sea_deck' || !!p.bk && p.bk === G.deck?.key) && (S.loc !== 'dungeon' || (p.rn && p.rn === X.runKey()))
 // бой друга с этим же врагом: вместо второго боя войдём в него
 export function taken(m) { if (m.k === undefined) return null; for (const p of PT.all()) if (inRun(p) && p.cb?.s && !p.cb.s.end && p.cb.s.k === m.k && p.cb.s.kind === m.kind && p.cb.s.ros.length < MAXC && !C) return p; return null }
 export function enter(p) {
