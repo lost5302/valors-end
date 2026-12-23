@@ -1,6 +1,7 @@
 // Шепчущий лес: большой край из восьми мест, связанных рекой и кольцом троп.
 // Карта одинакова у всех игроков (фиксированное зерно). Всё собрано из кубиков и разбито на участки,
 // поэтому рисуется только то, что рядом с героем.
+import { kindle, sights, huts } from './kindle.js'
 import { foliage, land, dashes, noise, waterMesh, shore } from './foliage.js'
 import * as THREE from 'three'
 import { base, cv, tex, lam, px, rng, glow, flame, portal, boxM, wallMat, lantern, leafTex, roam, TREES } from './world.js'
@@ -105,7 +106,7 @@ const GROVE = { // порода, шаг, цвета
 
 export function buildForest(hero) {
   const W = base('forest', 'Шепчущий лес'), r = rng(77), f = fields(), C = Chunks(W), { at, add } = C, pick = a => a[(r() * a.length) | 0]
-  W.bounds = [-76, 76, -100, 108.6]; W.sky = ZONES.gate.sky; W.fog = [17, 46]; W.hemi = [ZONES.gate.hemi, '#2c2a2a', 1.05]; W.sun = ZONES.gate.sun; W.spawn = [0, 103]; W.portalSpawn = [PORTAL[0], PORTAL[1] + 4.2]; W.zoneAt = f.zone; W.water = f.water; W.zones = ZONES; W.finds = []; W.chests = []; W.looks = []; W.wild = 1
+  W.bounds = [-76, 76, -100, 108.6]; W.sky = ZONES.gate.sky; W.fog = [17, 46]; W.hemi = [ZONES.gate.hemi, '#22262c', .95]; W.sun = ZONES.gate.sun; W.spawn = [0, 103]; W.portalSpawn = [PORTAL[0], PORTAL[1] + 4.2]; W.zoneAt = f.zone; W.water = f.water; W.zones = ZONES; W.finds = []; W.chests = []; W.looks = []; W.wild = 1
   const solid = W.blocked; W.blocked = (x, z, q = .38) => { if (solid(x, z, q)) return true; if (f.water(x, z) > q * .6 - .15) return false; for (const c of CROSS) if (Math.abs(x - c[0]) < c[2] - q * .5 && Math.abs(z - c[1]) < c[3]) return false; return true }
   const label = (x, y, z, text, kind = 'gate', on) => W.labels.push({ x, y, z, text, kind, on }), H = () => hero
   // ── земля: один «пиксель» 0,2 м ──
@@ -219,6 +220,7 @@ export function buildForest(hero) {
     const o = at(-42, 50, .3, 1, false); o('slab', 0, .3, 0, 1.1, .6, .8, '#6a6474'); o('pad', 0, .62, 0, .9, .1, .6, '#4f7a3c'); for (let i = 0; i < 3; i++) { o('solid', -.3 + i * .3, .72, .1, .08, .2, .08, '#e8dcc0'); o('glow', -.3 + i * .3, .86, .1, .06, .08, .06, '#ffcf6a') } circ(-42, 50, .6); clear(-42, 50, 4.6)
     W.lights.push({ x: -42, y: 1.2, z: 50, color: '#ffc46a', power: 8, dist: 7 }) }
   scatter(C, f, rng(911), [-76, -36, 40, 84], { moss: 70, fallen: 12, mush: 46, twigs: 30, stump: 10, fern: 140, rock: '#77707c', circ, skip: (x, z) => cliff.blocked(x, z) || free.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] ** 2) || Math.abs(x + 50) < 3 && z > 68 })
+  const kr = rng(7001); sights(W, C, f, kr, 'forest', clear, spot); huts(W, C, kr, 'forest', clear, spot)
   // ── деревья, с учётом троп, воды и полян ──
   const grid = new Map(), near = (x, z, q) => { const i = Math.floor(x / 5), j = Math.floor(z / 5); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (const t of grid.get((i + a) + ',' + (j + b)) || []) if ((t[0] - x) ** 2 + (t[1] - z) ** 2 < q * q) return true; return false }, list = []
   const PK = [...STONES, [12, -14]]; void PK
@@ -237,6 +239,7 @@ export function buildForest(hero) {
   // трава
   const GR = { gate: ['#4a7a4c', '#3f6a44', '#5a8a50'], river: ['#4f8a58', '#437a50', '#6a9a58'], meadow: ['#74a44e', '#669648', '#86b458'], oak: ['#588a4a', '#4c7a44', '#6a9850'], wolf: ['#2f5548', '#28493f', '#3a6252'], spider: ['#574d68', '#4a4259', '#6a5f7a'], swamp: ['#66783c', '#586a36', '#788a48'], camp: ['#5a5638', '#4f4a34'], burnt: ['#4a3a3e', '#3a2c30'] }
   for (let i = 0, n = 0; n < 9000 && i < 60000; i++) { const x = r() * 160 - 80, z = r() * 208 - 104, zn = f.zone(x, z); if (f.road(x, z) < .25 || f.water(x, z) < .5 || (zn === 'burnt' && r() < .7) || Math.hypot(x - CAMP[0], z - CAMP[1]) < CAMP[2] - 1 && r() < .8) continue; n++; const h = .34 + r() * .4; add('tuft', x, 0, z, .55 + r() * .4, h, .55 + r() * .4, shade(pick(GR[zn]), .8 + r() * .28), 0, r() * 3) }
+  kindle(W, C, f, kr, 'forest', { box: [-74, 74, -98, 104], n: 860, lamps: 46 })
   C.build()
 
   // ── Находки: цветы, бутылки, грибы, знамёна ──

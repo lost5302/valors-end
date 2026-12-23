@@ -1,4 +1,5 @@
 // Построение трёх миров: город, лес, подземелье. Каждый возвращает группу, столкновения, триггеры и update().
+import { shelf as trophyShelf } from './trophies.js'
 import { foliage, noise } from './foliage.js'
 import * as THREE from 'three'
 import { heroRig, creature, iconMesh, shade } from './voxel.js'
@@ -306,7 +307,7 @@ function buildArena() {
 // Свободные дома аллеи: что внутри и как называется
 const HOUSES = { a1: ['bakery', 'Пекарня «Тёплый каравай»'], a3: ['sky', 'Обсерватория'], a4: ['banya', 'Баня «Берёзовый пар»'], a5: ['fate', 'Шатёр гадалки'], a6: ['dice', 'Игорный дом'], a7: ['museum', 'Дом-музей'], a8: ['clock', 'Дом часовщика'] }
 const WH_IN = 3
-export function buildInterior(name) {
+export function buildInterior(name, hero) {
   if (name === 'in_arena') return buildArena()
   const kind = name.slice(3), titles = { tavern: 'Таверна «Хромой грифон»', smith: 'Оружейная лавка', alchemy: 'Лавка зельевара', guild: 'Гильдия', craft: 'Мастерская', bakery: 'Пекарня «Тёплый каравай»', banya: 'Баня «Берёзовый пар»', fate: 'Шатёр мадам Зарины', sky: 'Обсерватория Ильмара', dice: 'Игорный дом «Счастливая кость»', museum: 'Дом-музей Евсея', clock: 'Дом часовщика Тика', home: 'Ваша комната', wake: 'Ваша комната' }, pal = { tavern: ['#4e3a2c', '#33231a'], smith: ['#6d5d5c', '#4a3a3a'], alchemy: ['#63705f', '#3f4a3c'], guild: ['#6b6474', '#463b35'], craft: ['#8a7358', '#5a4030'] }[kind]
   const big = kind === 'tavern', SZ = { tavern: [8.5, 6], guild: [8, 5.6], home: [4.6, 3.8] }[kind] || [7, 5.2], W = base(name, titles[kind]), hw = SZ[0], hd = SZ[1], r = rng(kind.length * 13)
@@ -886,7 +887,8 @@ export function buildInterior(name) {
   if (kind === 'home') {
     // ═══ КОМНАТА ГЕРОЯ: здесь он просыпается каждое утро ═══
     { const x = -2.6; bx(1.5, .4, 2.5, '#5a3e28', x, .2, -2.35); bx(1.36, .18, 2.3, '#d8ccb0', x, .49, -2.35); bx(1.4, .12, 1.4, '#6a3a3a', x, .62, -1.85); bx(1.42, .04, .12, '#8a4a44', x, .69, -1.2); bx(1, .16, .5, '#efe6d0', x, .66, -3.25); bx(1.56, 1.1, .14, '#4a3222', x, .7, -3.62); bx(.14, .9, .14, '#4a3222', x - .72, .45, -1.15); bx(.14, .9, .14, '#4a3222', x + .72, .45, -1.15); W.box(x, -2.35, .78, 1.3) }
-    { bx(.95, .5, .55, '#4a2e1c', -2.6, .25, -.55); bx(.98, .06, .58, '#8a6a3a', -2.6, .5, -.55); bx(.98, .5, .06, '#8a6a3a', -2.6, .25, -.26); W.box(-2.6, -.55, .5, .3) }
+    { bx(.95, .5, .55, '#4a2e1c', -2.6, .25, -.55); bx(.98, .06, .58, '#8a6a3a', -2.6, .5, -.55); bx(.98, .5, .06, '#8a6a3a', -2.6, .25, -.26); bx(.14, .16, .04, '#d8b050', -2.6, .4, -.22); W.box(-2.6, -.55, .5, .3); W.triggers.push({ x: -2.6, z: .45, r: .72, panel: 'chest' }); W.labels.push({ x: -2.6, y: 1.15, z: -.55, text: 'Сундук', kind: 'door', far: 1 }) }
+    W.triggers.push({ x: -1.35, z: -2.3, r: .62, panel: 'homebed' }); W.labels.push({ x: -2.6, y: 1.5, z: -2.6, text: 'Ваша кровать', kind: 'door', far: 1 }); trophyShelf(W, hero, { x: -4.3, z0: -.1, z1: 2.3, side: -1, bx })
     tbl(2.3, -2.7, 1.3, .8, '#5a3e28'); cand(2.0, .85, -2.7); bx(.5, .06, .36, '#efe6d0', 2.6, .87, -2.6); bx(.36, .45, .36, '#4a3424', 2.3, .22, -1.8)
     { bx(1, 2.1, .7, '#4a3424', 3.9, 1.05, -.9); bx(.04, 1.9, .02, '#2a1a12', 3.9, 1.05, -.54); bx(.08, .08, .04, '#b08a40', 3.84, 1.1, -.53); bx(.08, .08, .04, '#b08a40', 3.96, 1.1, -.53); W.box(3.9, -.9, .55, .4) }
     { const wn = bx(1.1, .9, .05, em('#8ab0e0', '#2a4a7a'), .7, 1.75, -3.76); for (const d of [-.3, .3]) bx(.05, .9, .07, '#3a2618', .7 + d * .9, 1.75, -3.73); bx(1.1, .05, .07, '#3a2618', .7, 1.75, -3.73); bx(1.3, .1, .2, '#4a3222', .7, 1.25, -3.68); W.add(glow('#9ab8e8', 3, .16), .7, 1.3, -2.6); W.lights.push({ x: .7, y: 1.8, z: -2.9, color: '#9ab8e8', power: 6, dist: 7 }); void wn }
@@ -916,6 +918,7 @@ export function buildInterior(name) {
     // СУНДУК у кровати с замочком
     { const cx = -4.6, cz = -.9; bx(1.1, .55, .6, '#6a4a32', cx, .28, cz); bx(1.14, .08, .64, '#8a6a2a', cx, .56, cz); bx(1.12, .2, .62, '#5a3a24', cx, .68, cz); for (const d of [-.35, .35]) bx(.08, .78, .64, '#8a6a2a', cx + d, .39, cz); bx(.12, .14, .04, '#c8a050', cx, .45, cz + .32); W.box(cx, cz, .58, .34)
       W.triggers.push({ x: cx + .2, z: cz + .95, r: .75, panel: 'wake', d: 'chest' }); W.labels.push({ x: cx, y: 1.3, z: cz, text: 'Сундук', kind: 'door', far: 1 }) }
+    trophyShelf(W, hero, { x: 6.68, z0: .5, z1: 3.3, side: 1, bx })
     // ЗЕРКАЛО у шкафа: в отражении на миг мелькают змеиные глаза
     { const mx = 6.85, mz = -.8; bx(.08, 1.6, .9, '#6a4a1a', mx, 1.4, mz); const gl_ = new THREE.Mesh(new THREE.PlaneGeometry(.75, 1.4), lam({ color: '#8aa8b0', emissive: '#1a2a30' })); gl_.rotation.y = -Math.PI / 2; W.add(gl_, mx - .05, 1.4, mz); const eyes = []; for (const d of [-.1, .1]) { const e = bx(.01, .04, .08, em('#ffd04a', '#c09010'), mx - .06, 1.7, mz + d); e.visible = false; eyes.push(e) } W.anim.push(t => { const on = (t % 17) < .5; eyes.forEach(e => e.visible = on) })
       W.triggers.push({ x: mx - 1, z: mz, r: .75, panel: 'wake', d: 'mirror' }); W.labels.push({ x: mx - .2, y: 2.4, z: mz, text: 'Зеркало', kind: 'door', far: 1 }) }

@@ -7,6 +7,7 @@ import * as R from '../game/rules.js'
 import * as L from '../game/loot.js'
 import { PIT, pitFight, pitPrize } from '../game/arena.js'
 import { Panel, Gold, Ico, Mob, Bar } from './bits.jsx'
+import { Chest } from './Chest.jsx'
 import { sfx } from '../sfx.js'
 
 const close = () => set({ panel: null }), H = () => G.hero
@@ -116,6 +117,10 @@ export function Clock({ h }) {
 
 // ─── Комната героя в Саду: кровать, дневник, зеркало, сундук ───
 const DIARY = ['«Весна. Мама сшила одеяло из старых плащей. Каждая заплатка — чей-то поход».', '«Ходил к межевому камню за воротами. Там стёрто имя и написано: Уйду ненадолго. Вернусь королём. Кто так пишет на камнях?»', '«Царь Ереван проезжал по улице. Смотрел мимо всех, будто кого-то искал».', '«Завтра пойду смотреть, что за полем. Только до опушки. Честно».']
+export function HomeBed({ h }) {
+  const d = R.derive(h), wait = Math.max(0, (h.bedT || 0) - Date.now()), full = h.hp >= d.hp && h.mp >= d.mp, sleep = () => { const q = H(); q.hp = d.hp; q.mp = d.mp; q.bedT = Date.now() + 15 * 60000; sfx('heal'); commit(); toast('Вы выспались дома. За окном всё ещё Старый Бор', 'good'); close() }
+  return <Panel title="Ваша кровать" onClose={close}><p>Матрас набит соломой, зато своей. Здесь вы просыпаетесь каждый раз.</p><Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" /><Bar v={h.mp} max={d.mp} kind="mp" label="Мана" /><p><button className="cta" disabled={!!wait || full} onClick={sleep}>{full ? 'Вы полны сил' : wait ? `Сон не идёт, ещё ${Math.ceil(wait / 60000)} мин.` : 'Поспать'}</button></p><p className="hint">Дома лечат бесплатно, но уснуть получается раз в четверть часа.</p></Panel>
+}
 export function Wake({ h }) {
   const p = use(s => s.panel), d = R.derive(h), [, upd] = useState(0), now = Date.now(), k = p?.d
   if (k === 'bed') { const wait = Math.max(0, (h.bedT || 0) - now), full = h.hp >= d.hp && h.mp >= d.mp
@@ -125,6 +130,6 @@ export function Wake({ h }) {
   if (k === 'mirror') { const used = h.mirror === today(), look = () => { H().mirror = today(); buff('Знакомое лицо', { wis: 1, hit: 1 }, 30); upd(x => x + 1) }
     return <Panel title="Зеркало" onClose={close}><p>Из зеркала на вас смотрит ваше лицо. Чуть старше, чем вы помните. На миг зрачки вытягиваются в щёлки, как у змеи, и снова становятся круглыми.</p><Boon h={h} />{used ? <p className="hint">Сегодня вы уже смотрели себе в глаза. Хватит.</p> : <p><button className="cta" onClick={look}>Не отводить взгляд</button></p>}</Panel> }
   if (k === 'chest') { const done = h.homeChest, open = () => { const q = H(); if (q.homeChest) return; q.homeChest = 1; const g = 40 + q.lvl * 10; q.gold += g; q.pots.hp += 3; q.pots.mp += 2; sfx('level'); commit(); toast(`В сундуке ваши запасы: ${g} золота, 3 зелья здоровья и 2 маны`, 'good'); upd(x => x + 1) }
-    return <Panel title="Сундук" onClose={close}><p>{done ? 'Пусто. Только запах дома и детский рисунок: человечек с мечом и огромная змея.' : 'Тот самый сундук, куда вы прятали заначку от мамы. Замок поддаётся с первого раза.'}</p>{!done && <p><button className="cta" onClick={open}>Открыть</button></p>}</Panel> }
+    return <Chest h={h} gift={!done && <div className="errand"><div><b>На дне ваша старая заначка</b><small>Золото и зелья, спрятанные от мамы</small></div><button className="cta" onClick={open}>Забрать</button></div>} /> }
   return null
 }

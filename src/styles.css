@@ -311,3 +311,7 @@ button:disabled{filter:grayscale(.55) brightness(.78)}
 .loot.boss .foe b{font-size:34px}.loot.boss{--pa:#ffd04a}
 .fam-slime{--fc:#8ce040}.fam-beast{--fc:#d8b070}.fam-spider{--fc:#b878ff}.fam-orc{--fc:#a8c040}.fam-undead{--fc:#e8e0c8}.fam-fire{--fc:#ff8a3a}.fam-ice{--fc:#8ae0ff}.fam-snake{--fc:#3ff0d8}.fam-blood{--fc:#ff5a5a}.fam-steel{--fc:#c8d0e0}.fam-dragon{--fc:#ffb040}.fam-foe{--fc:#e0b44c}
 @media (prefers-reduced-motion:reduce){.loot .rays,.loot .spark,.loot .foe img{animation:none}}
+
+.coffer .tag{position:sticky;top:0;z-index:4}.coffer .inside{margin-top:12px}.coffer .inside h3{margin:0 0 8px}.coffer .tabs{margin:10px 0 0}
+.coffer .body{background:#1d1210f2}
+.petline{position:relative;z-index:2}

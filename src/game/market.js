@@ -54,10 +54,10 @@ export const MORE_WALKERS = [
 const own = cls => R.CLASSES[cls].weapon
 // первый взгляд решает: у прилавков лежит то, что подходит герою, а запас меняется раз в десять минут
 const shelves = {}
-export function stock(kind, h) {
-  const s = shelves[kind]; if (s && s.lvl === h.lvl && s.id === h.id && Date.now() - s.t < 6e5) return s.items; const was = R.where.land; R.where.land = 3; let items
-  const wear = (gen, n) => { const l = []; for (let i = 0; i < 200 && l.length < n; i++) { const rar = Math.min(3, R.rollRarity(14)), id = pickWear(gen, h.cls, rar, Math.random, 3); if (!l.some(x => x.icon === id)) l.push(R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), rar, id)) } return l }
-  try { items = kind === 'blade' ? [own(h.cls), own(h.cls), own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 10).map(b => R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), Math.max(1, Math.min(3, R.rollRarity(20))), b)) : kind === 'scale' ? wear('armor', 12) : wear('amulet', 6) } finally { R.where.land = was }
+export function stock(kind, h, land = 3) {
+  const s = shelves[kind]; if (s && s.lvl === h.lvl && s.id === h.id && Date.now() - s.t < 6e5) return s.items; const was = R.where.land; R.where.land = land; let items
+  const wear = (gen, n) => { const l = []; for (let i = 0; i < 200 && l.length < n; i++) { const rar = Math.min(3, R.rollRarity(14)), id = pickWear(gen, h.cls, rar, Math.random, land); if (!l.some(x => x.icon === id)) l.push(R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), rar, id)) } return l }
+  try { items = kind === 'hunt' ? wear('armor', 8) : kind === 'sut' ? [...wear('armor', 5), ...[own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 7).map(b => R.makeItem(h.lvl, Math.max(1, Math.min(3, R.rollRarity(16))), b))] : kind === 'blade' ? [own(h.cls), own(h.cls), own(h.cls), ...ARMS[h.cls], ...ARMS[h.cls], ...ARMS[h.cls]].slice(0, 10).map(b => R.makeItem(h.lvl + (Math.random() < .3 ? 1 : 0), Math.max(1, Math.min(3, R.rollRarity(20))), b)) : kind === 'scale' ? wear('armor', 12) : wear('amulet', 6) } finally { R.where.land = was }
   items.sort((a, b) => a.price - b.price); shelves[kind] = { lvl: h.lvl, id: h.id, t: Date.now(), items }; return items
 }
 export const taken = (kind, it) => { const s = shelves[kind]; if (s) s.items = s.items.filter(x => x !== it) }
@@ -93,7 +93,7 @@ export function dutyDone(h, i) { const p = page(h), l = jobs(); if (p.got[i] || 
 export const RUNNERS = [['Полосатый', '#ff9a4a', '#ffe08a'], ['Лунная', '#a8b8ff', '#ffffff'], ['Крапива', '#6ad05a', '#d8ff8a'], ['Розовый Шнур', '#ff7ab8', '#ffe0f0']]
 export const RACES = 12
 // сила змей меняется каждый забег; выплата = 0.92 / шанс, поэтому долго обыгрывать дом нельзя
-export function card(rand = Math.random) { const w = RUNNERS.map(() => .6 + rand() * 1.4), s = w.reduce((a, b) => a + b, 0); return w.map(x => ({ p: x / s, odds: Math.max(1.3, Math.round(.92 / (x / s) * 10) / 10) })) }
+export function card(rand = Math.random, own = 0) { const w = RUNNERS.map((_, i) => (own && !i ? own * (.8 + rand() * .4) : .6 + rand() * 1.4)), s = w.reduce((a, b) => a + b, 0); return w.map(x => ({ p: x / s, odds: Math.max(1.3, Math.round(.92 / (x / s) * 10) / 10) })) }
 export const winner = (c, rand = Math.random) => { let r = rand(); for (let i = 0; i < c.length; i++) if ((r -= c[i].p) < 0) return i; return c.length - 1 }
 export const maxBet = h => Math.min(500, 40 + h.lvl * 15)
 export const BATHS = [['Чаша лотоса', 'Мягкая вода затягивает раны', { hp: 22 }, 1, '#ff8ac8'], ['Лунная чаша', 'Мысли становятся прозрачными', { mp: 18 }, 1, '#a8b8ff'], ['Чешуйчатая чаша', 'Кожа грубеет, как у местных', { ac: 1, hp: 8 }, 1.5, '#3ff0d8'], ['Чаша охотника', 'Каждый шорох слышен', { hit: 1, crit: 3 }, 1.7, '#ffcf3a']]
