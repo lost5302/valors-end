@@ -8,7 +8,7 @@ import { G, E } from './engine.js'
 import { moveKit, creature } from './voxel.js'
 import * as J from './journal.js'
 // ─── Настройки ───
-export const RULE = { stand: 3, strokes: 4, air: 12, speed: 2.9, arc: 1.02, miss: .12, perfect: .22, gain: .12, faster: 1.06, narrower: .95, reach: 3.3 }
+export const RULE = { stand: 2, regrow: 3.8, strokes: 4, air: 12, speed: 2.9, arc: 1.02, miss: .12, perfect: .22, gain: .12, faster: 1.06, narrower: .95, reach: 3.3 }
 const { sin, cos, abs, min, max, hypot, PI } = Math, TAU = PI * 2, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), cl = (v, a = 0, b = 1) => max(a, min(b, v)), Q = (k, a, b) => ease(cl((k - a) / (b - a))), hump = (k, a, b) => sin(cl((k - a) / (b - a)) * PI)
 // ─── Движения героя в воде ───
 moveKit.DO.drown = (p, t) => { p.aL.x = -1.2 + sin(t * 5) * .5; p.aR.x = -1.2 - sin(t * 5) * .5; p.aL.z = 1.25 + cos(t * 4.3) * .3; p.aR.z = -1.25 - cos(t * 4.7) * .3; p.lL.x = sin(t * 7) * .55 - .2; p.lR.x = -sin(t * 7) * .55 - .2; p.torso.x = -.12 + sin(t * 2.1) * .1; p.torso.z = sin(t * 1.6) * .14; p.head.x = -.35 + sin(t * 2.6) * .1; p.body.z = sin(t * 1.3) * .12; p.cloak.x = .9 + sin(t * 2) * .25 }
@@ -33,19 +33,20 @@ export function tick(dt, free, mx, mz) {
   const W = G.W; if (!W?.lilies) { if (m || hop) reset(); return false } t0 += dt; const px = G.pos.x, pz = G.pos.z, onL = !hop && !m && W.lilies.find(l => l.up && hypot(l.x - px, l.z - pz) < l.r && W.water(px, pz) < .1), stand = RULE.stand * (G.hero?.garden?.end === 'spare' ? 1.8 : 1)
   for (const l of W.lilies) {
     const here = l === onL && S.screen === 'game', mine = m?.l === l; l.t += dt; let y = 0, rot = 0
-    if (l.st === 'gone') { l.y = max(-1.5, l.y - dt * 2.6); l.up = 0; if (l.t > 2.6 && !(mine && !m.end)) { l.st = 'rise'; l.t = 0 } y = l.y }
+    if (l.st === 'gone') { l.y = max(-1.5, l.y - dt * 2.6); l.up = 0; if (l.t > RULE.regrow && !(mine && !m.end)) { l.st = 'rise'; l.t = 0 } y = l.y }
     else if (l.st === 'rise') { l.y = min(0, l.y + dt * 2); y = l.y; if (l.y >= 0) { l.st = 'up'; l.up = 1; l.on = 0 } }
-    else { if (here && free) l.on += dt * (mx || mz ? .55 : 1); else if (!here) l.on = max(0, l.on - dt * 1.5); const f = l.on / stand; y = -.07 * cl(f, 0, 1); if (f > .5) { rot = sin(t0 * 34) * .06 * f; y += sin(t0 * 30) * .02 } if (f > .5 && here && Math.random() < dt * 14) W.emit?.(l.x + (Math.random() - .5) * 2, .1, l.z + (Math.random() - .5) * 2, ['#c8fff4', '#4ff0d8'], 1, { v: .6, up: 1, g: 3, size: .08, life: .5 })
-      if (l.dive && !here && !(hop?.l === l)) { const c = (t0 + l.ph) % 5.4; if (c > 3.9) { const k = sin((c - 3.9) / 1.5 * PI); y = -1.1 * k; l.up = k < .3 ? 1 : 0 } else { l.up = 1; if (c > 3.2) rot = sin(t0 * 30) * .06 } } else if (l.st === 'up') l.up = 1
+    else { if (here && free) l.on += dt * (mx || mz ? .85 : 1); else if (!here) l.on = max(0, l.on - dt * 1.5); const f = l.on / stand; y = -.07 * cl(f, 0, 1); if (f > .5) { rot = sin(t0 * 34) * .06 * f; y += sin(t0 * 30) * .02 } if (f > .5 && here && Math.random() < dt * 14) W.emit?.(l.x + (Math.random() - .5) * 2, .1, l.z + (Math.random() - .5) * 2, ['#c8fff4', '#4ff0d8'], 1, { v: .6, up: 1, g: 3, size: .08, life: .5 })
+      if (l.dive && !here && !(hop?.l === l)) { const c = (t0 + l.ph) % 4.6; if (c > 3.1) { const k = sin((c - 3.1) / 1.5 * PI); y = -1.1 * k; l.up = k < .2 ? 1 : 0 } else { l.up = 1; if (c > 2.5) rot = sin(t0 * 30) * .06 } } else if (l.st === 'up') l.up = 1
       if (here && free && f >= 1) { drown(l); return true } }
     l.g.position.y = y + sin(t0 * 1.3 + l.ph) * .015; l.g.rotation.z = rot; l.g.visible = y > -1.4 && !(m && ['sink', 'play', 'rise'].includes(m.st) && l !== m.l && hypot(l.x - m.ox, l.z + 1.4 - m.oz) < 2.5) && abs(l.x - px) < 34 && abs(l.z - pz) < 34; if (l.gl) l.gl.visible = l.g.visible && y > -.3
   }
   if (m) { run(dt); return true }
-  if (hop) { hop.t += dt / .42; const k = min(1, hop.t); G.pos.x = mix(hop.x0, hop.x1, k); G.pos.z = mix(hop.z0, hop.z1, k); G.pos.y = sin(k * PI) * .85; G.yaw = hop.yaw; if (k >= 1) { const l = hop.l; hop = null; G.pos.y = 0; if (l && !l.up) { drown(l); return true } if (l) { l.on = max(l.on, .1); W.emit?.(l.x, .1, l.z, ['#c8fff4', '#4ff0d8'], 10, { v: 1.6, up: 1.4, g: 5, size: .09, life: .5 }); sfx('coin') } } return true }
+  if (hop) { hop.t += dt / .42; if (hop.fall && hop.t >= 1) { const f = hop; hop = null; G.pos.y = 0; drown(f.fall, f.x1, f.z1); return true } const k = min(1, hop.t); G.pos.x = mix(hop.x0, hop.x1, k); G.pos.z = mix(hop.z0, hop.z1, k); G.pos.y = sin(k * PI) * .85; G.yaw = hop.yaw; if (k >= 1) { const l = hop.l; hop = null; G.pos.y = 0; if (l && !l.up) { drown(l); return true } if (l) { l.on = max(l.on, .1); W.emit?.(l.x, .1, l.z, ['#c8fff4', '#4ff0d8'], 10, { v: 1.6, up: 1.4, g: 5, size: .09, life: .5 }); sfx('coin') } } return true }
   if (free && (mx || mz)) { const d = hypot(mx, mz), ux = mx / d, uz = mz / d; if (wet(px + ux * .5, pz + uz * .5) || (onL && !W.onLily(px + ux * .45, pz + uz * .45))) { // край листа или берега: прыжок туда, куда смотрим
-      let best = null, bs = 1e9; for (const l of W.lilies) { if (l === onL || !l.up) continue; const dx = l.x - px, dz = l.z - pz, q = hypot(dx, dz), c = (dx * ux + dz * uz) / (q || 1); if (q > RULE.reach + (onL ? .3 : 0) || c < .58) continue; const s = q - c * 2; if (s < bs) { bs = s; best = l } }
+      let best = null, bs = 1e9; for (const l of W.lilies) { if (l === onL || (!l.up && l.st === 'up' && !l.dive)) continue; const dx = l.x - px, dz = l.z - pz, q = hypot(dx, dz), c = (dx * ux + dz * uz) / (q || 1); if (q > RULE.reach + (onL ? .3 : 0) || c < .58) continue; const s = q - c * 2 + (l.up ? 0 : c > .9 ? .5 : 9); if (s < bs) { bs = s; best = l } }
       if (!best && onL) land: for (const da of [0, .3, -.3, .6, -.6, .9, -.9]) { const vx = ux * cos(da) - uz * sin(da), vz = ux * sin(da) + uz * cos(da); for (let q = .9; q < 3.3; q += .2) { const x = px + vx * q, z = pz + vz * q; if (W.water(x, z) > .25 && !W.blocked(x, z)) { best = { x, z, land: 1 }; break land } } }
-      if (best) { const a = Math.atan2(best.x - px, best.z - pz); hop = { x0: px, z0: pz, x1: best.x, z1: best.z, t: 0, l: best.land ? null : best, yaw: a }; const H = E.hero(); H.face(a); H.play('lilyhop'); sfx('swing'); return true } } }
+      if (!best && onL && !W.onLily(px + ux * .45, pz + uz * .45)) { const x = px + ux * 2.3, z = pz + uz * 2.3; if (W.water(x, z) < -.9) best = { x, z, fall: onL } } // впереди нет листа: прыгаем в воду
+      if (best) { const a = Math.atan2(best.x - px, best.z - pz); hop = { x0: px, z0: pz, x1: best.x, z1: best.z, t: 0, l: best.land || best.fall ? null : best, fall: best.fall, yaw: a }; const H = E.hero(); H.face(a); H.play('lilyhop'); sfx('swing'); return true } } }
   return false
 }
 // ─── Кольцо вокруг героя ───
@@ -54,10 +55,10 @@ function makeRing() {
   return (ring = { g, n: 0, put(x, y, s, col, k = 1, h = s) { if (ring.n >= N) return; d.position.set(x, y, 0); d.scale.set(s, h, s); d.updateMatrix(); im.setMatrixAt(ring.n, d.matrix); im.setColorAt(ring.n++, c.set(col).multiplyScalar(k)) }, end() { d.scale.setScalar(0); d.updateMatrix(); for (let i = ring.n; i < N; i++) im.setMatrixAt(i, d.matrix); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; ring.n = 0 } })
 }
 const PITCHD = 50
-function drown(l) {
-  const W = G.W; let ox = l.x, oz = l.z, bd = 1e9; const good = (x, z) => [[0, 0, -1.4], [0, 1.6, -.8], [0, 3.2, -.6], [-1.8, 1.4, -.5], [1.8, 1.4, -.5], [0, -1.6, -.5]].every(([a, b, w]) => W.water(x + a, z + b) < w); for (let q = 0; q < 200; q++) { const a = q * 2.4, r = q * .055, x = l.x + cos(a) * r, z = l.z + sin(a) * r; if (good(x, z)) { ox = x; oz = z; bd = r; break } } void bd // тонем там, где глубоко: берег не закрывает героя
-  const depth = Math.min(2.7, max(1.7, -W.floorY(ox, oz) - .15)), first = !J.ev(G.hero, 'swim'); l.st = 'gone'; l.up = 0; l.t = 0; l.y = -.1; hop = null; G.keys.clear(); G.pad.x = G.pad.z = 0
-  m = { l, x: l.x, z: l.z, ox, oz, D: depth, d: 0, to: depth, k: 0, n: first ? 3 : RULE.strokes, air: 1, a: -PI / 2, dir: 1, sp: first ? 2.3 : RULE.speed, w: first ? 1.25 : RULE.arc, c: 0, st: 'sink', t: 0, lock: .4, flash: 0 }; m.c = m.a + 2.6; splash(l.x, l.z, 40); sfx('hurt'); buzz('heavy'); E.shake(.4); const H = E.hero(); H.play('hit'); H.task = 'drown'; E.look({ x: ox, z: oz, d: 14.5, t: 750, p: PITCHD, h: -depth * .55 }); set({ swim: { st: 'sink', k: 0, n: m.n, air: 1 }, panel: null, near: null })
+function drown(l, fx, fz) {
+  const W = G.W, sx = fx ?? l.x, sz = fz ?? l.z; let ox = sx, oz = sz, bd = 1e9; const good = (x, z) => [[0, 0, -1.4], [0, 1.6, -.8], [0, 3.2, -.6], [-1.8, 1.4, -.5], [1.8, 1.4, -.5], [0, -1.6, -.5]].every(([a, b, w]) => W.water(x + a, z + b) < w); for (let q = 0; q < 200; q++) { const a = q * 2.4, r = q * .055, x = sx + cos(a) * r, z = sz + sin(a) * r; if (good(x, z)) { ox = x; oz = z; bd = r; break } } void bd // тонем там, где глубоко: берег не закрывает героя
+  const depth = Math.min(2.7, max(1.7, -W.floorY(ox, oz) - .15)), first = !J.ev(G.hero, 'swim'); if (fx == null) { l.st = 'gone'; l.up = 0; l.t = 0; l.y = -.1 } hop = null; G.keys.clear(); G.pad.x = G.pad.z = 0
+  m = { l, x: sx, z: sz, sx, sz, ox, oz, D: depth, d: 0, to: depth, k: 0, n: first ? 3 : RULE.strokes, air: 1, a: -PI / 2, dir: 1, sp: first ? 2.3 : RULE.speed, w: first ? 1.25 : RULE.arc, c: 0, st: 'sink', t: 0, lock: .4, flash: 0 }; m.c = m.a + 2.6; splash(sx, sz, 40); sfx('hurt'); buzz('heavy'); E.shake(.4); const H = E.hero(); H.play('hit'); H.task = 'drown'; E.look({ x: ox, z: oz, d: 14.5, t: 750, p: PITCHD, h: -depth * .55 }); set({ swim: { st: 'sink', k: 0, n: m.n, air: 1 }, panel: null, near: null })
 }
 const ui = p => set({ swim: { ...S.swim, ...p } })
 export function tap() {
@@ -67,7 +68,7 @@ export function tap() {
 }
 function run(dt) {
   const W = G.W, H = E.hero(); m.t += dt; if (W.waterClear) W.waterClear.value += ((['done', 'cough', 'climb'].includes(m.st) ? 1 : .3) - W.waterClear.value) * min(1, dt * 5)
-  if (m.st === 'sink') { { const k = ease(min(1, m.t / .95)); m.d = m.D * k; m.x = mix(m.l.x, m.ox, k); m.z = mix(m.l.z, m.oz, k) } if (Math.random() < dt * 24) bubbles(2); if (m.t > 1.05) { m.st = 'play'; m.t = 0; makeRing(); ui({ st: 'play' }) } }
+  if (m.st === 'sink') { { const k = ease(min(1, m.t / .95)); m.d = m.D * k; m.x = mix(m.sx, m.ox, k); m.z = mix(m.sz, m.oz, k) } if (Math.random() < dt * 24) bubbles(2); if (m.t > 1.05) { m.st = 'play'; m.t = 0; makeRing(); ui({ st: 'play' }) } }
   else if (m.st === 'play' || m.st === 'rise') { m.lock -= dt; m.flash *= 1 - min(1, dt * 5); m.d += (m.to - m.d) * min(1, dt * 4.4); if (m.st === 'play') { m.air -= dt / RULE.air * (m.n === 3 ? .8 : 1); m.a += m.dir * m.sp * dt } if (Math.random() < dt * 5) bubbles(1); const q = Math.ceil(max(0, m.air) * 8); if (q !== m.q) { m.q = q; ui({ air: q / 8 }) }
     if (m.st === 'rise' && m.t > .6) { m.st = 'climb'; m.t = 0; ring?.g.parent?.remove(ring.g); ring = null; const l = m.l; l.st = 'up'; l.up = 1; l.y = 0; l.on = 0; splash(l.x, l.z, 30); H.task = null; H.play('climb'); E.look({ x: m.l.x, z: m.l.z, d: 17, t: 600, p: 47, h: 0 }); ui({ st: 'climb' }); J.stat(G.hero, 'swim'); sfx('heal') }
     else if (m.air <= 0 && m.st === 'play') { m.st = 'swept'; m.t = 0; ring?.g.parent?.remove(ring.g); ring = null; H.task = null; H.play('tumble'); J.stat(G.hero, 'drown'); sfx('fumble'); buzz('bad'); bubbles(24); snake = creature('mirewurm'); snake.g.scale.setScalar(.62); E.scene().add(snake.g); ui({ st: 'swept', msg: '' }) } }
