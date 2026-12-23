@@ -10,6 +10,9 @@ import { G, commit } from './engine.js'
 import { ME } from './arena.js'
 import { WEAPS } from './arms.js'
 import { WEAR } from './wear.js'
+import { cloud } from '../net/cloud.js'
+// себе передавать нельзя: тот же аккаунт с другого устройства или тот же герой
+const self = p => !!p && ((!!p.ac && p.ac === cloud.acct) || p.i === G.hero?.id)
 export const MAX = 6
 const now = () => Date.now(), peer = i => [...G.peers.values()].find(e => e.p.i === i)?.p, WEAP = WEAPS
 const str = v => String(v ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, '').slice(0, 32), hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36) }
@@ -32,7 +35,7 @@ const sign = () => { const a = JSON.stringify(wire(T.mine)), b = T.raw; return h
 const show = p => { Object.assign(T, p); set({ trade: { q: T.q, st: T.st, name: T.name, lvl: T.lvl, mine: T.mine, theirs: T.theirs, ok: !!T.ok, his: !!T.his, look: T.look } }) }
 const say = k => { G.tr = { to: T.to, q: T.q, k, ...(k !== 'ask' && k !== 'yes' && k !== 'no' && { o: wire(T.mine), ok: T.ok || 0 }) } }
 const drop = (msg, kind = 'warn') => { if (!T) return; say('no'); T = null; gone = now() + 5000; set({ trade: null }); if (msg) toast(msg, kind) }
-export function offer(p) { if (T || S.duel || !p?.i) return; T = { role: 0, st: 'ask', to: p.i, name: p.n, lvl: p.v, look: [p.r, p.a], q: R.uid().slice(-9), t: now() }; say('ask'); show({}); sfx('key') }
+export function offer(p) { if (T || S.duel || !p?.i) return; if (self(p)) return toast('Нельзя меняться с самим собой', 'warn'); T = { role: 0, st: 'ask', to: p.i, name: p.n, lvl: p.v, look: [p.r, p.a], q: R.uid().slice(-9), t: now() }; say('ask'); show({}); sfx('key') }
 const open = () => { const p = peer(T.to); T.st = 'on'; T.mine = empty(); T.theirs = empty(); T.raw = JSON.stringify(wire(T.theirs)); T.ok = T.his = 0; T.lvl = p?.v || T.lvl; T.t = now(); G.keys.clear(); G.pad.x = G.pad.z = 0; say('on'); set({ panel: null }); show({}); sfx('door') }
 let off = []
 export function answer(yes) { if (T?.st !== 'asked') return; off = [...off, T.q].slice(-20); yes ? open() : drop() }
@@ -63,7 +66,7 @@ export function hear() {
     if (!mine) return; if (u.k === 'no') { if (T.st === 'on') { T = null; G.tr = null; set({ trade: null }); toast('Второй игрок отказался от обмена', 'warn') } return }
     if (T.st === 'on') { const raw = JSON.stringify(u.o || {}); if (raw !== T.raw && u.o) { const had = T.ok; T.raw = raw; T.theirs = read(u.o); if (had) { T.ok = 0; say('on'); toast('Предложение изменилось, проверьте ещё раз', 'warn') } } const his = u.ok || 0; if (his !== T.his || T.shown !== T.raw) { T.his = his; T.shown = T.raw; show({}) } }
     settle(u)
-  } else if (!S.battle && !S.duel && !S.dead && !S.loot) for (const e of G.peers.values()) { const u = e.p.tr; if (u?.k === 'ask' && u.to === ME && typeof u.q === 'string' && !off.includes(u.q)) { T = { role: 1, st: 'asked', to: e.p.i, name: e.p.n, lvl: e.p.v, look: [e.p.r, e.p.a], q: u.q, t: now(), seen: now() }; show({}); sfx('crit'); buzz('good'); break } }
+  } else if (!S.battle && !S.duel && !S.dead && !S.loot) for (const e of G.peers.values()) { const u = e.p.tr; if (u?.k === 'ask' && !self(e.p) && u.to === ME && typeof u.q === 'string' && !off.includes(u.q)) { T = { role: 1, st: 'asked', to: e.p.i, name: e.p.n, lvl: e.p.v, look: [e.p.r, e.p.a], q: u.q, t: now(), seen: now() }; show({}); sfx('crit'); buzz('good'); break } }
 }
 export function watch() {
   if (gone && now() > gone) { gone = 0; if (!T) G.tr = null } if (!T) return; const p = peer(T.to), t = now() - T.t; if (p) T.at = now()

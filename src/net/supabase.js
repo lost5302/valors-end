@@ -7,7 +7,8 @@ const RECOVERY = /type=recovery/.test(location.hash), back = () => location.orig
 export async function makeSupabase({ seen, emitPeers, member }) {
   const sb = createClient(URL_, KEY, { auth: { storageKey: 'ashbones:auth' } }), tg = window.Telegram?.WebApp
   const viaTelegram = async body => { const r = must(await sb.functions.invoke('telegram-auth', { body })); must(await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'email' })); if (r.linked) A.note = 'Telegram привязан к аккаунту сайта' }
-  let ch, loc, pch, lastP = 0, pid = crypto.randomUUID(), stamp = new Map()
+  let ch, loc, pch, ach, lastP = 0, pid = crypto.randomUUID(), stamp = new Map()
+  const kick = () => { if (A.kicked) return; A.kicked = true; A.onKick?.() }
   const hear = p => { if (typeof p?.id !== 'string' || p.id === pid) return; const k = p.id.slice(0, 40); seen.set(k, p); stamp.set(k, Date.now()); emitPeers() }
   const A = {
     mode: 'supabase', rate: .22, bot: BOT, // реже шлём положение: у бесплатного Supabase 100 сообщений в секунду на всех
@@ -18,11 +19,14 @@ export async function makeSupabase({ seen, emitPeers, member }) {
     async newPassword(password) { must(await sb.auth.updateUser({ password })); A.recovery = false; history.replaceState(null, '', back()); await A.me() },
     async telegramWidget(user) { await viaTelegram({ widget: user }); await A.me() },
     async signOut() { await sb.auth.signOut() },
+    get acct() { return A.user?.id?.slice(0, 12) || '' },
     async linkUrl() { const code = must(await sb.rpc('create_link_code')); return `https://t.me/${BOT}?startapp=link_${code}` },
     async me() { A.user = (await sb.auth.getSession()).data.session?.user || null },
     async pull() { return must(await sb.from('characters').select('data').maybeSingle())?.data || null },
     // сервер сам сравнивает ревизии: старая копия не затрёт новую, а вернёт её
-    async push(h) { const r = must(await sb.rpc('save_character', { p_data: h, p_rev: Math.floor(h.savedAt / 1000) })); await A.setMember(h); return r?.id ? r : null },
+    async push(h) { if (A.kicked) return null; const r = must(await sb.rpc('save_character', { p_data: h, p_rev: Math.floor(h.savedAt / 1000), p_sess: pid })); if (r?.kicked) { kick(); return null } await A.setMember(h); return r?.id ? r : null },
+    // один аккаунт играет только на одном устройстве: новое устройство занимает аккаунт, старое останавливается и больше не сохраняет
+    async claim() { if (!A.user || A.kicked) return; must(await sb.rpc('claim_session', { p_sess: pid })); if (ach) sb.removeChannel(ach); ach = sb.channel('acct:' + A.user.id, { config: { broadcast: { self: false } } }).on('broadcast', { event: 'claim' }, ({ payload: p }) => { if (p?.s && p.s !== pid) kick() }); ach.subscribe(st => { if (st === 'SUBSCRIBED') ach.send({ type: 'broadcast', event: 'claim', payload: { s: pid } }) }) },
     async wipe() { must(await sb.from('characters').delete().eq('user_id', A.user.id)); must(await sb.from('members').delete().eq('user_id', A.user.id)); await sb.from('villages').delete().eq('user_id', A.user.id) },
     async clans() { const [c, m] = await Promise.all([sb.from('clans').select('id,name,tag').limit(200), sb.from('members').select('user_id,name,lvl,cls,race,bosses,clan_id').order('lvl', { ascending: false }).limit(500)]); return { clans: must(c), members: must(m).map(x => ({ uid: x.user_id, n: x.name, lvl: x.lvl, cls: x.cls, race: x.race, bosses: x.bosses, clan: x.clan_id })) } },
     async createClan(c) { must(await sb.from('clans').insert({ id: c.id, name: c.name, tag: c.tag, owner: A.user.id })) },
@@ -36,7 +40,7 @@ export async function makeSupabase({ seen, emitPeers, member }) {
     },
     // у группы свой канал: друзей слышно из любого места, но шлём туда реже
     party(id) { if (pch) sb.removeChannel(pch); pch = null; lastP = 0; if (id && A.user) pch = sb.channel('party:' + id, { config: { broadcast: { self: false } } }).on('broadcast', { event: 's' }, ({ payload: p }) => hear(p)).subscribe() },
-    send(s) { const payload = { ...s, id: pid }, t = Date.now(); if (ch?.state === 'joined') ch.send({ type: 'broadcast', event: 's', payload }); if (pch?.state === 'joined' && t - lastP > 850) { lastP = t; pch.send({ type: 'broadcast', event: 's', payload }) } },
+    send(s) { if (A.kicked) return; const payload = { ...s, id: pid, ac: A.user?.id?.slice(0, 12) }, t = Date.now(); if (ch?.state === 'joined') ch.send({ type: 'broadcast', event: 's', payload }); if (pch?.state === 'joined' && t - lastP > 850) { lastP = t; pch.send({ type: 'broadcast', event: 's', payload }) } },
   }
   // кто сейчас в игре: общий канал присутствия, считаем уникальных игроков
   let och = null; const online = () => { if (och || !A.user) return; och = sb.channel('online:all', { config: { presence: { key: A.user.id } } }); och.on('presence', { event: 'sync' }, () => { try { const n = Object.keys(och.presenceState()).length; A.onOnline?.(n) } catch { } }).subscribe(st => { if (st === 'SUBSCRIBED') och.track({ t: Date.now() }).catch(() => { }) }) }

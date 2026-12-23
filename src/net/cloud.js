@@ -35,6 +35,7 @@ function cleanPeer(id, p) {
   const o = { id, t0: p, n: str(p.n, 16) || 'Без имени', g: str(p.g, 5), r: p.r, c: p.c, v: Math.max(1, Math.min(99, p.v | 0)), l: p.l, x: Math.max(-120, Math.min(120, p.x)), z: Math.max(-120, Math.min(120, p.z)), d: [0, 1, 2, 3].includes(p.d) ? p.d : 0, b: p.b ? 1 : 0 }
   const gi = (v, ok) => (Array.isArray(v) && ok.includes(v[0]) ? [v[0], Math.max(0, Math.min(4, v[1] | 0))] : null); if (p.e && typeof p.e === 'object') o.e = { w: gi(p.e.w, WEAPS), a: gi(p.e.a, BODIES), m: Number.isInteger(p.e.m) ? Math.max(0, Math.min(4, p.e.m)) : null }
   if (Array.isArray(p.lb) && typeof p.lb[0] === 'string') o.lb = [str(p.lb[0], 12), p.lb[1] ? 1 : 0, Number.isInteger(p.lb[2]) ? p.lb[2] : 0, Array.isArray(p.lb[3]) ? p.lb[3].slice(0, 6).map(x => str(x, 16)) : null]; if (typeof p.rn === 'string') { o.rn = str(p.rn, 20); o.dk = p.dk ? 1 : 0 }
+  if (typeof p.ac === 'string') o.ac = str(p.ac, 12)
   o.a = cleanLook(p.a); o.i = str(p.i, 16); o.f = p.f ? 1 : 0; if (typeof p.tt === 'string' && titleOf(p.tt)) o.tt = p.tt; if (p.du && typeof p.du === 'object' && !Array.isArray(p.du)) o.du = p.du; if (p.tr && typeof p.tr === 'object' && !Array.isArray(p.tr)) o.tr = p.tr; if (o.e && typeof p.e.c === 'string' && (Object.hasOwn(CLOAK, p.e.c) || WEAR[p.e.c]?.slot === 'cloak')) o.e.c = p.e.c; if (o.e && Array.isArray(p.e.t)) o.e.t = ['head', 'hands', 'legs', 'amulet'].map((s, i) => typeof p.e.t[i] === 'string' && Object.hasOwn(WEAR, p.e.t[i]) && WEAR[p.e.t[i]].slot === s ? p.e.t[i] : 0); if (Number.isFinite(p.vr)) o.vr = p.vr
   const m = p.m; if (Array.isArray(m) && Number.isFinite(m[0]) && m[1]) { const last = said.get(id); if (last?.ts !== m[0]) { said.set(id, { ts: m[0], text: str(m[1], 120), at: Date.now() }); if (last || Date.now() - m[0] < 30000) chat(o.n, str(m[1], 120)) } }
   const id9 = v => (typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v) ? v : null), int = (v, a, b) => Math.max(a, Math.min(b, v | 0))
@@ -84,8 +85,11 @@ function sender(room) {
 }
 async function supabaseAdapter() {
   const { makeSupabase } = await import('./supabase.js')
-  const a = await makeSupabase({ seen, emitPeers, member, fromElsewhere }); if (a && typeof a === 'object') a.onOnline = n => set({ online: n }); return a
+  const a = await makeSupabase({ seen, emitPeers, member, fromElsewhere }); if (a && typeof a === 'object') { a.onOnline = n => set({ online: n }); a.onKick = kicked } return a
 }
+// аккаунт открыли на другом устройстве: здесь всё замирает и больше не сохраняется
+let out = false
+function kicked() { if (out) return; out = true; set({ screen: 'kicked', panel: null, trade: null, battle: null, duel: null, loot: null }); seen.clear(); emitPeers() }
 function fromElsewhere(h) { // прогресс с другого устройства
   if (!validHero(h) || !G.hero || S.screen !== 'game') return
   takeGone(h); const all = merge([h, h.alts || [], alts()]); keepAlts(all, G.hero); h = all.find(x => x.id === G.hero.id); if (!h) return
@@ -97,17 +101,17 @@ const DK = 'ashbones:draft'
 let A = local, auth = null, lastS = '', lastT = 0, mine = null
 export const cloud = {
   get api() { return A }, get uid() { return A.uid || A.user?.id || 'me' }, async saveVillage(v) { await A.saveVillage(structuredClone(card(v))) }, villages: () => A.villages(), village: u => A.village(String(u).slice(0, 60)), get auth() { return auth }, get draft() { return ls.get(DK) }, keepDraft: h => ls.set(DK, h),
-  loadLocal: () => { const h = ls.get(KEY); return validHero(h) ? h : null }, saveLocal: h => ls.set(KEY, h),
-  async push(h) { if (A.mode === 'local' || !h) return; st('saving'); try { const r = await A.push(pack(h)); if (r) { fromElsewhere(r) } st('ok') } catch (e) { st('offline'); console.warn('cloud', e?.code || e?.message) } },
+  loadLocal: () => { const h = ls.get(KEY); return validHero(h) ? h : null }, saveLocal: h => { if (!out) ls.set(KEY, h) }, get acct() { return A.acct || '' }, get out() { return out },
+  async push(h) { if (A.mode === 'local' || !h || out) return; st('saving'); try { const r = await A.push(pack(h)); if (r) { fromElsewhere(r) } st('ok') } catch (e) { st('offline'); console.warn('cloud', e?.code || e?.message) } },
   async boot() {
     if (window.claude?.use) {
       const p = claudeAdapter(), a = await Promise.race([p, new Promise(r => setTimeout(r, 5000, 'late'))])
       if (a === 'late') p.then(async x => { if (x) { A = x; st('ok', { mode: A.mode }); await cloud.reconcile(true) } }); else if (a) A = a
-    } else if (import.meta.env.VITE_SUPABASE_URL) { try { auth = await supabaseAdapter(); if (auth.user) A = auth } catch (e) { console.warn(e) } }
+    } else if (import.meta.env.VITE_SUPABASE_URL) { try { auth = await supabaseAdapter(); if (auth.user) { A = auth; await A.claim().catch(e => console.warn('claim', e)) } } catch (e) { console.warn(e) } }
     st(A.mode === 'local' ? 'idle' : 'ok', { mode: A.mode }); await cloud.reconcile()
   },
   // вошли по почте или через Telegram: подтягиваем героя из облака или отправляем туда нового
-  async signedIn() { A = auth; st('ok', { mode: 'supabase' }); await cloud.reconcile(false, true) },
+  async signedIn() { A = auth; await A.claim?.().catch(e => console.warn('claim', e)); st('ok', { mode: 'supabase' }); await cloud.reconcile(false, true) },
   async signOut() { // сначала дописываем героя на сервер, потом чистим браузер: чужие герои не должны достаться следующему
     if (A.mode === 'supabase' && G.hero) await Promise.race([cloud.push(G.hero), new Promise(r => setTimeout(r, 4000))])
     try { await auth?.signOut() } catch { } G.hero = null; for (const k of [KEY, RK, GK, DK]) ls.set(k, null); location.reload()

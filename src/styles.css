@@ -315,6 +315,7 @@ button:disabled{filter:grayscale(.55) brightness(.78)}
 .coffer .tag{position:sticky;top:0;z-index:4}.coffer .inside{margin-top:12px}.coffer .inside h3{margin:0 0 8px}.coffer .tabs{margin:10px 0 0}
 .coffer .body{background:#1d1210f2}
 .petline{position:relative;z-index:2}
+.splash.kicked{z-index:200;position:fixed;inset:0;background:#0d090fee;display:grid;place-content:center;gap:16px;text-align:center;padding:24px}.splash.kicked p{max-width:420px;margin:0 auto;font-size:18px;line-height:1.35}.splash.kicked .cta{width:auto;margin:0 auto;padding:12px 22px}
 
 /* осколки меча в окне героя */
 .shards{margin:10px 0;padding:10px 12px;border:1px solid #6a5a3a;border-radius:6px;background:#1a1414cc}
