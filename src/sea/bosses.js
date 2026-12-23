@@ -58,12 +58,12 @@ export async function seaPhase(m) {
   for (const f of h[1]) E.fx().play({ ...parseFx(f), x: p.x, z: p.z, dx: 0, dz: 1, ang: 0 }); G.W.emit?.(p.x, 1.6, p.z, [h[2], '#ffffff'], 70, { v: 4.4, up: 4, g: 2, size: .16, life: 1.3, spread: 1.2 }); const n = Math.round(q.max * h[3].heal); q.hp = Math.min(q.max, q.hp + n); E.pop(G.bm, '+' + n, 'heal'); E.bset({ mob: { ...q } }); if (h[3].song) G.W.choir?.(); await E.wait(700); return true
 }
 // ─── Спутники на берегу ─── фигурка и помощь в бою
-for (const [k, m] of Object.entries(MATES)) addCreature('mate_' + k, ['H', { ...m.look, nocape: m.look.nocape }, m.race === 'orc' ? 1.1 : 1, { umka: 'w_spear', soika: 'dagger', klim: 'hammer', omut: 'staff' }[k] || null, { style: 'slash', rx: k === 'umka' ? .5 : 1.1 }, r => { if (k === 'lada') r.hold(prop('lute'), 'torso', 0) }])
+for (const [k, m] of Object.entries(MATES)) addCreature('mate_' + k, ['H', { ...m.look, nocape: m.look.nocape }, m.race === 'orc' ? 1.1 : 1, { umka: 'w_spear', soika: 'dagger', shpunt: 'hammer', omut: 'staff' }[k] || null, { style: 'slash', rx: k === 'umka' ? .5 : 1.1 }, r => { if (k === 'lada') r.hold(prop('lute'), 'torso', 0) }])
 // что сделал спутник в этот ход: каждый третий удар героя, а у близких друзей чаще
 export function mateTurn(h, avg, bs) {
   const k = h.sea?.mate; if (!k || !h.sea.crew?.[k]) return null; const love = h.sea.crew[k].h || 0; bs.mt = (bs.mt || 0) + 1 + love * .12; if (bs.mt < 3) return null; bs.mt = 0; const D = R.derive(h), d = f => Math.max(2, Math.round(avg * f * (1 + love * .08) * (.9 + Math.random() * .2)))
   if (k === 'yuna') { bs.weak = 1; return { k, c: MATES[k].c, dmg: d(.35), say: 'Юна поймала солнце зеркальцем: враг жмурится', mv: 'cast' } }
-  if (k === 'klim') { bs.guard = (bs.guard || 0) + 4; return { k, c: MATES[k].c, dmg: d(.3), say: 'Клим подставил доску: вас труднее достать', mv: 'chop' } }
+  if (k === 'shpunt') { bs.guard = (bs.guard || 0) + 4; return { k, c: MATES[k].c, dmg: d(.3), say: 'Шпунт подставил доску: вас труднее достать', mv: 'chop' } }
   if (k === 'lada') { const n = Math.round(D.hp * .09), m = Math.round(D.mp * .12); return { k, c: MATES[k].c, heal: n, mp: m, say: 'Лада играет. Стало легче', mv: 'cheer' } }
   if (k === 'umka') return { k, c: MATES[k].c, dmg: d(.95), big: 1, say: 'Умка кинула Прошу. Проша попал', mv: 'thrust' }
   if (k === 'soika') { const g = 4 + Math.round(h.lvl * 1.5); h.gold += g; return { k, c: MATES[k].c, dmg: d(.32), hits: 2, say: `Сойка порезала врага и его кошелёк: +${g} золота`, mv: 'stab' } }
