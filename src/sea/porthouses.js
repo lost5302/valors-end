@@ -73,3 +73,33 @@ export const PORT_ROOM = {
     for (const [x, z] of [[-6.2, 1.4], [-6.2, 2.4], [-5.4, 3.3]]) keg(x, z); goods(6.2, 3.8); goods(-3.9, 3.6, .6); rug(-.6, 1.1, 3.4, 2.2, '#5a3422', '#ffc46a')
   },
 }
+
+// мелочи для любого дома порта: у стен бочки, ящики, канаты, на стенах сети, вёсла, связки рыбы, полочки с бутылками, под потолком фонари и сети
+export function portClutter({ W, hw, hd, bx, cyl, lit, r }) {
+  const R = r || Math.random, pick = a => a[(R() * a.length) | 0], wood = ['#6a4a30', '#5a3e28', '#7a5838'], rope = '#c8b07a'
+  const busy = (x, z, d = .6) => W.blocked(x, z, d) || W.triggers.some(t => Math.hypot(t.x - x, t.z - z) < (t.r || 1) + 1.4) || Math.abs(x) < 1.6 && z > hd - 2.6
+  const floor = {
+    barrel: (x, z) => { const c = pick(wood); cyl(.32, .3, .84, c, x, .42, z, 10); cyl(.34, .34, .07, '#3a3a40', x, .2, z, 10); cyl(.34, .34, .07, '#3a3a40', x, .66, z, 10); W.circle(x, z, .38) },
+    crates: (x, z) => { bx(.7, .7, .7, pick(wood), x, .35, z, R()); if (R() < .6) bx(.5, .5, .5, pick(wood), x + .05, .95, z, R()); W.circle(x, z, .5) },
+    coil: (x, z) => { for (let i = 0; i < 3; i++) cyl(.34 - i * .06, .34 - i * .06, .09, rope, x, .05 + i * .09, z, 10) },
+    sack: (x, z) => { bx(.5, .55, .4, '#b8a078', x, .27, z, R()); bx(.3, .1, .3, '#a89068', x, .58, z) },
+    jars: (x, z) => { for (let i = 0; i < 3; i++) cyl(.12, .14, .3 + (i % 2) * .1, pick(['#6a8a6a', '#8a5a3a', '#4a6a7a']), x + (i - 1) * .3, .16, z, 7) },
+  }
+  const wall = {
+    net: (x, z, s) => { for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2 === 0) bx(.03, .04, .2, rope, x, 1.4 + j * .2, z - .6 + i * .2); for (let i = 0; i < 3; i++) cyl(.08, .08, .08, i % 2 ? '#e84a3a' : '#f0e8d8', x, 1.6 + i * .3, z - .4 + i * .4, 6) },
+    oars: (x, z) => { bx(.05, 2, .1, '#8a6a44', x, 1.5, z - .2, 0, .4); bx(.05, 2, .1, '#8a6a44', x, 1.5, z + .2, 0, -.4) },
+    fish: (x, z) => { bx(.04, .9, .04, rope, x, 2, z); for (let i = 0; i < 4; i++) bx(.06, .3, .12, pick(['#c8b890', '#a8b8c0', '#d8c8a0']), x, 1.75 - i * .2, z + (i % 2 ? .08 : -.08)) },
+    shelf: (x, z) => { bx(.3, .06, 1.2, '#5a3e28', x, 1.5, z); for (let i = 0; i < 4; i++) cyl(.06, .07, .24 + (i % 2) * .08, pick(['#4a8a6a', '#8a3a3a', '#4a6aa0', '#c8a040']), x, 1.66, z - .45 + i * .3, 6) },
+    lamp: (x, z) => { bx(.1, .3, .1, '#3a2a20', x, 2.1, z); lit(.2, .24, .2, '#ffc46a', x, 1.86, z); },
+    chart: (x, z) => { lit(.03, .6, .8, '#e8d8b0', x, 1.8, z); bx(.03, .04, .5, '#8a5a3a', x, 1.9, z) },
+    wheel: (x, z) => { const m = new THREE.Mesh(new THREE.TorusGeometry(.42, .06, 5, 10), lam({ color: '#6a4630' })); m.rotation.y = PI / 2; W.add(m, x, 1.9, z); for (let i = 0; i < 4; i++) bx(.05, .9, .05, '#6a4630', x, 1.9, z, 0, 0, i * PI / 4) },
+  }
+  const side = s => s * (hw - .45), wallSide = s => s * (hw - .08)
+  for (const s of [-1, 1]) for (let z = -hd + 1.4; z < hd - 1.2; z += 1.1 + R() * .9) { if (R() < .55 && !busy(side(s), z)) floor[pick(Object.keys(floor))](side(s), z); if (R() < .5) wall[pick(Object.keys(wall))](wallSide(s) - s * .05, z) }
+  for (const x of [-hw + 1.2, hw - 1.2]) if (!busy(x, hd - .6)) floor[pick(['barrel', 'crates', 'sack'])](x, hd - .6)
+  // в нижней половине комнаты по обе стороны от прохода: кучка груза или столик с бутылками
+  for (const sx of [-1, 1]) { const x = sx * hw * .55, z = hd * .35 + R() * .8; if (busy(x, z, 1)) continue; if (R() < .5) { floor.barrel(x, z); floor.crates(x + sx * .9, z + .3); floor.coil(x - sx * .2, z + .9) } else { cyl(.6, .6, .08, '#6a4a30', x, .8, z, 10); cyl(.1, .1, .8, '#4a3426', x, .4, z, 6); for (let i = 0; i < 3; i++) cyl(.06, .07, .22, pick(['#4a8a6a', '#8a3a3a', '#c8a040']), x - .25 + i * .25, .95, z, 6); lit(.12, .1, .12, '#ffe0a0', x + .2, .9, z - .2); W.circle(x, z, .65); for (const q of [-1, 1]) bx(.36, .4, .36, '#5a3e28', x + q * .9, .2, z) } }
+  // под потолком: провисшие сети и фонари на цепях
+  for (let i = 0; i < 3; i++) { const x = -hw + 2 + R() * (hw * 2 - 4), z = -hd + 1.5 + R() * (hd * 2 - 3); bx(.02, .6, .02, '#3a3a40', x, 3.1, z); lit(.18, .22, .18, '#ffc46a', x, 2.7, z) }
+  for (let i = 0; i < 2; i++) { const x = -hw + 2 + R() * (hw * 2 - 4); for (let k = 0; k < 8; k++) bx(.25, .03, .03, rope, x - .9 + k * .25, 3.2 - Math.sin(k / 7 * PI) * .35, -hd + 2 + i * 2.6) }
+}

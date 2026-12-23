@@ -191,7 +191,7 @@ export function icon(id, rar = 0) {
 // ─── Живые рисунки: светлые места вещи дышат волной, по краям вспыхивают искры ───
 // Это SVG-картинка с собственной анимацией внутри, поэтому работает в любом <img>
 const live = new Map(), still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-export const lively = (id, rar) => { const A = ART[id]; return rar >= 1 || id.startsWith('oil_') || !!A && (id.startsWith('gs_') || !!SIG[id]?.aura) }
+export const lively = (id, rar) => { const A = ART[id]; return rar >= 1 || id.startsWith('oil_') || !!A && (id.startsWith('gs_') || id.startsWith('gq_') || !!SIG[id]?.aura) }
 export function iconURL(id, rar = 0) {
   const k = id + rar; if (live.has(k)) return live.get(k); const src = icon(id, rar), plain = src.toDataURL(); if (still()) return live.set(k, plain), plain
   const w = src.width, h = src.height, D = src.getContext('2d').getImageData(0, 0, w, h).data, N = 3, L = Array.from({ length: N }, () => { const c = canvas(w, h), g = c.getContext('2d'); return { c, g, im: g.createImageData(w, h), n: 0 } }), hot = []; let sum = 0, cnt = 0

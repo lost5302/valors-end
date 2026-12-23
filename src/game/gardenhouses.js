@@ -12,7 +12,7 @@ import { WEAR } from './wear.js'
 import { HUT_NAME, hutLand } from './kindle.js'
 import { HUT_FOLK } from './hutfolk.js'
 import { BREED, age } from './pet.js'
-import { PORT_LOOK, PORT_ROOM } from '../sea/porthouses.js'
+import { PORT_LOOK, PORT_ROOM, portClutter } from '../sea/porthouses.js'
 import { PORT_DEN, PORT_DEN_FOLK, PORT_CHATS } from '../sea/porttales.js'
 const { sin, cos, hypot, abs, min, max, PI } = Math, WH = 3.2, GOLD = '#d8a83a'
 const LOOK = { // пол, стены, главный свет, второй свет
@@ -185,7 +185,7 @@ export function buildGardenHouse(name, hero) {
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, 2.1, 5, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#c8f0ff', transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); W.add(beam, 0, 2.5, .6); W.anim.push(t => { beam.material.opacity = .09 + sin(t * .6) * .03 }); motes(0, .2, .6, ['#e8f8ff', '#ffffff'], 6, { w: 3, d: 2.4, up: .5, life: 3 }); light(0, 3.4, 1, '#c8f0ff', 18, 10); for (let i = 0; i < 10; i++) { const a = i * 2.4; bx(.4, .3, .34, shade('#7a7886', .8 + r() * .3), cos(a) * 1.5, .14, .6 + sin(a) * 1.1, a) } for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { bx(2.6, .12, .5, '#5a4030', s * 4.4, .48, -.6 + k * 1.5); bx(2.6, .5, .1, '#4a3428', s * 4.4, .8, -.36 + k * 1.5); W.box(s * 4.4, -.5 + k * 1.5, 1.3, .32); for (const p of [-1.1, 1.1]) bx(.14, .46, .4, dark, s * 4.4 + p, .22, -.6 + k * 1.5) } for (const s of [-1, 1]) { const m = lit(.06, 1.6, 1, s < 0 ? '#3fae98' : '#c89a3a', s * 6.9, 2, 0); void m; for (let i = 0; i < 5; i++) lit(.08, .3, .24, ['#7affe0', '#ffd97a', '#ff8a8a'][i % 3], s * 6.86, 1.5 + i * .24, -.3 + (i % 3) * .3); light(s * 5.8, 2, 0, s < 0 ? '#7affe0' : '#ffd97a', 10, 7) }
     },
   })
-  if (PORT_ROOM[kind]) PORT_ROOM[kind]({ W, hw, hd, A, B, M, hotM, r, bx, cyl, lit, halo, light, show, motes, win, lamp, counter, shelf, table, goods, keg, rug, ped, flame, wood, dark, hero }); else MAKE[kind]()
+  if (PORT_ROOM[kind]) { PORT_ROOM[kind]({ W, hw, hd, A, B, M, hotM, r, bx, cyl, lit, halo, light, show, motes, win, lamp, counter, shelf, table, goods, keg, rug, ped, flame, wood, dark, hero }); portClutter({ W, hw, hd, bx, cyl, lit, r }) } else MAKE[kind]()
   W.folk = makeFolk(W, [], (DEN_FOLK[kind] || HUT_FOLK[kind] || PORT_DEN_FOLK[kind]).map(([p, x, z, dir]) => { if (abs(z) < hd - 1.3) W.circle(x, z, .35); return { p, x, z, dir } }), { NODES: [], EDGES: [], DOORS: {}, chats: out === 'port' ? PORT_CHATS : GARDEN_CHATS, greet: out === 'garden' ? gardenGreet : (h, says) => says[(Math.random() * says.length) | 0] }); for (const s of W.folk.all) if (s.p.naga) nagafy(s.rig, s.p.tail, { cape: 0 })
   void hero; void DENS; return W
 }
