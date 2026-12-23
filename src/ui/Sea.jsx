@@ -28,7 +28,7 @@ export default function Sea() {
     <div className="smark" ref={mk} aria-hidden="true"><svg viewBox="0 0 7 7"><path d="M3 0h1v1h1v1h1v1h1v1H5v3H2V4H0V3h1V2h1V1h1z" fill="currentColor" shapeRendering="crispEdges" /></svg><small /></div>
     <div className="swave" ref={wr} aria-hidden="true"><b>▲</b><span>волна</span></div>
     {s.warn && <p className="swarn" role="alert">{s.warn}</p>}
-    {s.note && <p className={'snote ' + s.note.c} key={s.note.id}>{s.note.t}</p>}
+    {s.note && <p className={'snote ' + s.note.c + (s.title ? ' low' : '')} key={s.note.id}>{s.note.t}</p>}
     {s.title && <div className="stitle"><h1>{s.title[0]}</h1><p>{s.title[1]}</p></div>}
     {s.lyric && !s.say && <p className="slyr"><i>{s.lyric[0]}</i>{s.lyric[1] && <b>{s.lyric[1]}</b>}</p>}
     {s.say && <div className="ssay" key={s.say.t}>{c && <Face race={c.race} look={c.look} size={44} />}<p><b>{s.say.n}</b>{s.say.t}</p></div>}
