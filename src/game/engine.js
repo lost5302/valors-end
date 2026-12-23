@@ -38,6 +38,7 @@ import * as AN from './angler.js'
 import * as J from './journal.js'
 import { kindOf } from './arms.js'
 import { Post } from './post.js'
+import * as FUN from './fun.js'
 import './snakerig.js'
 import { WEAR } from './wear.js'
 import { buildGardenHouse } from './gardenhouses.js'
@@ -63,7 +64,7 @@ export function mount(canvas, labels) {
   ren = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false; post = new Post(); soft = (() => { try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render|software/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') } catch { return false } })(); const g0 = gfx; setGfx(soft && gfx === 'auto' && !/shot/.test(location.search) ? 'low' : gfx, true); gfx = g0; if (soft && g0 === 'auto' && !/shot/.test(location.search)) fast = true
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth > 900 ? 2048 : 1536, innerWidth > 900 ? 2048 : 1536); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.radius = 2.6; if ('intensity' in sun.shadow) sun.shadow.intensity = .8; sun.shadow.normalBias = .05
-  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); fx = new Effects(scene)
+  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit }); fx = new Effects(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = makeD20(); d20.mesh.visible = false; dScene.add(d20.mesh)
   addEventListener('resize', resize); resize()
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
@@ -104,6 +105,7 @@ export function load(name) {
     W.bossKind = THEMES[W.theme].boss; spawn(W.bossKind, L + 1, ...W.bossPos).k = 99; set({ dungeon: { key: false, boss: false, door: false } })
   } else set({ dungeon: null })
   W.foes?.forEach((f, k) => { const m = spawn(f.kind, f.lvl, f.x, f.z); m.k = k })
+  FUN.reset(); FUN.decorate(W, name)
   TR.leave(); AN.stop(); zone = null; set({ zone: null, loc: name, build: null, cine: null, look: null }); look = null; if (name !== 'dungeon') { G.run = null; G.lb = null } cloud.setLoc?.(name === 'dungeon' && G.run?.party ? 'dg_' + X.runKey() : name); ST.paintRoad()
 }
 function spawn(kind, lvl, x, z, home) { const rig = creature(kind), g = rig.g; g.position.set(x, 0, z); rig.yaw = rig.yawT = Math.random() * 6; scene.add(g); const m = { id: R.uid(), kind, lvl, g, rig, stock: R.rnd(0, 1), hx: x, hz: z, home, t: Math.random() * 3, vx: 0, vz: 0, ph: Math.random() * 9, calm: 0, st: null, boss: !!R.MOBS[kind].boss }; G.mobs.push(m); return m }
@@ -226,7 +228,8 @@ export function tick(dt) {
   let fdt = G.fast ? dt * 6 : dt; if (stop3 > 0) { stop3 -= dt; fdt *= .07 } zoom = Math.max(0, zoom - dt * .9)
   const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish
   let mx = 0, mz = 0
-  if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } }
+  if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } [mx, mz] = FUN.steer(G.hero, mx, mz, dt, T) }
+  if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5) }
   const swim = S.screen === 'game' && SW.tick(dt, free && !S.fade, mx, mz); if (swim) mx = mz = 0
   if (free && !swim && W.blocked(G.pos.x, G.pos.z)) unstick()
   if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && !swim && G.W && !(G.W.water?.(G.pos.x, G.pos.z) < .1 && S.loc === 'garden') && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
@@ -301,17 +304,29 @@ function touch() {
   const W = G.W, { x, z } = G.pos, hit = W.triggers.find(t => Math.hypot(t.x - x, t.z - z) < t.r)
   if (!hit) { armed = true; if (S.panel?.door) set({ panel: null }) }
   else if (armed) { armed = false; if (hit.garden) return void GP.gate(hit); if (hit.down) return void X.down(); if (hit.cart) return void X.ride(); if (hit.secret) return X.secret(hit); if (hit.stone) return X.stone(hit); if (hit.leave) return set({ panel: { id: 'leave', door: true } }); if (hit.to) return void travel(hit.to, hit.at ? { at: hit.at } : {}); if (hit.warp) return void warp(hit); set({ panel: { id: hit.panel, d: hit.d, door: true } }); sfx('coin') }
-  if (W.wild) { finds(); const c = W.chests.find(c => !c.open && Math.hypot(c.x - x, c.z - z) < 1.25); if (c) { c.open = true; chest(c, 1) } return }
+  if (W.wild) { finds(); const c = W.chests.find(c => !c.open && Math.hypot(c.x - x, c.z - z) < 1.25); if (c) lockUp(c, 1); for (const q of W.chests) if (q.wait && Math.hypot(q.x - x, q.z - z) > 2.2) q.wait = 0; return }
   if (S.loc !== 'dungeon') return
   const D = S.dungeon; if (W.delve) X.traps(T)
   if (!D.key && Math.hypot(W.keyPos[0] - x, W.keyPos[1] - z) < 1) { W.takeKey(); note(QB.bump(G.hero, 'key')); set({ dungeon: { ...D, key: true } }); sfx('key'); buzz('good'); toast(W.delve ? 'Ключ у вас. Осталось найти дверь' : 'Ключ от комнаты босса у вас', 'good', 'key'); void X.onKey() }
   if (!W.doorOpen && Math.hypot(W.doorPos[0] - x, W.doorPos[1] - z) < 1.3) { if (S.dungeon.key) { W.openDoor(); set({ dungeon: { ...S.dungeon, door: true } }); sfx('door'); shake = .5; buzz('heavy'); W.delve ? void X.onDoor() : toast('Дверь открыта. Назад пути нет', 'warn') } else if (T > doorHint) { doorHint = T + 5; sfx('miss'); toast('Заперто. Нужен ключ', 'warn', 'key') } }
-  const c = W.chests.find(c => !c.open && Math.hypot(c.x - x, c.z - z) < 1.25); if (c) { c.open = true; if (c.mimic) { c.g.visible = false; sfx('hurt'); shake = .7; toast('Сундук зевнул!', 'warn'); const m = spawn('mimic', Math.max(1, h0().lvl), c.x, c.z); return battle(m) } chest(c) }
+  for (const q of W.chests) if (q.wait && Math.hypot(q.x - x, q.z - z) > 2.2) q.wait = 0
+  const c = W.chests.find(c => !c.open && !c.wait && Math.hypot(c.x - x, c.z - z) < 1.25); if (c) { if (c.mimic) { c.open = true; c.g.visible = false; sfx('hurt'); shake = .7; toast('Сундук зевнул!', 'warn'); const m = spawn('mimic', Math.max(1, h0().lvl), c.x, c.z); return battle(m) } lockUp(c) }
 }
 const h0 = () => G.hero
-async function chest(c, wild) {
-  const h = G.hero, d = R.derive(h), bonus = R.mod(d.s.dex) + d.prof + (PK.has(h, 'lucky') ? 3 : 0), dc = 12, r = await roll({ who: 'me', title: 'Замок сундука', bonus, dc }), ok = R.passes(r, bonus, dc); c.lid(); if (!wild) note(QB.bump(h, 'chest')); sfx(ok ? 'coin' : 'miss')
-  const gold = R.rnd(8, 16) + h.lvl * 5; h.gold += gold; const got = { title: ok ? 'Сундук открыт чисто' : 'Замок сломан, часть добычи пропала', gold, items: [] }
+// замок сундука: мини-игра со взломом; в автотестах по-старому, бросок d20
+function lockUp(c, wild) {
+  if (c.wait || S.panel?.id === 'lock') return; if (navigator.webdriver && !location.search.includes('lock')) { c.open = true; return void chest(c, wild) }
+  c.wait = 1; G.keys.clear(); G.pad.x = G.pad.z = 0; sfx('key'); set({ panel: { id: 'lock', c, wild, tier: wild ? 0 : W_LAND() >= 2 || G.W.delve ? 2 : 1 } })
+}
+const W_LAND = () => (G.W?.delve || S.loc === 'field' || /^field/.test(S.loc) ? 2 : G.run?.land || 1)
+// чем закончился взлом: clean — без единой сломанной отмычки, ok — открыт, fail — отмычки кончились, roll — сбить замок, leave — отойти
+export function openChest(c, wild, res) {
+  if (res === 'leave') { toast('Сундук подождёт. Отойдите и подойдите снова', ''); return } c.open = true
+  if (res === 'roll') return void chest(c, wild); return void chest(c, wild, res)
+}
+async function chest(c, wild, pick) {
+  const h = G.hero, d = R.derive(h), bonus = R.mod(d.s.dex) + d.prof + (PK.has(h, 'lucky') ? 3 : 0), dc = 12, r = pick ? (pick === 'fail' ? 1 : pick === 'clean' ? 20 : 12) : await roll({ who: 'me', title: 'Замок сундука', bonus, dc }), ok = pick ? pick !== 'fail' : R.passes(r, bonus, dc); c.lid(); if (!wild) note(QB.bump(h, 'chest')); sfx(ok ? 'coin' : 'miss')
+  const gold = R.rnd(8, 16) + h.lvl * 5; h.gold += gold; const got = { title: pick === 'clean' ? 'Взломано чисто: ни одной сломанной отмычки' : pick === 'ok' ? 'Замок поддался' : pick === 'fail' ? 'Отмычки сломаны, замок пришлось ломать' : ok ? 'Сундук открыт чисто' : 'Замок сломан, часть добычи пропала', gold, items: [] }
   if (ok) give(R.makeItem(h.lvl + R.rnd(0, 1), R.rollRarity(r === 20 ? 40 : 12), R.lootBase(h.cls)), got); if (Math.random() < .6) { h.pots.hp++; got.pot = 'hp' }
   commit(); set({ loot: got })
 }

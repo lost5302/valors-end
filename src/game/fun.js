@@ -1,0 +1,132 @@
+// Живые мелочи мира: хмель в таверне, случайные события (белка-воровка, сбежавшая курица, падающая звезда),
+// вороньи стайки, которые взлетают от героя, и следы на земле. Всё считается только рядом с героем.
+import * as THREE from 'three'
+import { S, set, toast } from '../store.js'
+import { sfx, buzz } from '../sfx.js'
+import { creature } from './voxel.js'
+import * as SKY from './sky.js'
+
+let E = null // { G, sparks, travel, commit, post }
+export const init = o => { E = o }
+const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[(Math.random() * l.length) | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const OUT = loc => ['town', 'forest', 'field', 'garden'].includes(loc)
+
+// ─── Хмель ───
+export const DRINKS = [
+  { id: 'ale', name: 'Кружка тёмного эля', cost: 4, v: 1, text: 'Борин наливает из левого бочонка. Пена держится, как стража у ворот.', after: 'Тепло пошло от живота к ушам.' },
+  { id: 'mead', name: 'Медовуха со старой бортни', cost: 9, v: 1.6, text: 'Мёд, которому сорок лет. Пахнет летом, которого никто не помнит.', after: 'На языке мёд, а в голове чей-то смех. Не ваш.' },
+  { id: 'kvass', name: 'Квас Малуши', cost: 2, v: 0, sober: 1.2, text: 'Кислый, холодный, честный. Голову проясняет.', after: 'В голове чуть посветлело.' },
+  { id: 'bitter', name: '«Царская горькая»', cost: 22, v: 2.8, text: 'Борин достаёт бутыль из-под стойки и не смотрит вам в глаза. Говорят, её пьют, чтобы забыть. Тут и так все забыли.', after: 'Мир качнулся и решил остаться в таком положении.' },
+]
+const LV = v => v < .5 ? 0 : v < 1.6 ? 1 : v < 3 ? 2 : v < 4.6 ? 3 : 4
+export const LEVEL = ['трезвы', 'навеселе', 'пьяны', 'очень пьяны', 'на ногах не держитесь']
+// хмель: +сила, −ловкость и мудрость. До двух кружек ещё помогает в драке, дальше только мешает
+export function buzzMods(h) { const b = h?.buzz; if (!b || b.v < .5) return null; const l = LV(b.v); return l === 1 ? { str: 1, wis: -1 } : l === 2 ? { str: 2, dex: -1, wis: -2 } : { str: 2, dex: -3, wis: -3 } }
+export const level = h => LV(h?.buzz?.v || 0)
+export function drink(h, id) {
+  const d = DRINKS.find(x => x.id === id); if (!d) return 'Такого не наливают'; if (h.gold < d.cost) return 'Не хватает монет'
+  h.gold -= d.cost; const b = (h.buzz ||= { v: 0, t: Date.now() }); b.v = Math.max(0, b.v + d.v - (d.sober || 0)); b.t = Date.now(); sfx(d.v ? 'coin' : 'key'); buzz('soft')
+  const l = LV(b.v); toast(`${d.after}${l ? ` Вы ${LEVEL[l]}.` : ''}`, l >= 3 ? 'warn' : 'good'); if (l >= 4) setTimeout(passOut, 3500)
+  return null
+}
+// перебрал: темнота, утро в своей кровати и чуть более лёгкий кошелёк
+async function passOut() {
+  const h = E?.G.hero; if (!h || LV(h.buzz?.v || 0) < 4 || S.battle) return; const lost = Math.min(h.gold, 8 + ((h.lvl * 2) | 0)); h.gold -= lost; h.buzz = { v: 0, t: Date.now() }; h.hang = Date.now() + 120000
+  set({ panel: null }); toast('Пол поднимается вам навстречу…', 'warn'); await new Promise(r => setTimeout(r, 900)); await E.travel('in_home', { revive: true })
+  toast(`Вы просыпаетесь в своей кровати. Как сюда попали, не помните. В кошельке на ${lost} монет меньше, в голове колокол`, 'warn'); E.commit()
+}
+// хмель выветривается: одна ступень в полторы минуты
+export function sober(h, dt) { const b = h?.buzz; if (!b || b.v <= 0) return; b.v = Math.max(0, b.v - dt / 90); if (b.v <= 0) { h.buzz = null; toast('Хмель выветрился. Голова ясная, ноги свои', 'good') } }
+// куда на самом деле идёт пьяный герой: лёгкое кружение и редкий заплёт ногами
+let sway = 0, hicT = 8, stumble = 0
+export function steer(h, mx, mz, dt, t) {
+  const v = h?.buzz?.v || 0; if (v < .5) return [mx, mz]
+  const k = clamp(v / 4, .15, 1); if ((hicT -= dt) < 0) { hicT = rnd(6, 16) / (.5 + k); if (Math.random() < .55) { toast(pick(['Ик!', 'Ик…', 'Ик! Простите', 'Ик! Кто это сказал?', 'Ик. Это не я']), ''); sfx('miss') } if (Math.random() < .25 * k) stumble = .5 }
+  if (!mx && !mz) return [0, 0]; sway += dt; let a = Math.sin(sway * 1.3) * .55 * k + Math.sin(sway * 3.1) * .18 * k
+  if (stumble > 0) { stumble -= dt; a += Math.sin(stumble * 30) * 1.2 }
+  const c = Math.cos(a), s = Math.sin(a); return [mx * c - mz * s, mx * s + mz * c]
+}
+// сколько «качать» картинку: шейдер двоит и плывёт
+export const blur = h => clamp(((h?.buzz?.v || 0) - .3) / 3.2, 0, 1.25) + (h?.hang > Date.now() ? .12 : 0)
+
+// ─── Случайные события ───
+let next = 70, ev = null
+export const reset = () => { if (ev) end(false, true); next = Math.max(next, 40) }
+function hud(o) { set({ event: o }) }
+function spot(W, x, z, r0, r1) { for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), r = rnd(r0, r1), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!W.blocked(px, pz, .5) && !(W.water?.(px, pz) < -.3)) return [px, pz] } return null }
+function end(win, quiet) {
+  const o = ev; if (!o) return; ev = null; hud(null); o.cleanup?.(); if (quiet) return
+  const h = E.G.hero; if (win) o.win(h); else o.lose(h); E.commit()
+}
+const EVENTS = {
+  // белка таскает монеты: догнать и забрать своё
+  squirrel: { where: ['forest', 'field', 'town', 'garden'], start(h, W) {
+    if (h.gold < 12) return null; const p = spot(W, E.G.pos.x, E.G.pos.z, 1.2, 2.2); if (!p) return null; const took = Math.min(h.gold, Math.round(10 + h.gold * .08 + h.lvl * 2)); h.gold -= took
+    const q = creature('squirrel'); q.g.scale.setScalar(1.7); q.g.position.set(p[0], 0, p[1]); W.group.add(q.g); let pause = 0, climb = 0, ang = Math.atan2(p[1] - E.G.pos.z, p[0] - E.G.pos.x)
+    toast(`Белка выхватила у вас кошель! ${took} монет. Догоните воровку!`, 'warn'); sfx('hurt')
+    return { title: 'Белка-воровка', text: `Унесла ${took} монет. Догоните её`, left: 45, took, q, cleanup: () => q.g.parent?.remove(q.g),
+      tick(dt, hp) { const g = q.g.position, dx = g.x - hp.x, dz = g.z - hp.z, d = Math.hypot(dx, dz); if (d < 1.05 && climb <= 0) return true
+        if (climb > 0) { climb -= dt; g.y = Math.min(2.2, g.y + dt * 3); if (climb <= 0) g.y = 0; q.update(dt, 0); return }
+        if (pause > 0) { pause -= dt; q.face(Math.atan2(-dx, -dz)); q.update(dt, 0); return } // замерла и смотрит на вас
+        const flee = d < 7, sp = flee ? (d < 3 ? 4.9 : 4.3) : 1.2; ang += (Math.atan2(dz, dx) - ang) * (flee ? .12 : .02) + Math.sin(performance.now() / 260) * .09
+        let nx = g.x + Math.cos(ang) * sp * dt, nz = g.z + Math.sin(ang) * sp * dt; if (E.G.W.blocked(nx, nz, .25) || E.G.W.water?.(nx, nz) < -.3) { ang += rnd(1.2, 2.6) * (Math.random() < .5 ? -1 : 1); nx = g.x; nz = g.z }
+        g.x = nx; g.z = nz; q.face(Math.atan2(Math.cos(ang), Math.sin(ang))); q.update(dt, sp)
+        if (Math.random() < dt * .35 && d > 2) pause = rnd(.6, 1.3); if (Math.random() < dt * .06 && d > 4) climb = 1.6 } }
+  }, win(h) { h.gold += this.took + 6 + h.lvl; sfx('coin'); buzz('good'); E.sparks.emit(E.G.pos.x, .8, E.G.pos.z, ['#ffd04a', '#c8742f'], 26, { v: 2, up: 3, g: 6, size: .08, life: .9 }); toast(`Поймали! Белка отдала кошель и в придачу орех. Внутри орешка монетка: ${this.took} + ${6 + h.lvl}`, 'good') },
+    lose() { toast(`Белка скрылась в кронах. ${this.took} монет теперь лежат в дупле`, 'warn') } },
+  // курица Никсы снова сбежала: поймать и отдать
+  hen: { where: ['town'], start(h, W) {
+    const p = spot(W, E.G.pos.x, E.G.pos.z, 4, 7); if (!p) return null; const q = creature('hen'); q.g.position.set(p[0], 0, p[1]); W.group.add(q.g); let ang = Math.random() * 6.28, flap = 0
+    toast('Курица Никсы опять вырвалась! Кто поймает, тому серебро', 'warn')
+    return { title: 'Сбежавшая курица', text: 'Поймайте курицу Никсы', left: 50, q, cleanup: () => q.g.parent?.remove(q.g),
+      tick(dt, hp) { const g = q.g.position, dx = g.x - hp.x, dz = g.z - hp.z, d = Math.hypot(dx, dz); if (d < 1.1) return true
+        const flee = d < 5, sp = flee ? 4.7 : .9; if (flee) ang += (Math.atan2(dz, dx) - ang) * .2; ang += Math.sin(performance.now() / 180) * .2
+        if (flee && Math.random() < dt * .8) { flap = .35; sfx('miss') } g.y = flap > 0 ? Math.sin((flap -= dt) / .35 * Math.PI) * .7 : 0
+        let nx = g.x + Math.cos(ang) * sp * dt, nz = g.z + Math.sin(ang) * sp * dt; if (E.G.W.blocked(nx, nz, .25)) { ang += 2.2; nx = g.x; nz = g.z } g.x = nx; g.z = nz; q.face(Math.atan2(Math.cos(ang), Math.sin(ang))); q.update(dt, sp)
+        if (flap > 0 && Math.random() < .3) E.sparks.emit(g.x, .4, g.z, ['#efe6d2'], 1, { v: 1, up: 1, g: 2, size: .06, life: .8 }) } }
+  }, win(h) { const g = 20 + h.lvl * 4; h.gold += g; h.pots.hp++; sfx('coin'); buzz('good'); toast(`Курица в руках! Никса кричит с крыльца: «Неси сюда, герой!» Держите ${g} монет и свежее яйцо (зелье здоровья)`, 'good') },
+    lose() { toast('Курица забралась на крышу пекарни и смотрит оттуда с презрением', '') } },
+  // падающая звезда: успеть к месту, пока не погасла
+  star: { where: ['town', 'forest', 'field', 'garden'], night: 1, start(h, W) {
+    const p = spot(W, E.G.pos.x, E.G.pos.z, 14, 26); if (!p) return null; const grp = new THREE.Group(), core = new THREE.Mesh(new THREE.OctahedronGeometry(.32), new THREE.MeshBasicMaterial({ color: '#fff6c8' })), beam = new THREE.Mesh(new THREE.CylinderGeometry(.12, .5, 30, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide }))
+    beam.position.y = 15; grp.add(core, beam); grp.position.set(p[0], 0, p[1]); W.group.add(grp); let fall = 1.4; sfx('warp')
+    toast('С неба сорвалась звезда и упала где-то рядом! Ищите столб света', 'good')
+    return { title: 'Падающая звезда', text: 'Добегите до упавшей звезды', left: 40, cleanup: () => grp.parent?.remove(grp),
+      tick(dt, hp, t) { if (fall > 0) { fall -= dt; core.position.y = fall * 22; core.position.x = -fall * 9; if (fall <= 0) { sfx('door'); E.sparks.emit(p[0], .4, p[1], ['#fff6c8', '#ffd04a', '#8fe0ff'], 60, { v: 4, up: 5, g: 4, size: .12, life: 1.3 }) } return }
+        core.position.set(0, .5 + Math.sin(t * 3) * .12, 0); core.rotation.y += dt * 2; beam.material.opacity = .22 + Math.sin(t * 5) * .08; if (Math.random() < dt * 10) E.sparks.emit(p[0], .4, p[1], ['#fff6c8', '#ffe08a'], 1, { v: .6, up: 2, g: -.5, size: .06, life: 1.4 })
+        if (Math.hypot(p[0] - hp.x, p[1] - hp.z) < 1.4) return true } }
+  }, win(h) { const xp = 20 + h.lvl * 18, g = 10 + h.lvl * 3; h.xp = (h.xp || 0) + xp; h.gold += g; sfx('level'); buzz('good'); toast(`Звезда ещё тёплая. Вы держите в ладонях звёздную пыль: +${xp} опыта и ${g} монет. Ильмар бы обзавидовался`, 'good') },
+    lose() { toast('Звезда погасла, не дождавшись вас. Остался только запах грозы', '') } },
+}
+export function events(dt, t, free) {
+  const G = E?.G, W = G?.W; if (!W || !G.hero) return
+  if (ev) { if (!free && !S.battle) return; if (S.battle) { end(false); return } ev.left -= dt; hud({ title: ev.title, text: ev.text, left: Math.ceil(ev.left) }); const won = ev.tick(dt, G.pos, t); if (won) end(true); else if (ev.left <= 0) end(false); return }
+  if (!free || !OUT(S.loc) || S.cine || S.panel) return; if ((next -= dt) > 0) return; next = rnd(150, 300)
+  const night = SKY.isNight(), l = Object.entries(EVENTS).filter(([, e]) => e.where.includes(S.loc) && (!e.night || night)); if (!l.length) return
+  const [k, e] = pick(l), o = e.start(G.hero, W); if (!o) { next = 20; return } ev = { ...o, k, win: e.win.bind(o), lose: e.lose.bind(o) }; E.commit()
+}
+export const debug = k => { const e = EVENTS[k], o = e?.start(E.G.hero, E.G.W); if (!o) return false; ev = { ...o, k, win: e.win.bind(o), lose: e.lose.bind(o) }; return true }
+export const current = () => ev
+
+// ─── Вороньи стайки: клюют на земле и разлетаются, когда герой подходит ───
+const birdGeo = (() => { const b = new THREE.BoxGeometry(.22, .14, .32), h = new THREE.BoxGeometry(.12, .12, .12), w = new THREE.BoxGeometry(.3, .03, .16); return { b, h, w } })()
+const birdMat = new THREE.MeshLambertMaterial({ color: '#1e1c24' }), beakMat = new THREE.MeshLambertMaterial({ color: '#3a3020' })
+function bird() { const g = new THREE.Group(), body = new THREE.Mesh(birdGeo.b, birdMat), head = new THREE.Mesh(birdGeo.h, birdMat), beak = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .1), beakMat), L = new THREE.Mesh(birdGeo.w, birdMat), R = new THREE.Mesh(birdGeo.w, birdMat); body.position.y = .14; head.position.set(0, .26, .17); beak.position.set(0, .25, .27); L.position.set(-.16, .18, 0); R.position.set(.16, .18, 0); g.add(body, head, beak, L, R); g.scale.setScalar(1.15); return { g, L, R, head } }
+export function decorate(W, loc) {
+  if (!OUT(loc) || loc === 'garden') return; const G = E.G, flocks = []
+  const n = loc === 'field' ? 4 : 3; for (let f = 0; f < n; f++) { let c = null; for (let i = 0; i < 30 && !c; i++) { const x = rnd(-50, 50), z = rnd(-40, 50); if (!W.blocked(x, z, 1.5) && !(W.water?.(x, z) < -.2)) c = [x, z] } if (!c) continue
+    const birds = []; for (let i = 0; i < 5 + ((Math.random() * 4) | 0); i++) { const b = bird(), a = Math.random() * 6.28, r = Math.random() * 1.6; b.x = c[0] + Math.cos(a) * r; b.z = c[1] + Math.sin(a) * r; b.g.position.set(b.x, 0, b.z); b.g.rotation.y = Math.random() * 6.28; b.ph = Math.random() * 6; b.st = 0; W.add(b.g, b.x, 0, b.z); birds.push(b) }
+    flocks.push({ c, birds, st: 'sit', t: 0 }) }
+  W.anim.push((t, dt, h) => { if (!h) return; for (const F of flocks) { const near = Math.hypot(h.x - F.c[0], h.z - F.c[1])
+    if (F.st === 'sit') { if (near > 30) continue; if (near < 4.5 && free()) { F.st = 'fly'; F.t = 0; F.dir = Math.atan2(F.c[1] - h.z, F.c[0] - h.x); sfx('miss'); for (const b of F.birds) { b.vy = rnd(4, 6.5); b.va = F.dir + rnd(-.7, .7); b.vs = rnd(5, 8) } }
+      for (const b of F.birds) { b.ph += dt; const hop = Math.max(0, Math.sin(b.ph * 2.3)) > .97; b.head.rotation.x = Math.sin(b.ph * 7) > .6 ? .8 : 0; if (hop) { b.g.position.y = .08; b.g.rotation.y += rnd(-.5, .5) } else b.g.position.y = 0; b.L.rotation.z = b.R.rotation.z = 0 } }
+    else if (F.st === 'fly') { F.t += dt; for (const b of F.birds) { const p = b.g.position; p.x += Math.cos(b.va) * b.vs * dt; p.z += Math.sin(b.va) * b.vs * dt; p.y += b.vy * dt; b.vy = Math.max(1.2, b.vy - dt * 2); b.g.rotation.y = Math.atan2(Math.cos(b.va), Math.sin(b.va)); const f = Math.sin(t * 22 + b.ph) * .9; b.L.rotation.z = f; b.R.rotation.z = -f; b.head.rotation.x = 0 }
+      if (F.t > 6) { F.st = 'away'; F.t = 0; for (const b of F.birds) b.g.visible = false } }
+    else if (F.st === 'away') { F.t += dt; if (F.t > 25 && near > 14) { F.st = 'sit'; for (const b of F.birds) { b.g.visible = true; b.g.position.set(b.x, 0, b.z) } } } } })
+  // следы героя на мягкой земле: тают через десяток секунд
+  const geo = new THREE.PlaneGeometry(.16, .26); geo.rotateX(-Math.PI / 2); const pool = []; for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: loc === 'town' ? '#b8a888' : '#1e1a10', transparent: true, opacity: 0, depthWrite: false })); m.visible = false; W.group.add(m); pool.push({ m, life: 0 }) }
+  let lx = G.pos.x, lz = G.pos.z, side = 1, k = 0
+  W.anim.push((t, dt) => { const x = G.pos.x, z = G.pos.z, d = Math.hypot(x - lx, z - lz); if (d > 3) { lx = x; lz = z } else if (d > .62 && !S.battle && !(W.water?.(x, z) < .05)) { const a = Math.atan2(x - lx, z - lz), f = pool[k = (k + 1) % pool.length]; side = -side; f.m.position.set(x + Math.cos(a) * .11 * side, .03, z - Math.sin(a) * .11 * side); f.m.rotation.y = a; f.life = 1; f.m.visible = true; lx = x; lz = z }
+    for (const f of pool) if (f.life > 0) { f.life -= dt / 11; f.m.material.opacity = Math.max(0, f.life) * (loc === 'town' ? .22 : .34); if (f.life <= 0) f.m.visible = false } })
+}
+const free = () => !S.battle && !S.cine

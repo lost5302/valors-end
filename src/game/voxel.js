@@ -514,6 +514,15 @@ function pet(kind) {
   const lg = G('pg' + kind, () => vox(b => { b(0, -3, 0, 1, 3, 1, hen ? '#e0a53c' : c); if (hen) b(0, -3, 1, 1, 1, 1, '#e0a53c') })), ls = (hen ? [[-2, 0], [1, 0]] : [[-2, 3], [1, 3], [-2, -4], [1, -4]]).map(([x, z], i) => r.part('g' + i, lg, null, x * U, 3 * U, z * U)); let tail; if (!hen) tail = r.part('tail', G('pq', () => vox(b => { b(0, 0, 0, 1, 6, 1, c); b(0, 5, 0, 1, 2, 1, '#f0d2ae') })), 'torso', 0, 3 * U, -5 * U)
   r.jaw = (p, t, q) => { const w = clamp(q.speed, 0, 1); ls.forEach((x, i) => (x.rotation.x = sin(q.ph * 3 + (i % 3 ? PI : 0)) * .8 * w)); if (tail) tail.rotation.z = sin(t * 2) * .5; r.j.head.rotation.x = hen && w < .1 && sin(t * .9 + q.ph) > .2 ? .9 + Math.max(0, sin(t * 9)) * .5 : 0 }; return r
 }
+// Белка: рыжая, с пушистым хвостом трубой и кошелём в зубах
+function squirrel() {
+  const r = beast(.42, .45), c = '#b8582a', d = '#8a3a1a', l = '#f0d2ae'
+  r.part('torso', G('psq', () => vox(b => { b(-2, 0, -3, 4, 4, 6, c); b(-1, 0, 1, 2, 3, 2, l) })), null, 0, 2 * U, 0)
+  r.part('head', G('phq', () => vox(b => { b(-2, 0, -1, 4, 4, 4, c); b(-2, 4, 0, 1, 2, 1, d); b(1, 4, 0, 1, 2, 1, d); b(-2, 2, 3, 1, 1, 1, '#111'); b(1, 2, 3, 1, 1, 1, '#111'); b(-1, 0, 3, 2, 1, 1, l); b(-2, -2, 3, 4, 2, 2, '#7a5a2a'); b(-1, -3, 3, 2, 1, 2, '#e0b44c') })), 'torso', 0, 3 * U, 3 * U)
+  const lg = G('plq', () => vox(b => { b(0, -2, 0, 1, 2, 1, d) })), ls = [[-2, 2], [1, 2], [-2, -2], [1, -2]].map(([x, z], i) => r.part('g' + i, lg, null, x * U, 2 * U, z * U))
+  const tail = r.part('tail', G('ptq', () => vox(b => { b(-1, 0, -1, 3, 3, 3, c); b(-2, 3, -2, 4, 4, 3, c); b(-2, 7, -1, 4, 3, 3, c); b(-1, 9, 1, 3, 2, 2, c); b(-1, 3, -3, 3, 3, 1, d) })), 'torso', 0, 2 * U, -3 * U)
+  r.jaw = (p, t, q) => { const w = clamp(q.speed, 0, 1); ls.forEach((x, i) => (x.rotation.x = sin(q.ph * 4 + (i < 2 ? 0 : PI)) * .9 * w)); tail.rotation.x = -.25 + sin(t * 3) * .12 + w * .3; r.j.head.rotation.x = w < .1 ? sin(t * 6) * .12 : 0 }; return r
+}
 // Тренировочный манекен: солома на шесте
 function dummy() {
   const r = beast(1.12, .8), S = '#c9a45c', R2 = '#7a4b33'
@@ -597,7 +606,7 @@ export const CREATURES = {
   automat: H({ skin: '#c98a4a', eye: '#8affd0', glowEyes: 1, bald: 1, helm: '#a8703a', plate: '#d8a054', trim: '#5a4a40', cloak: '#8a5a30', pants: '#6a4a30', glove: '#5a4a40', tint: '#8affd0', nocape: 1 }, 1.08, 'w_saw', { style: 'slash' }), cogspider: () => spider({ c: '#b5783c', l: '#8affd0', eye: '#8affd0' }, .95), golem: H({ skin: '#7a7486', eye: '#6ad0ff', glowEyes: 1, bald: 1, plate: '#8a8496', trim: '#6ad0ff', cloak: '#6a6474', pants: '#5f5a6a', glove: '#8a8496', tint: '#6ad0ff', gem: '#6ad0ff', nocape: 1 }, 1.36, null, { style: 'chop', headScale: .72 }), overseer: H({ skin: '#d8a054', eye: '#ff6a3a', glowEyes: 1, bald: 1, crown: '#ffe08a', plate: '#e0b060', trim: '#3a2f2a', cloak: '#a8703a', cape: '#4a3a30', pants: '#5a3f28', glove: '#3a2f2a', tint: '#ff6a3a', gem: '#ff6a3a' }, 1.6, 'w_flail', { style: 'chop' }),
   drakeling: () => drake({ c: '#c8502e', l: '#e8c08a', w: '#e8843c', s: '#f0d8a0', eye: '#ffe24a' }, .62), chanter: H({ skin: '#1a1014', eye: '#ffb04a', hood: '#c79a48', cloak: '#8a3a1e', tint: '#ffe08a', robe: '#a8502a', trim: '#ffe08a' }, 1.04, 'w_book', { rx: .4, style: 'cast' }), ashguard: H({ skin: '#3a3034', eye: '#ff7a2e', glowEyes: 1, helm: '#2c262c', plate: '#3f363c', trim: '#ff7a2e', cloak: '#2a2226', tint: '#ff7a2e', cape: '#5a1c14' }, 1.14, 'w_torch', { style: 'slash', left: 'shield' }), confessor: H({ skin: '#1a1014', eye: '#ffffff', hood: '#f0e4c8', cloak: '#f0e4c8', robe: '#e8d8b0', trim: '#c8502e', cape: '#c8502e', tint: '#c8502e', gem: '#ffb04a' }, 1.36, 'w_censer', { rx: .4, style: 'cast' }),
   dragon: () => drake({ c: '#5a2430', l: '#d8a868', w: '#a83a2a', s: '#e8d8b0', eye: '#ffd24a' }, 1.95, 1), dog: () => quad({ c: '#c9a26a', eye: '#2a1a14' }, .62), cow: () => cow(),
-  hen: () => pet('hen'), cat: () => pet('cat'),
+  hen: () => pet('hen'), cat: () => pet('cat'), squirrel: () => squirrel(),
 }
 export const creature = kind => CREATURES[kind]()
 // новые виды из других файлов (мини-боссы поля): облик по образцу человека, зверя или паука
