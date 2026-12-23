@@ -13,6 +13,7 @@ const N = {
   hiss: () => noise(0, .5, .18, 3000, 2),
   sizzle: () => noise(0, .35, .12, 5000, 1),
 
+  tick: () => { tone(2100 + Math.random() * 500, 0, .025, 'square', .03); tone(700, 0, .03, 'triangle', .04) }, creak: () => tone(330 + Math.random() * 160, 0, .09, 'sawtooth', .022, 210), snap: () => { noise(0, .09, .35, 3200); tone(900, 0, .1, 'square', .06, 180) }, clunk: () => { tone(110, 0, .16, 'square', .09, 60); noise(0, .1, .25, 900); tone(1568, .08, .4, 'triangle', .05); tone(2093, .16, .5, 'triangle', .05) },
   dice: () => { for (let i = 0; i < 7; i++) tone(240 + Math.random() * 260, i * .1 + i * i * .006, .04, 'triangle', .09) },
   hit: () => tone(190, 0, .16, 'sawtooth', .08, 55), hurt: () => tone(130, 0, .22, 'square', .07, 45), miss: () => tone(520, 0, .12, 'sine', .04, 240),
   crit: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .06, .18, 'square', .05)), fumble: () => [300, 240, 170].forEach((f, i) => tone(f, i * .12, .2, 'sawtooth', .05)),

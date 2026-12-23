@@ -385,6 +385,8 @@ const IMPACT = { bash: .45, throw: .48, aim: .61, skyshot: .52, pray: .56, brace
 export const moveKit = { DO, ACT, BEAST, DUR, IMPACT, CALM, FINAL }
 const blobM = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false }), blobG = new THREE.CircleGeometry(.5, 12)
 const silM = new THREE.MeshBasicMaterial({ color: '#7fb8ac', transparent: true, opacity: .3, depthFunc: THREE.GreaterDepth, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp })
+// силуэт сквозь стены мешает, когда камера вплотную
+export const ghost = on => { silM.visible = on }
 const own = m => { m.geometry.userData.keep = true; return m }; blobG.userData.keep = true
 
 const PV = new THREE.Vector3()

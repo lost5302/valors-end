@@ -1,14 +1,14 @@
-# Мелочи мира: взлом замка, выпивка и хмель, белка-воровка, курица, падающая звезда, вороны и следы
+# Мелочи мира: выпивка и хмель, белка-воровка, курица, падающая звезда, вороны и следы
 from playwright.sync_api import sync_playwright
 import sys
 shots = 'shots' in sys.argv
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 q = B.new_page(viewport={'width': 1100, 'height': 680}); err = []; q.on('pageerror', lambda e: err.append(e.stack[:400] if e.stack else str(e)))
-q.goto('http://localhost:5173/?lock'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
+q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
 r = q.evaluate("""async () => { const g = __game, G = g.G, S = g.S, sl = n => new Promise(r => setTimeout(r, n || 60)), out = {}, FUN = await import('/src/game/fun.js'); G.hero.intro = 9; G.hero.gold = 500
- // 1) взлом: сундук в лесу
- G.fast = true; await g.travel('forest'); G.fast = false; for (const m of G.mobs) m.calm = 1e9; const c = G.W.chests.find(c => !c.open); G.pos.set(c.x, 0, c.z); for (let i = 0; i < 10 && S.panel?.id !== 'lock'; i++) { g.dbg.tick(.03); await sl(30) }
- out.замок = S.panel?.id; const L = window.__lock; if (L) { L.a = L.sweet + 40; L.hold = true; const t0 = performance.now(); for (let i = 0; i < 60 && !L.broke; i++) await sl(50); out.сломано_при_промахе = L.broke + ' за ' + ((performance.now() - t0) / 1000).toFixed(1) + 'с, поворот ' + L.r.toFixed(0); L.hold = false; await sl(200); L.a = L.sweet; L.hold = true; for (let i = 0; i < 40 && !L.won; i++) await sl(60); out.открыт = !!L.won; await sl(700); out.добыча = S.loot?.title }
+ // взлом проверяет test/lock.py; здесь только лес
+ G.fast = true; await g.travel('forest'); G.fast = false; for (const m of G.mobs) m.calm = 1e9
+
  g.set({ loot: null })
  // 2) медовуха и горькая
  const h = G.hero; FUN.drink(h, 'ale'); FUN.drink(h, 'mead'); out.хмель = FUN.level(h) + ' ' + FUN.LEVEL[FUN.level(h)]; const d0 = (await import('/src/game/rules.js')).derive(h).s; out.сила_ловкость = d0.str + '/' + d0.dex

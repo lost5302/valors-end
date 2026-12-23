@@ -15,7 +15,7 @@ import * as X from './expedition.js'
 import { DELVES } from './delve.js'
 import { THEMES } from './themes.js'
 import { building } from './kit.js'
-import { heroRig, gearOf, creature, Sparks, weaponMesh } from './voxel.js'
+import { heroRig, gearOf, creature, Sparks, weaponMesh, ghost } from './voxel.js'
 import { appear } from './looks.js'
 import * as PK from './perks.js'
 import { DROPS } from './uniques.js'
@@ -234,7 +234,7 @@ function clad(rig, e, dt) {
 }
 export function tick(dt) {
   let fdt = G.fast ? dt * 6 : dt; if (stop3 > 0) { stop3 -= dt; fdt *= .07 } zoom = Math.max(0, zoom - dt * .9)
-  const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish
+  const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish && !ACT.active()
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } [mx, mz] = FUN.steer(G.hero, mx, mz, dt, T) }
   if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5); FUN.weather(dt, T) }
@@ -273,6 +273,8 @@ export function tick(dt) {
   const tx = look ? look.x : b ? b.cx : G.pos.x + (preview && !portrait ? -2.6 : 0), tz = look ? look.z : b ? b.cz + (portrait ? 2.3 : b.mob.boss ? .9 : 1.5) : G.pos.z + (S.fish ? (portrait ? 3.4 : 1.7) : 0) + (preview ? (portrait ? 2.8 : .2) : -.3)
   target.x += (tx - target.x) * Math.min(1, dt * 6); target.z += (tz - target.z) * Math.min(1, dt * 6); shake = Math.max(0, shake - dt * 2.4)
   const pw = look?.p ? look.p * Math.PI / 180 : PITCH; tiltC += (pw - tiltC) * Math.min(1, dt * (look ? 2.4 : sweep > 0 ? 1.05 : 6)); if (!look && Math.abs(tiltC - PITCH) < .002) tiltC = PITCH; if (scene.fog && G.W?.fog) { const W = G.W; const fk = look ? 18 + Math.max(0, dist - 30) : sweep > 0 ? Math.max(0, dist - 30) * 1.2 : 0; scene.fog.near += ((W.fog[0] + 13 + fk) * FUN.wxl.fn - scene.fog.near) * Math.min(1, dt * 3); scene.fog.far += ((W.fog[1] + 14 + fk * 1.6) * FUN.wxl.ff - scene.fog.far) * Math.min(1, dt * 3) } liftC += ((look?.h || 0) - liftC) * Math.min(1, dt * 2.4); if (!preview && !shot) cam.rotation.x = -tiltC
+  // сцена вплотную: всё, что оказалось между камерой и ней, срезаем
+  if (!preview) { const n = look?.near && look.k > .5 ? Math.max(1, dist - look.near) : 1; if (cam.near !== n) { ghost(n === 1); cam.near = n; cam.updateProjectionMatrix() } }
   cam.position.set(target.x + (Math.random() - .5) * shake * .5, .9 + liftC + Math.sin(tiltC) * dist + (Math.random() - .5) * shake * .4, target.z + Math.cos(tiltC) * dist)
   // стартовый экран: низкая камера прямо перед героем; сдвигаем кадр, чтобы он стоял слева (на телефоне сверху)
   if (preview) { const w = root.clientWidth, h = root.clientHeight, p = w / h < .8; target.copy(G.pos); cam.rotation.x = -.1; pzoom += ((preview.close ? 1 : 0) - pzoom) * Math.min(1, dt * 5); const D = (p ? 21 : w / h < 1.4 ? 13 : 9.4) * (1 - pzoom * (p ? .5 : .45)); cam.near = Math.max(.3, D - 2.4); cam.position.set(G.pos.x, (p ? 2.9 : 2.2) - pzoom * (p ? .6 : .2), G.pos.z + D); cam.setViewOffset(w, h, p ? 0 : w * (w > 1000 ? .3 : .26), p ? h * .11 : w / h < 1.4 ? -h * .07 : -h * .02, w, h); shot = true; for (const f of W.folk?.all || []) if (f.pos.z > G.pos.z - .8 || Math.abs(f.pos.x - G.pos.x) < 1.6 && f.pos.z > 3.5) f.g.visible = false } else if (shot) { shot = false; cam.near = 1; cam.clearViewOffset(); cam.rotation.x = -PITCH }
@@ -281,7 +283,7 @@ export function tick(dt) {
     sun.target.position.set(tx + ox, oy, tz + oz); sun.position.set(target.x + q[0] + ox, q[1] + oy, target.z + q[2] + oz) }
   // пять ближайших огней
   const near = W.lights.map(l => [Math.hypot(l.x - target.x, (l.z - target.z) * .9), l]).sort((a, b2) => a[0] - b2[0])
-  lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
+  lightPool.forEach((p, i) => { const l = near[i]?.[1]; if (S.loc === 'dungeon' && i === 4) { p.position.set(G.pos.x, 2.6, G.pos.z + 1); p.color.set('#ffd2a0'); p.intensity = look?.near ? 6 : 27; p.distance = 13; return } if (!l) { p.intensity = 0; return } p.position.set(l.x, l.y, l.z); p.color.set(l.color); p.distance = l.dist; p.intensity = l.power * (.92 + Math.sin(T * 9 + i * 2) * .05) * clamp((24 - near[i][0]) / 8, 0, 1) })
   die(dt); if ((miniT -= dt) < 0) { miniT = .12; drawMini() }
   if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; const h = G.hero; cloud.sendState?.({ n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) }) }
 }
@@ -290,7 +292,7 @@ const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8
   w_snow: ['#5878b8', '#f4f8ff', .82], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .78], w_rain: ['#2a3a58', '#d8e4f8', .88], w_fog: ['#506070', '#e8ecf0', .8], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
 const gA = new THREE.Color(), gB = new THREE.Color()
 let look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
-function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
+function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, near: o.near, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
 export function draw() {
   drawStage()
   frame++; if (quality > .6 ? frame % 2 : !(frame % 3)) ren.shadowMap.needsUpdate = true; post.render(ren, scene, cam, T); if (d20.mesh.visible) { ren.clearDepth(); ren.render(dScene, dCam) } drawLabels()
@@ -332,8 +334,8 @@ function touch() {
 const h0 = () => G.hero
 // замок сундука: мини-игра со взломом; в автотестах по-старому, бросок d20
 function lockUp(c, wild) {
-  if (c.wait || S.panel?.id === 'lock') return; if (navigator.webdriver && !location.search.includes('lock')) { c.open = true; return void chest(c, wild) }
-  c.wait = 1; G.keys.clear(); G.pad.x = G.pad.z = 0; sfx('key'); set({ panel: { id: 'lock', c, wild, tier: wild ? 0 : W_LAND() >= 2 || G.W.delve ? 2 : 1 } })
+  if (c.wait || ACT.active() || S.panel) return; if (navigator.webdriver && !location.search.includes('lock')) { c.open = true; return void chest(c, wild) }
+  c.wait = 1; G.keys.clear(); G.pad.x = G.pad.z = 0; ACT.lock(c, wild ? (S.loc === 'forest' ? 0 : S.loc === 'field' ? 1 : 2) : W_LAND() >= 2 || G.W.delve ? 2 : 1, res => openChest(c, wild, res))
 }
 const W_LAND = () => (G.W?.delve || S.loc === 'field' || /^field/.test(S.loc) ? 2 : G.run?.land || 1)
 // чем закончился взлом: clean — без единой сломанной отмычки, ok — открыт, fail — отмычки кончились, roll — сбить замок, leave — отойти
@@ -342,7 +344,7 @@ export function openChest(c, wild, res) {
   if (res === 'roll') return void chest(c, wild); return void chest(c, wild, res)
 }
 async function chest(c, wild, pick) {
-  const h = G.hero, d = R.derive(h), bonus = R.mod(d.s.dex) + d.prof + (PK.has(h, 'lucky') ? 3 : 0), dc = 12, r = pick ? (pick === 'fail' ? 1 : pick === 'clean' ? 20 : 12) : await roll({ who: 'me', title: 'Замок сундука', bonus, dc }), ok = pick ? pick !== 'fail' : R.passes(r, bonus, dc); c.lid(); if (!wild) note(QB.bump(h, 'chest')); sfx(ok ? 'coin' : 'miss')
+  const h = G.hero, d = R.derive(h), bonus = R.mod(d.s.dex) + d.prof + (PK.has(h, 'lucky') ? 3 : 0), dc = 12, r = pick ? (pick === 'fail' ? 1 : pick === 'clean' ? 20 : 12) : await roll({ who: 'me', title: 'Замок сундука', bonus, dc }), ok = pick ? pick !== 'fail' : R.passes(r, bonus, dc); if (!c.lifted) c.lid(); c.lifted = 0; if (!wild) note(QB.bump(h, 'chest')); sfx(ok ? 'coin' : 'miss')
   const gold = R.rnd(8, 16) + h.lvl * 5; h.gold += gold; const got = { title: pick === 'clean' ? 'Взломано чисто: ни одной сломанной отмычки' : pick === 'ok' ? 'Замок поддался' : pick === 'fail' ? 'Отмычки сломаны, замок пришлось ломать' : ok ? 'Сундук открыт чисто' : 'Замок сломан, часть добычи пропала', gold, items: [] }
   if (ok) give(R.makeItem(h.lvl + R.rnd(0, 1), R.rollRarity(r === 20 ? 40 : 12), R.lootBase(h.cls)), got); if (Math.random() < .6) { h.pots.hp++; got.pot = 'hp' }
   commit(); set({ loot: got })

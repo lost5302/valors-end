@@ -1,11 +1,12 @@
 // Мини-игры в самом мире, как «Выплыть» в Саду: камера подъезжает, герой работает руками,
 // искры, пламя, пар и брызги — настоящие, в 3D. Поверх экрана — только тонкая шкала и большая кнопка (ui/Act.jsx).
-// Виды: forge (горн), brew (котёл), bake (печь), darts (дротики), cat (Мурка), wish (фонтан).
+// Виды: forge (горн), brew (котёл), bake (печь), darts (дротики), cat (Мурка), wish (фонтан), lock (замок сундука, game/lock.js).
 import * as THREE from 'three'
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import { prop } from './voxel.js'
 import * as R from './rules.js'
+import * as LK from './lock.js'
 
 let E = null, G = null, sparks = null, A = null
 export function init(o) { E = o.E; G = o.G; sparks = o.sparks }
@@ -28,7 +29,7 @@ function begin(kind, o) {
 function holdProp(mesh, rx = Math.PI / 2, ry = 0, rz = 0) { const H = A.H; A.held = H.hold(mesh, 'aR', rx, ry, rz) }
 export function end() {
   if (!A) return; const a = A; A = null; a.g.parent?.remove(a.g); a.light && a.light.parent?.remove(a.light); a.light2 && a.light2.parent?.remove(a.light2); if (a.held) a.held.parent?.remove(a.held)
-  const H = a.H; H.task = null; if (H.weapon) H.weapon.visible = a.wasWeapon !== false; E.look(null); hud(null); a.done?.(); E.commit()
+  a.cut?.(); const H = a.H; H.task = null; if (H.weapon) H.weapon.visible = a.wasWeapon !== false; E.look(null); hud(null); a.done?.(); E.commit()
 }
 export function input(down) { if (!A) return; const was = A.down; A.down = down; if (down && !was) A.tap?.() ; if (!down && was) A.up?.() }
 export function tick(dt) { if (!A) return false; A.t += dt; if (A.dir != null) G.dir = A.dir; E.disarm(); try { A.step(dt) } catch (e) { console.error(e); end() } return true }
@@ -174,4 +175,8 @@ export function wish() {
     a.done = () => say(msg, hit ? 'good' : ''); hud({ kind: 'wish', title: 'Фонтан желаний', stars: hit ? 3 : 0, fin: 1 }); setTimeout(() => end(), 2200) }
 }
 export function stroke(d) { A?.stroke?.(d) }
-export function quit() { if (A && !A.done) A.done = () => toast('Вы отошли. Монеты остались у хозяина', 'warn'); end() }
+export function axis(v) { A?.axis?.(v) }
+export function alt() { A?.alt?.() }
+// замок сундука: сцена в game/lock.js
+export function lock(c, tier, done) { if (A) return; LK.start({ E, G, sparks, begin, end, hud }, c, tier, done) }
+export function quit() { if (A?.leave) return void A.leave(); if (A && !A.done) A.done = () => toast('Вы отошли. Монеты остались у хозяина', 'warn'); end() }
