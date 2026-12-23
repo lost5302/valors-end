@@ -466,3 +466,5 @@ button:disabled{filter:grayscale(.55) brightness(.78)}
 @keyframes actstar{from{transform:scale(0) rotate(-40deg);opacity:0}}
 @media(hover:hover){.act{background:radial-gradient(ellipse at 50% 55%,transparent 55%,#0007 100%)}}
 body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!important}
+.app:has(.veil) .tunebtn{display:none}
+.news-end{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0 4px}
