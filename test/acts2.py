@@ -21,22 +21,17 @@ with sync_playwright() as p:
         q.evaluate(f"()=>{{for(const m of __game.G.mobs)m.calm=1e9; __game.G.pos.set({mg['x']},0,{mg['z']}); __game.set({{panel:null,cine:null}})}}"); q.wait_for_timeout(1800)
         opened=q.evaluate("()=>__game.S.panel?.id")
         if opened!='mg_'+k: q.evaluate(f"()=>__game.set({{panel:{{id:'mg_{k}'}}}})"); q.wait_for_timeout(300)
-        (q.locator('.panel .cta').first.tap() if phone else q.locator('.panel .cta').first.click()); q.wait_for_selector('.act',timeout=5000); q.wait_for_timeout(1200)
+        (q.locator('.panel .cta').first.tap() if phone else q.locator('.panel .cta').first.click()); q.wait_for_selector('.act',timeout=5000); q.wait_for_timeout(1200); hw=q.locator('.act-how').count(); q.screenshot(path=f'/tmp/a2_{k}_how{"_p" if phone else ""}.jpg',type='jpeg',quality=75); q.keyboard.press('Space'); q.wait_for_timeout(300)
         for i in range(70):
             a=A()
             if not a or a.get('fin'): break
             if k=='charm':
                 t=a.get('tube'); q.keyboard.down('Space') if t and t['y']<t['z'] else q.keyboard.up('Space'); q.wait_for_timeout(90)
             elif k=='shoes':
-                q.keyboard.down('Space'); 
-                for j in range(40):
-                    m=(A() or {}).get('meter')
-                    if m and abs(m['x']-m['c'])<.04: break
-                    q.wait_for_timeout(30)
-                q.keyboard.up('Space'); q.wait_for_timeout(1400)
+                q.keyboard.down('Space'); q.wait_for_timeout(880); q.keyboard.up('Space'); q.wait_for_timeout(1500)
             else:
                 q.wait_for_timeout(500); q.keyboard.press('Space'); q.wait_for_timeout(1100)
             if i==2: q.screenshot(path=f'/tmp/a2_{k}{"_p" if phone else ""}.jpg',type='jpeg',quality=80)
         q.keyboard.up('Space')
-        a=A() or {}; ok=wait_end(); res[loc]={'kind':mg['kind'],'opened_by_walk':opened,'stars':a.get('stars'),'ended':ok,'buff':q.evaluate("()=>__game.G.hero.buff?.name")}
+        a=A() or {}; ok=wait_end(); res[loc]={'how':hw,'kind':mg['kind'],'opened_by_walk':opened,'stars':a.get('stars'),'ended':ok,'buff':q.evaluate("()=>__game.G.hero.buff?.name")}
     print(json.dumps(res,ensure_ascii=False)); print('errors',len(err),err[:3]); B.close()

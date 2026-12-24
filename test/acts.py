@@ -10,6 +10,7 @@ def go(loc, pid, btn):
     q.evaluate(f"async()=>{{ const g=__game; if(g.S.loc!=='{loc}') await g.travel('{loc}'); g.set({{panel:{{id:'{pid}'}}, toasts:[]}}) }}"); q.wait_for_timeout(500)
     if btn: q.click(btn)
     q.wait_for_selector('.act', timeout=5000); q.wait_for_timeout(1000)
+    if q.locator('.act-how').count(): q.keyboard.press('Escape' if False else 'Space'); q.wait_for_timeout(200)
 def shot(n): q.screenshot(path=f'/tmp/act_{n}{"_p" if phone else ""}.jpg', type='jpeg', quality=80)
 def A(): return q.evaluate("()=>__game.S.act")
 def wait_end():
