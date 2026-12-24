@@ -119,7 +119,7 @@ export function load(name) {
     W.bossKind = THEMES[W.theme].boss; spawn(W.bossKind, L + 1, ...W.bossPos).k = 99; set({ dungeon: { key: false, boss: false, door: false } })
   } else set({ dungeon: null })
   W.foes?.forEach((f, k) => { const m = spawn(f.kind, f.lvl, f.x, f.z); m.k = k })
-  ACT.end(); FUN.reset(); FUN.decorate(W, name); ATM.place(name, W); HIRES.setShore(name.startsWith('isle_') || name === 'sea')
+  ACT.end(); FUN.reset(); FUN.decorate(W, name); ACT.decorate(W, name); ATM.place(name, W); HIRES.setShore(name.startsWith('isle_') || name === 'sea')
   if (!W.inside && name !== 'dungeon' && name !== 'sea'&& !noSweep && S.screen === 'game') { sweep = 2.8; dist = 74; tiltC = 1.22 }
   TR.leave(); AN.stop(); zone = null; set({ zone: null, loc: name, build: null, cine: null, look: null }); look = null; if (name !== 'dungeon') { G.run = null; G.lb = null } cloud.setLoc?.(name === 'dungeon' && G.run?.party ? 'dg_' + X.runKey() : name); ST.paintRoad()
 }

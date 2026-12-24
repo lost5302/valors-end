@@ -25,12 +25,12 @@ function hud(o) { set({ act: o }) }
 function begin(kind, o) {
   const H = E.hero(); G.keys.clear(); G.pad.x = G.pad.z = 0; const g = new THREE.Group(); G.W.group.add(g)
   A = { kind, t: 0, g, H, wasWeapon: H.weapon?.visible, held: null, down: false, ...o }
-  if (H.weapon) H.weapon.visible = false; return A
+  if (H.weapon) H.weapon.visible = false; try { G.W.clearView?.(G.pos.x, G.pos.z) } catch (e) {} return A
 }
 function holdProp(mesh, rx = Math.PI / 2, ry = 0, rz = 0) { const H = A.H; A.held = H.hold(mesh, 'aR', rx, ry, rz) }
 export function end() {
   if (!A) return; const a = A; A = null; a.g.parent?.remove(a.g); a.light && a.light.parent?.remove(a.light); a.light2 && a.light2.parent?.remove(a.light2); if (a.held) a.held.parent?.remove(a.held)
-  a.cut?.(); const H = a.H; H.task = null; if (H.weapon) H.weapon.visible = a.wasWeapon !== false; E.look(null); hud(null); a.done?.(); E.commit()
+  a.cut?.(); const H = a.H; H.task = null; if (H.weapon) H.weapon.visible = a.wasWeapon !== false; try { G.W.clearView?.() } catch (e) {} E.look(null); hud(null); a.done?.(); E.commit()
 }
 export function input(down) { if (!A) return; const was = A.down; A.down = down; if (down && !was) A.tap?.() ; if (!down && was) A.up?.() }
 export function tick(dt) { if (!A) return false; A.t += dt; if (A.dir != null) G.dir = A.dir; E.disarm(); try { A.step(dt) } catch (e) { console.error(e); end() } return true }
@@ -119,23 +119,27 @@ export function bake(id) {
 let boardTex = null
 function dartboard() { if (boardTex) return boardTex; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), R0 = [[128, '#2a1a10'], [118, '#1a1a1a'], [104, '#e8d8b0'], [78, '#a82a2a'], [54, '#e8d8b0'], [28, '#2a6a3a'], [12, '#c8203a']]; for (const [r, col] of R0) { x.fillStyle = col; x.beginPath(); x.arc(128, 128, r, 0, 7); x.fill() } x.strokeStyle = '#0006'; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; x.beginPath(); x.moveTo(128 + Math.cos(a) * 28, 128 + Math.sin(a) * 28); x.lineTo(128 + Math.cos(a) * 104, 128 + Math.sin(a) * 104); x.stroke() } return (boardTex = new THREE.CanvasTexture(c)) }
 export function darts(bet) {
-  const [x, z] = spotNear(0, -1, 3.4), a = begin('darts', {}); G.pos.set(x, 0, z); const H = a.H; a.dir = 1
-  const bz = z - 3.6, by = 1.45, g = a.g, R1 = .46
-  box(.08, by, .08, lam('#4a2a16'), x, by / 2, bz - .08, g); box(.5, .08, .5, lam('#4a2a16'), x, .04, bz - .08, g)
-  const board = new THREE.Mesh(new THREE.CircleGeometry(R1, 32), new THREE.MeshLambertMaterial({ map: dartboard(), emissive: '#3a2a1a', emissiveIntensity: .3 })); board.position.set(x, by, bz); g.add(board); const back = new THREE.Mesh(new THREE.CylinderGeometry(R1 + .04, R1 + .04, .06, 24), lam('#3a2416')); back.rotation.x = Math.PI / 2; back.position.set(x, by, bz - .04); g.add(back)
-  const aim = new THREE.Group(), am = new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }); const ring = new THREE.Mesh(new THREE.RingGeometry(.045, .062, 20), am); aim.add(ring); for (const [w, h] of [[.16, .012], [.012, .16]]) aim.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), am)); aim.children.forEach(c => c.renderOrder = 30); g.add(aim)
-  a.light = new THREE.PointLight('#ffe0b0', 1.6, 5, 1.6); a.light.position.set(x + .3, by + .7, bz + .9); E.scene().add(a.light)
-  E.look({ x, z: z - 1.6, d: 10, t: 800, p: 26, h: 1 })
-  a.n = 0; a.sum = 0; a.fly = null; a.pts = []; const sway = .1 + (G.hero.buzz?.v || 0) * .085
-  a.tap = () => { if (a.fly || a.n >= 3) return; const dx = aim.position.x - x, dy = aim.position.y - by, d = Math.hypot(dx, dy) / R1 * 128, p = d < 12 ? 50 : d < 28 ? 25 : d < 54 ? 15 : d < 78 ? 10 : d < 104 ? 5 : 0; H.play('throw', 1.3); sfx('swing')
-    const dart = new THREE.Group(); box(.22, .02, .02, lam('#c8a060'), 0, 0, 0, dart); box(.06, .05, .005, lam('#2a6ac8'), -.12, 0, 0, dart); box(.06, .005, .05, lam('#2a6ac8'), -.12, 0, 0, dart); g.add(dart); a.fly = { dart, k: -.25, p, to: [aim.position.x, aim.position.y, bz + .1], from: [x + .2, 1.6, z - .3] }; a.n++ }
-  a.step = dt => { const t = a.t, ay = by + Math.cos(t * 1.3) * sway * .8 + Math.sin(t * 4.7) * sway * .3, ax = x + Math.sin(t * 1.7) * sway + Math.sin(t * 3.9) * sway * .35; aim.position.set(ax, ay, bz + .02); aim.visible = a.n < 3 && !a.fly
-    if (a.fly) { const f = a.fly; f.k += dt * 3; const k = cl(f.k, 0, 1); if (f.k > 0) { f.dart.position.set(mix(f.from[0], f.to[0], k), mix(f.from[1], f.to[1], k) + Math.sin(k * Math.PI) * .3, mix(f.from[2], f.to[2], k)); f.dart.rotation.y = Math.PI / 2; f.dart.rotation.z = .3 - k * .5 } else f.dart.position.set(...f.from)
-      if (f.k >= 1) { a.fly = null; a.sum += f.p; sfx('thunk'); buzz('medium'); sparks.emit(f.to[0], f.to[1], f.to[2], f.p >= 25 ? ['#ffe08a', '#ffffff'] : ['#c8a060'], f.p >= 25 ? 18 : 5, { v: 1, up: 1, g: 3, size: .03, life: .6 }); E.pop([f.to[0], f.to[2]], f.p ? '+' + f.p : 'мимо', f.p >= 25 ? 'crit' : f.p ? 'heal' : 'miss')
+  // мишень ставим туда, где есть 3,6 шага свободного места: лучше всего перед героем «вглубь» кадра, иначе сбоку
+  const W = G.W, x0 = G.pos.x, z0 = G.pos.z, D = [[0, -1], [1, 0], [-1, 0], [0, 1]]; let pick = null
+  for (let r = 0; r < 6 && !pick; r += .5) for (let a = 0; a < 6.28 && !pick; a += .6) { const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (W.blocked(x, z, .45)) continue; for (const d of D) { let ok = true; for (let k = .6; k <= 3.9; k += .3) if (W.blocked(x + d[0] * k, z + d[1] * k, k > 3.3 ? .25 : .4)) { ok = false; break } if (ok) { pick = [x, z, d]; break } } }
+  const [x, z, [dx, dz]] = pick || [x0, z0, [0, -1]], a = begin('darts', {}); G.pos.set(x, 0, z); const H = a.H; a.dir = dz < 0 ? 1 : dz > 0 ? 0 : dx > 0 ? 2 : 3
+  const L = 3.6, bx = x + dx * L, bz = z + dz * L, lx = -dz, lz = dx, by = 1.45, g = a.g, R1 = .46, yaw = Math.atan2(-dx, -dz)
+  const stand = new THREE.Group(); stand.position.set(bx, 0, bz); stand.rotation.y = yaw; g.add(stand)
+  box(.08, by, .08, lam('#4a2a16'), 0, by / 2, -.08, stand); box(.5, .08, .5, lam('#4a2a16'), 0, .04, -.08, stand)
+  const board = new THREE.Mesh(new THREE.CircleGeometry(R1, 32), new THREE.MeshLambertMaterial({ map: dartboard(), emissive: '#3a2a1a', emissiveIntensity: .35 })); board.position.set(0, by, 0); stand.add(board); const back = new THREE.Mesh(new THREE.CylinderGeometry(R1 + .04, R1 + .04, .06, 24), lam('#3a2416')); back.rotation.x = Math.PI / 2; back.position.set(0, by, -.04); stand.add(back)
+  const aim = new THREE.Group(), am = new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }); aim.add(new THREE.Mesh(new THREE.RingGeometry(.045, .062, 20), am)); for (const [w, h] of [[.16, .012], [.012, .16]]) aim.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), am)); aim.children.forEach(c => c.renderOrder = 30); aim.position.z = .03; stand.add(aim)
+  a.light = new THREE.PointLight('#ffe0b0', 1.8, 5, 1.6); a.light.position.set(bx - dx * .9, by + .7, bz - dz * .9); E.scene().add(a.light)
+  E.look({ x: x + dx * 1.6, z: z + dz * 1.6, d: 10, t: 800, p: 26, h: 1 })
+  a.n = 0; a.sum = 0; a.fly = null; const sway = .1 + (G.hero.buzz?.v || 0) * .085
+  a.tap = () => { if (a.fly || a.n >= 3) return; const d = Math.hypot(aim.position.x, aim.position.y - by) / R1 * 128, p = d < 12 ? 50 : d < 28 ? 25 : d < 54 ? 15 : d < 78 ? 10 : d < 104 ? 5 : 0; H.play('throw', 1.3); sfx('swing')
+    const dart = new THREE.Group(); box(.02, .02, .22, lam('#c8a060'), 0, 0, 0, dart); box(.005, .05, .06, lam('#2a6ac8'), 0, 0, .12, dart); box(.05, .005, .06, lam('#2a6ac8'), 0, 0, .12, dart); stand.add(dart); a.fly = { dart, k: -.25, p, to: [aim.position.x, aim.position.y, .1], from: [-.2, 1.6, L - .3] }; a.n++ }
+  a.step = dt => { const t = a.t, ay = by + Math.cos(t * 1.3) * sway * .8 + Math.sin(t * 4.7) * sway * .3, ax = Math.sin(t * 1.7) * sway + Math.sin(t * 3.9) * sway * .35; aim.position.set(ax, ay, .03); aim.visible = a.n < 3 && !a.fly
+    if (a.fly) { const f = a.fly; f.k += dt * 3; const k = cl(f.k, 0, 1); f.dart.position.set(mix(f.from[0], f.to[0], k), mix(f.from[1], f.to[1], k) + Math.sin(k * Math.PI) * .3, mix(f.from[2], f.to[2], k)); f.dart.rotation.x = -.3 + k * .4
+      if (f.k >= 1) { a.fly = null; a.sum += f.p; sfx('thunk'); buzz('medium'); const wx = bx + lx * f.to[0] * (dz ? -1 : 1), wz = bz + lz * f.to[0]; sparks.emit(bx, f.to[1], bz, f.p >= 25 ? ['#ffe08a', '#ffffff'] : ['#c8a060'], f.p >= 25 ? 18 : 5, { v: 1, up: 1, g: 3, size: .03, life: .6 }); E.pop([bx, bz], f.p ? '+' + f.p : 'мимо', f.p >= 25 ? 'crit' : f.p ? 'heal' : 'miss')
         if (a.n >= 3) setTimeout(() => fin(), 700) } }
     if (!a.over) hud({ kind: 'darts', title: 'Дротики у камина', hint: 'Ловите миг, когда прицел в центре', score: a.sum, n: a.n, btn: a.n < 3 ? 'Бросить' : '…' }) }
   const fin = () => { a.over = 1; const m = a.sum >= 100 ? 3 : a.sum >= 60 ? 2 : a.sum >= 35 ? 1 : 0; G.hero.gold += bet * m; H.play(m >= 2 ? 'cheer' : m ? 'drink' : 'hit'); sfx(m >= 2 ? 'crit' : m ? 'coin' : 'fumble')
-    a.done = () => say(m === 3 ? `${a.sum} очков! Таверна ревёт. Велес ставит кружку за свой счёт. Выигрыш: ${bet * 3}` : m === 2 ? `${a.sum} очков. Таверна хлопает. Ставка вдвое: ${bet * 2}` : m ? `${a.sum} очков. Своё вернули` : `${a.sum} очков. Пузырь качает головой: «Целился в доску, попал в судьбу»`, m ? 'good' : 'warn')
+    a.done = () => say(m === 3 ? `${a.sum} очков! Таверна ревёт. Борин ставит кружку за свой счёт. Выигрыш: ${bet * 3}` : m === 2 ? `${a.sum} очков. Таверна хлопает. Ставка вдвое: ${bet * 2}` : m ? `${a.sum} очков. Своё вернули` : `${a.sum} очков. Мимо. «Целился в доску, попал в судьбу»`, m ? 'good' : 'warn')
     hud({ kind: 'darts', title: 'Дротики у камина', score: a.sum, stars: m, fin: 1 }); setTimeout(() => end(), 2400) }
 }
 
@@ -182,3 +186,113 @@ export function alt() { A?.alt?.() }
 export function lock(c, tier, done) { if (A) return; LK.start({ E, G, sparks, begin, end, hud }, c, tier, done) }
 export const dig = (at, done) => { if (!A) DG.dig({ E, G, sparks, begin, end, hud }, at, done) }, beam = done => { if (!A) DG.beam({ E, G, sparks, begin, end, hud }, done) }
 export function quit() { if (A?.leave) return void A.leave(); if (A && !A.done) A.done = () => toast('Вы отошли. Монеты остались у хозяина', 'warn'); end() }
+
+// ═══════════ Новые мини-игры в краях: лес, Поле, Сад, порт ═══════════
+// Станция ставится при входе в край: ищем у входа ровный свободный коридор нужной длины.
+function lane(W, sx, sz, len, rmin = 5, rmax = 22) {
+  // сперва ищем дорожку «вглубь» кадра (на север): так её видно целиком и на узком экране телефона; потом вбок
+  const ok = (x, z, d) => { for (let k = 0; k <= len; k += .5) if (W.blocked(x + d[0] * k, z + d[1] * k, 1)) return false
+    for (let k = 1.5; k <= 9; k += 1.5) for (const t of [0, .5, 1]) if (W.blocked(x + d[0] * len * t, z + d[1] * len * t + k, .6)) return false; return true }
+  for (const d of [[0, -1], [1, 0], [-1, 0]]) for (let r = rmin; r < rmax; r += 1.5) for (let a = 0; a < 6.28; a += .45) { const x = sx + Math.cos(a) * r, z = sz + Math.sin(a) * r; if (!W.blocked(x, z, 1.2) && ok(x, z, d)) return { x, z, d } }
+  return null
+}
+const STATIONS = { forest: ['archery', 10.5, 'Стрельбище охотника'], field: ['shoes', 5, 'Подковы у лагеря'], garden: ['charm', 3, 'Корзина заклинателя'], port: ['cannon', 13, 'Пушка на причале'] }
+export function decorate(W, loc) {
+  const S0 = STATIONS[loc]; W.mg = null; if (!S0 || !W.spawn) return
+  const st = lane(W, W.spawn[0], W.spawn[1], S0[1]) || lane(W, W.spawn[0], W.spawn[1], S0[1], 3, 40) || lane(W, 0, 0, S0[1], 0, 40); if (!st) return
+  const [kind, len, name] = S0, { x, z, d: [dx, dz] } = st, ex = x + dx * len, ez = z + dz * len, g = new THREE.Group(); W.group.add(g)
+  if (kind === 'archery') { for (const k of [6, 8.5, 10.5]) { const tx = x + dx * k, tz = z + dz * k; box(.08, 1.2, .08, lam('#5a4028'), tx, .6, tz, g); const t = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .16, 16), new THREE.MeshLambertMaterial({ map: dartboard() })); t.rotation.set(Math.PI / 2, 0, 0); t.rotation.y = Math.atan2(-dx, -dz); t.position.set(tx, 1.35, tz); g.add(t) } box(.9, .9, .9, lam('#c8a858'), x - dz * 1.3, .45, z + dx * 1.3, g) }
+  if (kind === 'shoes') { box(.08, .5, .08, lam('#6a6a70'), ex, .25, ez, g); for (let i = 0; i < 3; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 5, 12, Math.PI * 1.4), lam('#8a8a92')); h.rotation.x = -Math.PI / 2; h.position.set(ex + (i - 1) * .45, .03, ez + .6); g.add(h) } box(1.6, .06, 1.6, lam('#7a6a4a'), ex, .02, ez, g) }
+  if (kind === 'charm') { const b = new THREE.Mesh(new THREE.CylinderGeometry(.42, .34, .55, 12), lam('#a8844a')); b.position.set(ex, .28, ez); g.add(b); const lid = new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, .07, 12), lam('#8a6a3a')); lid.position.set(ex + .5, .04, ez + .3); g.add(lid); box(1.2, .05, .8, lam('#6a2a4a'), x, .03, z, g) }
+  if (kind === 'cannon') { const c = cannonMesh(); c.position.set(x + dx * .9, 0, z + dz * .9); c.rotation.y = Math.atan2(dx, dz); g.add(c); for (let i = 0; i < 3; i++) { const b = barrel(); b.position.set(x + dx * (6 + i * 3) + (i - 1) * -dz * 1.2, .4, z + dz * (6 + i * 3) + (i - 1) * dx * 1.2); g.add(b) } }
+  W.mg = { kind, x, z, d: st.d, len, g }; W.labels.push({ x, y: 2.2, z, text: name, kind: 'door' }); W.triggers.push({ x, z, r: 1.1, run: () => set({ panel: { id: 'mg_' + kind } }) })
+}
+function cannonMesh() { const c = new THREE.Group(); box(.7, .3, 1.1, lam('#5a4030'), 0, .35, 0, c); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .1, 12), lam('#3a2a1a')); w.rotation.z = Math.PI / 2; w.position.set(s * .4, .3, 0); c.add(w) } const p = new THREE.Group(); p.position.set(0, .62, 0); const tube = new THREE.Mesh(new THREE.CylinderGeometry(.13, .19, 1.4, 10), lam('#2a2a30')); tube.rotation.x = Math.PI / 2; tube.position.z = .45; p.add(tube); c.add(p); c.userData.pitch = p; return c }
+function barrel() { const b = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .8, 10), lam('#8a5a2a')); b.castShadow = true; for (const y of [-.25, .25]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.33, .025, 4, 14), lam('#3a3a40')); r.rotation.x = Math.PI / 2; r.position.y = y; b.add(r) } return b }
+const coolOk = k => { const h = G.hero, t = (h.mgT ||= {})[k] || 0; return Date.now() > t }
+const coolSet = (k, min) => { (G.hero.mgT ||= {})[k] = Date.now() + min * 60000 }
+function station(kind) { const M = G.W.mg; if (!M || M.kind !== kind) return null; return M }
+const tierSay = (n, l) => l[Math.min(3, n)]
+
+// ── ЛЕС: стрельбище. Три мишени на 6, 8,5 и 10,5 шага, они ходят из стороны в сторону; пять стрел ──
+export function archery() {
+  const M = station('archery'); if (!M) return; const { x, z, d: [dx, dz] } = M, a = begin('archery', {}); G.pos.set(x, 0, z); const H = a.H; a.dir = dz < 0 ? 1 : dx > 0 ? 2 : 3
+  M.g.visible = false; const g = a.g, root = new THREE.Group(); root.position.set(x, 0, z); root.rotation.y = Math.atan2(-dx, -dz); g.add(root) // локально: мишени по оси −z
+  const T = [6, 8.5, 10.5].map((k, i) => { const t = new THREE.Group(); box(.08, 1.2, .08, lam('#5a4028'), 0, .6, 0, t); const f = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshLambertMaterial({ map: dartboard(), emissive: '#3a2a1a', emissiveIntensity: .3 })); f.position.set(0, 1.35, .05); t.add(f); t.position.set(0, 0, -k); root.add(t); return { t, k, ph: i * 2.1, sp: .7 + i * .35 } })
+  const aim = new THREE.Group(), am = new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }); aim.add(new THREE.Mesh(new THREE.RingGeometry(.07, .095, 20), am)); aim.children.forEach(c => c.renderOrder = 30); root.add(aim)
+  const bow = new THREE.Group(); const arc = new THREE.Mesh(new THREE.TorusGeometry(.42, .03, 4, 14, Math.PI), lam('#6a4020')); arc.rotation.z = -Math.PI / 2; bow.add(arc); holdProp(bow, 0, 0, 0)
+  a.light = new THREE.PointLight('#fff0c8', .9, 14, 1.4); a.light.position.set(x + dx * 5, 4, z + dz * 5); E.scene().add(a.light)
+  try { G.W.clearView?.(x + dx * 5, z + dz * 5) } catch (e) {} E.look({ x: x + dx * 5, z: z + dz * 5, d: 13, t: 900, p: 34, h: .6 }); a.n = 0; a.sum = 0; a.fly = null; a.ti = 0; const sway = .16 + (G.hero.buzz?.v || 0) * .1
+  a.tap = () => { if (a.fly || a.n >= 5) return; const tg = T[a.ti], px = aim.position.x, py = aim.position.y, dd = Math.hypot(px - tg.t.position.x, py - 1.35) / .42, p = dd < .2 ? 30 : dd < .5 ? 20 : dd < .8 ? 10 : dd < 1 ? 5 : 0
+    H.play('bow', 1.3); sfx('swing'); const ar = new THREE.Group(); box(.02, .02, .5, lam('#c8a060'), 0, 0, 0, ar); box(.005, .06, .1, lam('#e8e8e8'), 0, 0, .22, ar); root.add(ar); a.fly = { ar, k: 0, p, tg, to: [px, py, -tg.k + .1] }; a.n++ }
+  a.step = dt => { const tg = T[a.ti]; for (const q of T) q.t.position.x = Math.sin(a.t * q.sp + q.ph) * 1.2
+    aim.position.set(tg.t.position.x * .6 + Math.sin(a.t * 1.9) * sway * 3 + Math.sin(a.t * 4.3) * sway, 1.35 + Math.cos(a.t * 1.4) * sway * 1.6, -tg.k + .08); aim.visible = !a.fly && a.n < 5
+    if (a.fly) { const f = a.fly; f.k = Math.min(1, f.k + dt * 2.6); const k = f.k; f.ar.position.set(mix(.2, f.to[0], k), mix(1.5, f.to[1], k) + Math.sin(k * Math.PI) * .5, mix(-.4, f.to[2], k)); f.ar.rotation.x = .3 - k * .6
+      if (k >= 1) { a.fly = null; a.sum += f.p; sfx(f.p ? 'thunk' : 'miss'); if (f.p >= 20) buzz('medium'); const wp = new THREE.Vector3(); f.ar.getWorldPosition(wp); sparks.emit(wp.x, wp.y, wp.z, f.p >= 20 ? ['#ffe08a', '#ffffff'] : ['#c8a060', '#6a4a2a'], f.p >= 20 ? 20 : 6, { v: 1.2, up: 1, g: 3, size: .04, life: .6 }); E.pop([wp.x, wp.z], f.p ? '+' + f.p : 'мимо', f.p >= 20 ? 'crit' : f.p ? 'heal' : 'miss'); a.ti = Math.min(2, a.ti + (a.n % 2 === 0 ? 1 : 0)); if (a.n >= 5) setTimeout(() => fin(), 800) } }
+    if (!a.over) hud({ kind: 'archery', title: 'Стрельбище охотника', hint: 'Мишень ходит. Стреляйте, когда кольцо прицела на ней', score: a.sum, n: a.n, of: 5, btn: a.n < 5 ? 'Выстрел' : '…' }) }
+  const fin = () => { a.over = 1; const n = a.sum >= 110 ? 3 : a.sum >= 70 ? 2 : a.sum >= 35 ? 1 : 0, ok = coolOk('archery'); H.play(n >= 2 ? 'cheer' : 'hit'); sfx(n >= 2 ? 'crit' : n ? 'coin' : 'fumble')
+    a.done = () => { M.g.visible = true; if (!n) return say(`${a.sum} очков. Охотник забирает стрелы из кустов и молчит`, 'warn'); if (!ok) return say(`${a.sum} очков. Охотник кивает: «Уже лучше». Награду даёт раз в 10 минут`); coolSet('archery', 10); R.giveBuff(G.hero, 'Глаз охотника', n === 3 ? { hit: 2, crit: 1 } : n === 2 ? { hit: 1, crit: 1 } : { hit: 1 }, 15 + n * 5); G.hero.gold += 10 * n + G.hero.lvl * n; say(`${a.sum} очков. «Глаз охотника» на ${15 + n * 5} минут и ${10 * n + G.hero.lvl * n} золота`) }
+    hud({ kind: 'archery', title: 'Стрельбище охотника', score: a.sum, stars: n, fin: 1 }); setTimeout(() => end(), 2400) }
+}
+
+// ── ПОЛЕ: подковы на колышек. Держите, чтобы набрать силу; отпустите на нужной. Четыре броска ──
+export function shoes() {
+  const M = station('shoes'); if (!M) return; const { x, z, d: [dx, dz], len } = M, a = begin('shoes', {}); G.pos.set(x, 0, z); const H = a.H; a.dir = dz < 0 ? 1 : dx > 0 ? 2 : 3
+  const g = a.g, root = new THREE.Group(); root.position.set(x, 0, z); root.rotation.y = Math.atan2(-dx, -dz); g.add(root)
+  try { G.W.clearView?.(x + dx * len * .5, z + dz * len * .5) } catch (e) {} E.look({ x: x + dx * len * .6, z: z + dz * len * .6, d: 10, t: 900, p: 50, h: .3 }); a.n = 0; a.sum = 0; a.pow = 0; a.pv = 1; a.fly = null; a.hold = false; a.wind = rnd(-.5, .5); a.res = []
+  const mk = () => { const s = new THREE.Mesh(new THREE.TorusGeometry(.17, .035, 5, 12, Math.PI * 1.4), new THREE.MeshLambertMaterial({ color: '#b8b8c0', emissive: '#3a3a40' })); root.add(s); return s }
+  a.tap = () => { if (a.fly || a.n >= 4) return; a.hold = true; a.pow = 0; a.pv = 1; H.task = 'lamp' }
+  a.up = () => { if (!a.hold) return; a.hold = false; H.task = null; H.play('throw', 1.2); sfx('swing'); const dist = .8 + a.pow * (len + 1.5), lat = a.wind * a.pow * .9; a.fly = { s: mk(), k: 0, dist, lat }; a.n++ }
+  a.step = dt => { if (a.hold) { a.pow += a.pv * dt * .85; if (a.pow > 1) { a.pow = 1; a.pv = -1 } if (a.pow < 0) { a.pow = 0; a.pv = 1 } }
+    if (a.fly) { const f = a.fly; f.k = Math.min(1, f.k + dt * 1.5); const k = f.k; f.s.position.set(mix(.2, f.lat, k), 1.2 + Math.sin(k * Math.PI) * (1 + f.dist * .15) - k * 1.17, -mix(.3, f.dist, k)); f.s.rotation.set(-Math.PI / 2 + Math.sin(k * 9) * .4, k * 12, 0)
+      if (k >= 1) { a.fly = null; const off = Math.hypot(f.lat, f.dist - len), p = off < .18 ? 3 : off < .45 ? 1 : 0; a.sum += p; a.res.push(p ? (p > 1 ? 2 : 1) : 0); f.s.rotation.set(-Math.PI / 2, 0, 0); f.s.position.y = p > 1 ? .2 : .03; sfx(p > 1 ? 'anvil' : p ? 'thunk' : 'miss'); if (p > 1) { buzz('heavy'); E.shake(.12) } const wp = new THREE.Vector3(); f.s.getWorldPosition(wp); sparks.emit(wp.x, .1, wp.z, p > 1 ? ['#ffe08a', '#ffffff'] : ['#a8946a', '#8a7a5a'], p > 1 ? 26 : 8, { v: 1.4, up: 1.4, g: 4, size: .05, life: .7 }); E.pop([wp.x, wp.z], p > 1 ? 'В кольцо!' : p ? 'Близко' : 'Мимо', p > 1 ? 'crit' : p ? 'heal' : 'miss'); a.wind = rnd(-.6, .6); if (a.n >= 4) setTimeout(() => fin(), 800) } }
+    if (!a.over) hud({ kind: 'shoes', title: 'Подковы у лагеря', hint: a.hold ? 'Отпустите на нужной силе' : `Держите, чтобы набрать силу. Ветер ${a.wind > .15 ? 'вправо →' : a.wind < -.15 ? '← влево' : 'стих'}`, meter: { x: a.pow, c: (len - .8) / (len + 1.5), w: .1 }, dots: a.res, n: 4, btn: a.n < 4 ? 'Держать и отпустить' : '…', hold: 1 }) }
+  const fin = () => { a.over = 1; const n = a.sum >= 9 ? 3 : a.sum >= 5 ? 2 : a.sum >= 2 ? 1 : 0, ok = coolOk('shoes'); H.play(n >= 2 ? 'cheer' : 'hit'); sfx(n >= 2 ? 'crit' : n ? 'coin' : 'fumble')
+    a.done = () => { if (!n) return say('Подковы разлетелись по полю. Солдаты делают вид, что не смотрят', 'warn'); if (!ok) return say('Хорошо кидаете. Награду лагерь даёт раз в 10 минут'); coolSet('shoes', 10); R.giveBuff(G.hero, 'Подкова на счастье', n === 3 ? { ac: 2, hp: 15 } : n === 2 ? { ac: 1, hp: 10 } : { hp: 10 }, 20 + n * 5); G.hero.gold += 15 * n + G.hero.lvl * 2 * n; say(`«Подкова на счастье» на ${20 + n * 5} минут и ${15 * n + G.hero.lvl * 2 * n} золота`) }
+    hud({ kind: 'shoes', title: 'Подковы у лагеря', stars: n, dots: a.res, n: 4, fin: 1 }); setTimeout(() => end(), 2400) }
+}
+
+// ── САД: заклинатель змей. Дудочка держит ноту; змея поднимается из корзины, пока мелодия в лад ──
+export function charm() {
+  const M = station('charm'); if (!M) return; const { x, z, d: [dx, dz], len } = M, a = begin('charm', {}); G.pos.set(x, 0, z); const H = a.H; a.dir = dz < 0 ? 1 : dx > 0 ? 2 : 3; H.task = 'lute'
+  const g = a.g, bx = x + dx * len, bz = z + dz * len, sn = new THREE.Group(); sn.position.set(bx, .45, bz); g.add(sn)
+  const segs = Array.from({ length: 12 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.13 - i * .004, 8, 6), new THREE.MeshLambertMaterial({ color: i % 3 ? '#3a8a4a' : '#e8c040', emissive: '#103a1a', emissiveIntensity: .4 })); sn.add(m); return m })
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.22, .12, .28), lam('#2a7a3a')); sn.add(head); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffe060' })); e.position.set(s * .07, .05, .1); head.add(e) }
+  a.light = new THREE.PointLight('#c8ffb0', 1.2, 6, 1.6); a.light.position.set(bx, 1.6, bz); E.scene().add(a.light)
+  try { G.W.clearView?.((x + bx) / 2, (z + bz) / 2) } catch (e) {} E.look({ x: (x + bx) / 2, z: (z + bz) / 2, d: 9, t: 900, p: 48, h: .5 }); a.y = .4; a.v = 0; a.zc = .5; a.zv = 0; a.p = 0; a.tt = 0; a.rise = 0; a.mad = 0
+  a.step = dt => { if (!a.fin) { a.tt += dt; a.v += (a.down ? 1.5 : -1.2) * dt; a.v = cl(a.v, -.8, .8); a.y = cl(a.y + a.v * dt, 0, 1); if (a.y === 0 || a.y === 1) a.v = 0
+      if (Math.random() < dt * 1.2) a.zv = rnd(-.45, .45); a.zc = cl(a.zc + a.zv * dt, .15, .85); const inz = Math.abs(a.y - a.zc) < .13; a.p = cl(a.p + (inz ? .13 : -.06) * dt, 0, 1); a.mad = cl(a.mad + (inz ? -.4 : .25) * dt, 0, 1)
+      if (Math.random() < dt * (inz ? 5 : 1)) sparks.emit(x + dx * .5, 1.5, z + dz * .5, inz ? ['#c8ffb0', '#ffe8a0'] : ['#8a8a8a'], 1, { v: .3, up: .8, g: -.3, size: .06, life: 1.2 })
+      if (a.mad >= 1) { lunge(); return } if (a.p >= 1 || a.tt > 18) win() }
+    a.rise += ((a.fin === 'bad' ? 0 : .3 + a.p * 1.3) - a.rise) * Math.min(1, dt * 2)
+    segs.forEach((m, i) => { const k = i / 11, sw = Math.sin(a.t * 2.4 - i * .5) * (.08 + k * .18) * (1 + a.mad * 2); m.position.set(sw, k * a.rise, Math.sin(a.t * 1.7 - i * .4) * .05) })
+    const tip = segs[11].position; head.position.set(tip.x, tip.y + .08, tip.z + .06); head.rotation.y = Math.atan2(-dx, -dz) + Math.sin(a.t * 2.4) * .3
+    if (!a.fin) hud({ kind: 'charm', title: 'Корзина заклинателя', hint: a.mad > .6 ? 'Змея злится! Верните мелодию в лад' : 'Держите, чтобы нота шла выше. Нота — в зелёной полосе', tube: { y: a.y, z: a.zc, p: a.p, col: ['#2a7a3a', '#c8ffb0'] }, btn: 'Дуть в дудочку', hold: 1 }) }
+  const lunge = () => { a.fin = 'bad'; H.task = null; H.play('hit'); sfx('hiss'); buzz('heavy'); E.shake(.25); a.done = () => say('Змея бросилась и спряталась. Укуса нет, но руки ещё дрожат', 'warn'); hud({ kind: 'charm', title: 'Корзина заклинателя', stars: 0, fin: 1 }); setTimeout(() => end(), 2000) }
+  const win = () => { a.fin = 'good'; const n = a.p >= 1 ? (a.tt < 11 ? 3 : 2) : a.p > .5 ? 1 : 0, ok = coolOk('charm'); H.task = null; H.play(n ? 'cheer' : 'hit'); sfx(n ? 'level' : 'fumble'); if (n) sparks.emit(bx, 1.6, bz, ['#c8ffb0', '#ffe8a0', '#ff9ae0'], 40, { v: 1.4, up: 2, g: 1, size: .08, life: 1.4 })
+    a.done = () => { if (!n) return say('Змея зевнула и легла обратно', 'warn'); if (!ok) return say('Змея танцует. Подарок даёт раз в 10 минут'); coolSet('charm', 10); R.giveBuff(G.hero, 'Змеиная грация', n === 3 ? { evade: 2, crit: 1 } : n === 2 ? { evade: 1, crit: 1 } : { evade: 1 }, 15 + n * 5); G.hero.pots.mp += n; say(`Змея танцует. «Змеиная грация» на ${15 + n * 5} минут и ${n} зелий маны из корзины`) }
+    hud({ kind: 'charm', title: 'Корзина заклинателя', stars: n, fin: 1 }); setTimeout(() => end(), 2400) }
+}
+
+// ── ПОРТ: пушка по бочкам. Ствол ходит вверх-вниз; стреляйте, когда дальность совпадёт с бочкой ──
+export function cannon() {
+  const M = station('cannon'); if (!M) return; const { x, z, d: [dx, dz] } = M, a = begin('cannon', {}); G.pos.set(x - dz * 1, 0, z + dx * 1); const H = a.H; a.dir = dz < 0 ? 1 : dx > 0 ? 2 : 3
+  M.g.visible = false; const g = a.g, root = new THREE.Group(); root.position.set(x, 0, z); root.rotation.y = Math.atan2(-dx, -dz); g.add(root)
+  const gun = cannonMesh(); gun.position.set(0, 0, -.9); gun.rotation.y = Math.PI; root.add(gun); const pitch = gun.userData.pitch
+  const B = [6, 9, 12].map((k, i) => { const b = barrel(); b.position.set((i - 1) * 1.2, .4, -k); root.add(b); return { b, k, up: 1, ph: i * 1.7 } })
+  a.light = new THREE.PointLight('#ffb05a', 0, 8, 1.6); a.light.position.set(x + dx * 1.6, 1.2, z + dz * 1.6); E.scene().add(a.light)
+  try { G.W.clearView?.(x + dx * 6, z + dz * 6) } catch (e) {} E.look({ x: x + dx * 6, z: z + dz * 6, d: 14, t: 900, p: 38, h: .4 }); a.n = 0; a.sum = 0; a.fly = null; a.ang = 0; a.flash = 0; a.res = []
+  const range = q => 4 + q * 10
+  a.tap = () => { if (a.fly || a.n >= 5) return; const q = (Math.sin(a.t * 1.6) + 1) / 2, R0 = range(q); H.play('cast', 1.4); sfx('crit'); E.shake(.3); buzz('heavy'); a.flash = 1; const ball = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), lam('#1a1a1a')); root.add(ball); a.fly = { ball, k: 0, R0, lat: (Math.random() - .5) * .3 }; a.n++
+    sparks.emit(x + dx * 2.2, .8, z + dz * 2.2, ['#ffd04a', '#ff7a2a', '#ffffff'], 24, { v: 2.4, up: 1.4, g: 1, size: .08, life: .5 }); for (let i = 0; i < 5; i++) setTimeout(() => sparks.emit(x + dx * 2.2, 1, z + dz * 2.2, ['#8a8a8a', '#c8c8c8'], 4, { v: .5, up: 1.2, g: -.6, size: .16, life: 1.4 }), i * 60) }
+  a.step = dt => { const q = (Math.sin(a.t * 1.6) + 1) / 2; pitch.rotation.x = -(.1 + q * .5); a.flash = Math.max(0, a.flash - dt * 5); a.light.intensity = a.flash * 6
+    for (const o of B) if (o.up) o.b.position.y = .4 + Math.sin(a.t * 1.3 + o.ph) * .05; else o.b.position.y = Math.max(-1, o.b.position.y - dt * .6)
+    if (a.fly) { const f = a.fly; f.k = Math.min(1, f.k + dt * 1.1); const k = f.k; f.ball.position.set(f.lat * k, .9 + Math.sin(k * Math.PI) * (1.2 + f.R0 * .2) - k * .8, -mix(1.6, f.R0, k))
+      if (k >= 1) { a.fly = null; root.remove(f.ball); let hit = null; for (const o of B) if (o.up && Math.abs(o.k - f.R0) < .9 && Math.abs(o.b.position.x - f.lat) < 1) hit = o; const wp = new THREE.Vector3(0, .3, -f.R0).applyMatrix4(root.matrixWorld)
+        if (hit) { hit.up = 0; a.sum += 1; a.res.push(2); sfx('crit'); sparks.emit(wp.x, .6, wp.z, ['#ffb03a', '#ff6a2a', '#8a5a2a', '#ffffff'], 46, { v: 3, up: 3, g: 6, size: .08, life: .9 }); E.pop([wp.x, wp.z], 'Бочка!', 'crit') } else { a.res.push(0); sfx('splash'); sparks.emit(wp.x, .2, wp.z, ['#cfe8ff', '#ffffff'], 26, { v: 1.2, up: 3, g: 6, size: .06, life: .8 }); E.pop([wp.x, wp.z], 'Мимо', 'miss') }
+        if (a.n >= 5 || B.every(o => !o.up)) setTimeout(() => fin(), 900) } }
+    if (!a.over) hud({ kind: 'cannon', title: 'Пушка на причале', hint: 'Ствол ходит вверх-вниз. Чем выше, тем дальше летит', meter: { x: q, c: .5, w: .9 }, dots: a.res, n: 5, btn: a.n < 5 ? 'Огонь!' : '…' }) }
+  const fin = () => { a.over = 1; const n = Math.min(3, a.sum), ok = coolOk('cannon'); H.play(n >= 2 ? 'cheer' : 'hit')
+    a.done = () => { M.g.visible = true; if (!n) return say('Ни одной бочки. Чайки смеются', 'warn'); if (!ok) return say('Хороший выстрел. Награду порт даёт раз в 10 минут'); coolSet('cannon', 10); G.hero.gold += 20 * n + G.hero.lvl * 3 * n; R.giveBuff(G.hero, 'Канонирская рука', n === 3 ? { hit: 2, crit: 1 } : { hit: 1 }, 15 + n * 5); say(`Бочек: ${n} из 3. «Канонирская рука» на ${15 + n * 5} минут и ${20 * n + G.hero.lvl * 3 * n} золота`) }
+    hud({ kind: 'cannon', title: 'Пушка на причале', stars: n, dots: a.res, n: 5, fin: 1 }); setTimeout(() => end(), 2400) }
+}

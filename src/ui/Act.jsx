@@ -20,7 +20,7 @@ export function Act() {
       {a.tube && <div className="act-tube"><span className="az" style={{ left: (a.tube.z - .14) * 100 + '%' }} /><i style={{ left: a.tube.y * 100 + '%', background: a.tube.col[1] }} /><em style={{ width: a.tube.p * 100 + '%' }} /></div>}
       {a.crust != null && !a.fin && <div className="act-crust"><span className="gold" /><i style={{ left: a.crust * 100 + '%' }} /></div>}
       {a.loaves && <div className="act-dots">{[0, 1, 2].map(i => <i key={i} className={{ g: 'perfect', r: 'ok', b: 'miss' }[a.loaves[i]] || ''} />)}</div>}
-      {a.score != null && <div className="act-score"><b>{a.score}</b><small>очков{a.n != null && !a.fin ? ` · бросок ${Math.min(3, a.n + 1)} из 3` : ''}</small></div>}
+      {a.score != null && <div className="act-score"><b>{a.score}</b><small>очков{a.n != null && !a.fin ? ` · ${Math.min(a.of || 3, a.n + 1)} из ${a.of || 3}` : ''}</small></div>}
       {a.power != null && <div className="act-crust power"><i style={{ left: a.power * 100 + '%' }} /></div>}
       {a.purr != null && !a.fin && <div className="act-tube purr"><em style={{ width: a.purr * 100 + '%' }} /></div>}
       {a.picks && <div className="act-picks" aria-label={`Отмычек: ${a.picks.filter(Boolean).length}`}>{a.picks.map((v, i) => <i key={i} className={v ? '' : 'gone'} />)}</div>}
