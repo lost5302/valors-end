@@ -213,6 +213,11 @@ export function buildTown() {
   STANDING.forEach((p, i) => W.circle(st2[i][0], st2[i][1], .35))
   W.folk = makeFolk(W, TOWNSFOLK, STANDING.map((p, i) => ({ p: i < 2 ? { ...p, cls: 'warrior' } : p, x: st2[i][0], z: st2[i][1], dir: st2[i][2] })))
   marks(W, 'town')
+  // карта города: «!» над теми, у кого есть новая история, зелёная точка — к кому идти по начатой
+  W.givers = h => W.folk.all.filter(x => { const T = TL.at('town')[x.p.id]; return T && TL.state(h, T.id) === 'new' }).map(x => [(x.g?.position || x.pos).x, (x.g?.position || x.pos).z, '#ffd04a'])
+  W.goals = h => TL.running(h).flatMap(t => { const q = TL.step(h, t), who = id => W.folk.all.find(x => x.p.id === id), at_ = f => [(f.g?.position || f.pos).x, (f.g?.position || f.pos).z]
+    if (q?.ev.startsWith('ask:')) { const f = who(q.ev.slice(4)); return f ? [[...at_(f), '#7ff0c0']] : [] }
+    if (!q) { const f = who(t.who); return f ? [[...at_(f), '#7ff0c0', t.name]] : [] } return [] })
   // главная аллея: новые дома, арена, двор с манекеном, дорога к деревням
   const put = (id, x, z, hx, hz) => { const m = building(id); W.add(m, x, 0, z); if (hx) W.box(x, z, hx, hz); return m }
   ;[['a1', -7.8, 20.3], ['a2', 7.8, 20.3], ['a4', -15.4, 20.3], ['a3', 15.4, 20.3], ['a6', 7.8, 30.4], ['a5', -7.8, 30.4], ['a7', -15.4, 30.4], ['a8', 15.4, 30.4], ['a9', 12.4, 47.4]].forEach(([id, x, z]) => { put(id, x, z, 3, 2.4); const hs = HOUSES[id]; if (hs) { const dx = id === 'a5' ? 1 : 0; W.triggers.push({ x: x + dx, z: z + 3.2, r: .85, to: 'in_' + hs[0] }); W.doors['in_' + hs[0]] = [x + dx, z + 4.6] } W.labels.push({ x: x + (id === 'a5' ? 1 : 0), y: 3.1, z: z + 2.6, text: id === 'a2' ? 'Мастерская' : hs ? hs[1] : 'Дом ждёт хозяев', kind: id === 'a2' || hs ? 'door' : 'npc' }); W.lights.push({ x: x + 1, y: 2, z: z + 3.6, color: '#ff9c55', power: 13, dist: 7 }); const gl = glow('#ff9a4a', 2, .4); W.add(gl, x + 1 + (id === 'a2' ? -1 : id === 'a5' ? 1 : 0), 1.85, z + 2.8) })
@@ -315,7 +320,7 @@ const HOUSES = { a1: ['bakery', 'Пекарня «Тёплый каравай»'
 // знаки над жителями: «!» — у него есть история, «?» — ждёт ответа или его надо расспросить
 function marks(W, loc) {
   for (const s of W.folk.all) { const T = TL.at(loc)[s.p.id]; if (!T && !TL.ASKED.has(s.p.id)) continue; const a = prop('mark'), b = prop('markq'); W.add(a, s.pos.x, 2.6, s.pos.z); W.add(b, s.pos.x, 2.6, s.pos.z); a.visible = b.visible = false
-    W.anim.push((t, dt, h) => { const H = ST.hero; if (!H) return; const p = s.g?.position || s.pos, q = T && TL.state(H, T.id), nr = h && Math.hypot(h.x - p.x, h.z - p.z) < 22 && W.folk.partner !== s; a.visible = nr && q === 'new'; b.visible = nr && (q === 'full' || !!TL.clue(H, s.p.id)); a.position.set(p.x, (s.p.look.kid ? 2.6 : 3.2) + Math.sin(t * 3) * .1, p.z); b.position.copy(a.position); a.rotation.y = b.rotation.y = Math.sin(t * 1.6) * .6 }) }
+    W.anim.push((t, dt, h) => { const H = ST.hero; if (!H) return; const p = s.g?.position || s.pos, q = T && TL.state(H, T.id), nr = h && Math.hypot(h.x - p.x, h.z - p.z) < 60 && W.folk.partner !== s; a.visible = nr && q === 'new'; b.visible = nr && (q === 'full' || !!TL.clue(H, s.p.id)); a.position.set(p.x, (s.p.look.kid ? 2.6 : 3.2) + Math.sin(t * 3) * .1, p.z); b.position.copy(a.position); a.rotation.y = b.rotation.y = Math.sin(t * 1.6) * .6; const d = h ? Math.hypot(h.x - p.x, h.z - p.z) : 0, k = 1 + Math.min(1, Math.max(0, d - 12) / 30) * .8; a.scale.setScalar(k); b.scale.setScalar(k) }) } // издалека знак крупнее, чтобы не терялся
 }
 const WH_IN = 3
 export function buildInterior(name, hero) {
