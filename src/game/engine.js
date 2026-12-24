@@ -637,7 +637,7 @@ function snapTown() {
     try { ren.setRenderTarget(rt); ren.clear(); ren.render(scene, oc); const px = new Uint8Array(w * h * 4); ren.readRenderTargetPixels(rt, 0, 0, w, h, px); townCanvas = document.createElement('canvas'); townCanvas.width = w; townCanvas.height = h; const g = townCanvas.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); g.putImageData(im, 0, 0) } finally { ren.setRenderTarget(null); scene.fog = fog; hid.forEach(o => o.visible = true); rt.dispose() }
   }
   const names = W.labels.filter(l => l.text && (l.kind === 'door' || l.kind === 'gate')).map(l => [(l.text.split('«')[0].trim() || l.text).replace(/«|»/g, ''), l.x, l.z + (l.kind === 'gate' ? 1.4 : -1.2)])
-  W.map = { canvas: townCanvas, px: PX, ox: -b[0], oz: -b[2], names, marks: [[0, -16.4, '#7fd08a'], ...Object.values(W.doors || {}).map(d => [d[0], d[1] - 1.6, '#ffd04a'])], legend: [['#7fd08a', 'ворота в лес'], ['#ffd04a', 'двери, куда можно войти']] }
+  W.map = { canvas: townCanvas, px: PX, ox: -b[0], oz: -b[2], names, marks: [[0, -16.4, '#7fd08a'], ...Object.values(W.doors || {}).map(d => [d[0], d[1] - 1.6, '#ffd04a'])], legend: [['#7fd08a', 'ворота в лес'], ['#ffd04a', 'двери, куда можно войти'], ['#ffd04a', '! — у жителя есть история'], ['#7ff0c0', 'к кому идти по начатой истории']] }
 }
 let goalMarks = []; const near1 = l => l.filter(m => !m[3]).reduce((a, b) => !a || Math.hypot(b[0] - G.pos.x, b[1] - G.pos.z) < Math.hypot(a[0] - G.pos.x, a[1] - G.pos.z) ? b : a, null)
 function drawMini() {
@@ -646,6 +646,7 @@ function drawMini() {
   const dot = (x, z2, c, r) => { g.fillStyle = '#0c080e'; g.fillRect((x + M.ox) * kx - r - .8, (z2 + M.oz) * kx - r - .8, r * 2 + 1.6, r * 2 + 1.6); g.fillStyle = c; g.fillRect((x + M.ox) * kx - r, (z2 + M.oz) * kx - r, r * 2, r * 2) }
   const marks = M.dungeon ? [...(!S.dungeon?.key && G.W.isSeen(...G.W.keyPos) ? [[...G.W.keyPos, '#ffd04a']] : []), ...G.W.chests.filter(c => !c.open && G.W.isSeen(c.x, c.z)).map(c => [c.x, c.z, '#c98a4a']), ...(S.dungeon?.boss ? [[G.W.bossPos[0], G.W.bossPos[1] - 5, '#62d3b0']] : [])] : [...M.marks, ...(G.W.givers?.(G.hero) || []), ...(goalMarks = G.W.goals?.(G.hero) || [])]
   for (const m of marks) dot(m[0], m[1], m[2], 2)
+  if (!M.dungeon && Math.floor(T * 2.5) % 2) for (const m of G.W.givers?.(G.hero) || []) dot(m[0], m[1], '#ffe68a', 3.2) // жители с историей мигают крупнее дверей
   for (const m of G.mobs) if (!m.dead && Math.hypot(m.g.position.x - G.pos.x, m.g.position.z - G.pos.z) < (M.dungeon ? 9 : 17) && (!M.dungeon || G.W.isSeen(m.g.position.x, m.g.position.z))) dot(m.g.position.x, m.g.position.z, m.boss ? '#ff3f5f' : '#e2603f', m.boss || m.home?.elite ? 2 : 1.2)
   G.peers.forEach(e => dot(e.g.position.x, e.g.position.z, PT.isMate(e.p) ? '#8fff9a' : '#7fc4e8', PT.isMate(e.p) ? 2.2 : 1.4)); g.restore()
   // цель за краем карты — стрелка на рамке
