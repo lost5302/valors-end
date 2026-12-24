@@ -7,6 +7,7 @@ import * as AR from '../game/arena.js'
 import * as R from '../game/rules.js'
 import { cloud, cleanName } from '../net/cloud.js'
 import { Panel, Gold, Ico, Mob, Face } from './bits.jsx'
+import { HuntAsk, HuntEnd } from './Hunt.jsx'
 import { sfx } from '../sfx.js'
 const close = () => set({ panel: null })
 export const span = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} ч${m ? ` ${m} мин` : ''}` : m ? `${m} мин${s % 60 ? ` ${s % 60} с` : ''}` : `${s} с` }
@@ -85,6 +86,9 @@ export function Dummy({ h }) {
 // ─── Вызов на поединок и итог ───
 export function Duel() {
   const d = use(s => s.duel); if (!d) return null
+  if (d.hunt && d.end) return <HuntEnd d={d} />
+  if (d.hunt && d.from) return <HuntAsk d={d} />
+  if (d.hunt && d.wait) return <div className="challenge hunt"><p>Вы предъявили розыск. <b>{d.wait}</b> решает: бой, откуп или побег…</p></div>
   if (d.wait) return <div className="challenge"><p>Вызов брошен. Ждём ответа: <b>{d.wait}</b></p><button onClick={() => AR.cancel()}>Отозвать</button></div>
   if (d.end) return <Panel title={d.end} onClose={() => set({ duel: null })}><p>{d.why} Соперник: {d.name}.</p>{d.rec && <p className="hint">На арене побед {d.rec.w}, поражений {d.rec.l}. Здоровье, вещи и золото остались при вас.</p>}<button className="cta" autoFocus onClick={() => set({ duel: null })}>Дальше</button></Panel>
   const f = d.foe; return <Panel title="Вас вызывают на бой!"><div className="vsask"><Face race={f.race} look={f.look} size={88} /><div><h3>{f.name}</h3><p>{R.RACES[f.race].name}, {R.CLASSES[f.cls].name.toLowerCase()}, уровень {f.lvl}</p><small>{f.eq.weapon ? R.itemLines(f.eq.weapon).slice(0, 2).join(', ') : 'Без оружия'}</small></div></div><p className="hint">Оба начинают с полным здоровьем. Проигравший ничего не теряет.</p><div className="row"><button className="cta" onClick={() => AR.answer(true)}>Принять бой</button><button onClick={() => AR.answer(false)}>Отказаться</button></div></Panel>

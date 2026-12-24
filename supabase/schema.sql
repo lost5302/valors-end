@@ -166,3 +166,17 @@ create policy "own character read" on public.characters for select to authentica
 create policy "own character delete" on public.characters for delete to authenticated using (user_id = (select auth.uid()));
 revoke execute on function public.save_character(jsonb, int, text), public.claim_session(text) from public, anon;
 grant execute on function public.save_character(jsonb, int, text), public.claim_session(text) to authenticated;
+-- Доска розыска: самые опасные герои для всех вошедших. Только то, что нужно плакату, без почты и рюкзака.
+create or replace function public.wanted_board() returns table(hid text, name text, lvl int, cls text, race text, look jsonb, eq jsonb, st jsonb, loc text, seen timestamptz)
+language sql stable security definer set search_path = public as $$
+  select c.data->>'id', left(c.data->>'name', 24), coalesce((c.data->>'lvl')::int, 1), c.data->>'cls', c.data->>'race', c.data->'look',
+    jsonb_build_object('weapon', c.data->'eq'->'weapon'->>'icon', 'armor', c.data->'eq'->'armor'->>'icon', 'head', c.data->'eq'->'head'->>'icon', 'cloak', c.data->'eq'->'cloak'->>'icon', 'hands', c.data->'eq'->'hands'->>'icon', 'legs', c.data->'eq'->'legs'->>'icon'),
+    jsonb_build_object('k', c.data->'kills', 'b', c.data->'bosses', 'du', c.data->'duels', 'w', c.data->'wanted', 'el', c.data->'log'->'ev'->'eliteWins', 'sk', c.data->'log'->'ev'->'sunk', 'tt', c.data->>'title'),
+    c.data->'spot'->>'loc', c.updated_at
+  from public.characters c
+  where c.updated_at > now() - interval '30 days' and coalesce((c.data->>'lvl')::int, 1) >= 3
+  order by coalesce((c.data->>'bosses')::int, 0) * 15 + coalesce((c.data->>'lvl')::int, 1) * 2 + coalesce((c.data->>'kills')::int, 0) / 10 desc
+  limit 40
+$$;
+revoke all on function public.wanted_board() from public;
+grant execute on function public.wanted_board() to authenticated;

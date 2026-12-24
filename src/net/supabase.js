@@ -32,6 +32,7 @@ export async function makeSupabase({ seen, emitPeers, member }) {
     async clans() { const [c, m] = await Promise.all([sb.from('clans').select('id,name,tag').limit(200), sb.from('members').select('user_id,name,lvl,cls,race,bosses,clan_id').order('lvl', { ascending: false }).limit(500)]); return { clans: must(c), members: must(m).map(x => ({ uid: x.user_id, n: x.name, lvl: x.lvl, cls: x.cls, race: x.race, bosses: x.bosses, clan: x.clan_id })) } },
     async createClan(c) { must(await sb.from('clans').insert({ id: c.id, name: c.name, tag: c.tag, owner: A.user.id })) },
     async setMember(h) { const m = member(h); must(await sb.from('members').upsert({ user_id: A.user.id, name: m.n, lvl: m.lvl, cls: m.cls, race: m.race, bosses: m.bosses, clan_id: m.clan })) },
+    async wanted() { return must(await sb.rpc('wanted_board')) || [] },
     async saveVillage(c) { must(await sb.from('villages').upsert({ user_id: A.user.id, name: c.n, owner_name: c.o, clan_id: c.clan, clan_open: c.open, invited: c.inv, data: c.d })) },
     async villages() { return must(await sb.from('villages').select('user_id,name,owner_name,clan_id,clan_open,invited').limit(200)).map(x => ({ uid: x.user_id, n: x.name, o: x.owner_name, clan: x.clan_id, open: x.clan_open, inv: x.invited })) },
     async village(u) { const x = must(await sb.from('villages').select('data,owner_name').eq('user_id', u).maybeSingle()); return x && { o: x.owner_name, d: x.data } },

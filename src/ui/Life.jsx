@@ -7,6 +7,7 @@ import { PIT } from '../game/arena.js'
 import { BEASTS } from '../game/beasts.js'
 import { SLOTS as DSL, PARTS } from '../game/dicelook.js'
 import { Ico } from './bits.jsx'
+import * as B from '../game/bounty.js'
 
 const n0 = v => Math.round(v || 0).toLocaleString('ru-RU').replace(/,/g, ' ')
 const pct = (a, b) => (b > 0 ? Math.round(a / b * 100) : 0)
@@ -60,6 +61,7 @@ export default function Life({ h }) {
       <ul className="lgrid"><Row ico="map" v={n0(h.board?.done || 0)} t="заданий с доски" /><Row ico="fist" v={n0(e('dummy'))} t="ударов по манекену" /><Row ico="hands" v={n0(e('party'))} t="боёв с друзьями" /><Row ico="chat" v={n0(e('say'))} t="разговоров" /></ul>
     </Part>
 
+    <Part title="Охота за головами" ico="scroll"><ul className="lgrid"><Row ico="scroll" v={n0(B.mine(h))} t="награда за вашу голову" sub={`«${B.titleOf(B.mine(h))}»`} hot /><Row ico="sword" v={n0(h.hunter?.w)} t="голов поймано" sub={h.hunter?.l ? `сорвалось охот: ${h.hunter.l}` : null} /><Row ico="shield" v={n0(h.wanted?.d)} t="охотников отбито" /><Row ico="boot" v={n0(h.wanted?.esc)} t="побегов от охотников" sub={h.wanted?.paid ? `откупались: ${h.wanted.paid}` : null} /></ul></Part>
     <Part title="Золото" ico="pack">
       <ul className="lgrid"><Row ico="up" v={n0(goldIn)} t="золота заработано" hot /><Row ico="pack" v={n0(goldOut)} t="потрачено" /><Row ico="star" v={n0(h.gold)} t="сейчас в кошеле" /><Row ico="sun" v={n0(e('goldMax'))} t="больше всего за раз" sub={e('goldTop') ? `самый толстый кошель — ${n0(e('goldTop'))}` : null} /></ul>
       {goldIn > 0 && <div className="lgold"><i style={{ width: pct(goldOut, goldIn) + '%' }} /><span>потрачено {pct(goldOut, goldIn)}% заработанного</span></div>}

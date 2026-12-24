@@ -37,6 +37,7 @@ function cleanPeer(id, p) {
   const gi = (v, ok) => (Array.isArray(v) && ok.includes(v[0]) ? [v[0], Math.max(0, Math.min(4, v[1] | 0))] : null); if (p.e && typeof p.e === 'object') o.e = { w: gi(p.e.w, WEAPS), a: gi(p.e.a, BODIES), m: Number.isInteger(p.e.m) ? Math.max(0, Math.min(4, p.e.m)) : null }
   if (Array.isArray(p.lb) && typeof p.lb[0] === 'string') o.lb = [str(p.lb[0], 12), p.lb[1] ? 1 : 0, Number.isInteger(p.lb[2]) ? p.lb[2] : 0, Array.isArray(p.lb[3]) ? p.lb[3].slice(0, 6).map(x => str(x, 16)) : null]; if (typeof p.rn === 'string') { o.rn = str(p.rn, 20); o.dk = p.dk ? 1 : 0 }
   if (p.sh) { const q = cleanSea(p.sh); if (q) o.sh = q } if (typeof p.bk === 'string') o.bk = str(p.bk, 24); if (p.bd) { const q = cleanDeck(p.bd); if (q) o.bd = q } if (Array.isArray(p.sg) && Number.isInteger(p.sg[0])) o.sg = [p.sg[0], str(p.sg[1], 20)]
+  if (typeof p.hid === 'string' && /^[a-z0-9]{4,24}$/.test(p.hid)) o.hid = p.hid
   if (typeof p.di === 'string') o.di = str(p.di, 200)
   if (Array.isArray(p.pe)) o.pe = [str(p.pe[0], 16), p.pe[1] | 0]; if (typeof p.pb === 'string') o.pb = str(p.pb, 20) // змейка и зверь: вид проверяют PET.clean и BS.clean
   if (typeof p.ac === 'string') o.ac = str(p.ac, 12)

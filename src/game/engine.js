@@ -33,6 +33,7 @@ import { cloud } from '../net/cloud.js'
 import { buildVillage } from './village3d.js'
 import * as ST from './steward.js'
 import * as AR from './arena.js'
+import * as WB from './wantedboard.js'
 import * as TR from './trade.js'
 import * as PT from './party.js'
 import * as CO from './coop.js'
@@ -108,7 +109,7 @@ export function load(name) {
   R.where.land = HB.inPort(name) || name === 'sea_deck' || IS.onIsle(name) ? 4 : GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   if (G.hero && R.where.land > (G.hero.land || 1)) G.hero.land = R.where.land // самая дальняя земля: по ней лавки подбирают силу вещей
   const pre = given?.name === name ? given : null, W = (G.W = pre || construct(name)); given = null; scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; { const hi = DETAIL.uLit.value > .5; DETAIL.uCau.value = hi && !W.inside && name !== 'dungeon' ? 1 : 0; DETAIL.uLeaf.value = hi ? (name === 'forest' ? .9 : name === 'garden' ? .6 : IS.onIsle(name) ? .45 : 0) : 0 } scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
+  WB.place(W, name); if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; { const hi = DETAIL.uLit.value > .5; DETAIL.uCau.value = hi && !W.inside && name !== 'dungeon' ? 1 : 0; DETAIL.uLeaf.value = hi ? (name === 'forest' ? .9 : name === 'garden' ? .6 : IS.onIsle(name) ? .45 : 0) : 0 } scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
   if (W.delve) {
@@ -304,7 +305,7 @@ export function tick(dt) {
   if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; cloud.sendState?.(myState()) }
 }
 // всё, что другие игроки должны знать обо мне
-const myState = o => { const h = G.hero; return { n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), di: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) , ...FL.extra(), ...o } }
+const myState = o => { const h = G.hero; return { n: h.name, hid: h.id, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), di: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) , ...FL.extra(), ...o } }
 // цвет каждого места: [тени, свет, насыщенность]; погода подмешивает своё
 const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], isle: ['#143a68', '#fff2cc', 1.16], abyss: ['#02303a', '#a8fff0', 1.1], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
   w_snow: ['#4a5a88', '#e0e8f4', .95], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .9], w_rain: ['#2a3a58', '#d8e4f8', .96], w_fog: ['#506070', '#e8ecf0', .93], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
