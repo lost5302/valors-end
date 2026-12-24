@@ -116,10 +116,20 @@ const CF = `#include <color_fragment>
    // мох в швах камня и у самой земли
    if (uMoss > 0.) { float mo = up * wS * smoothstep(.36, .2, tA.r) + (1. - up) * wS * (1. - smoothstep(.0, .7, vDW.y)) * smoothstep(.45, .3, tS.a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.24, .36, .16) * (.7 + mxc * .6), clamp(mo * uMoss * .8 * dd, 0., .75)); }
    // снег ложится на всё, что смотрит вверх: крыши, кроны, землю; в швах и вдали — пятнами
-   if (uSnow > .01) { float wet2 = smoothstep(.1, .22, bc.b - bc.r); float sn = texture2D(uCL, floor(vDW.xz * 8.) / 8. * .07).r * .65 + tA.r * .35; float cov = smoothstep(.2, .55, n.y) * smoothstep(sn - .03, sn + .08, uSnow * .42) * (1. - wet2) * (1. - smoothstep(.12, .2, tA.r) * 0.); float gl2 = fract(sin(dot(floor(vDW.xz * 8.), vec2(91.7, 37.3))) * 43758.5); vec3 sc = vec3(.52, .56, .64) * (.86 + (tA.g - .5) * .3 + (tA.r - .5) * .25 + step(.985, gl2) * .3); diffuseColor.rgb = mix(diffuseColor.rgb, sc, cov); dHt = mix(dHt, sn * .6, cov); }
+   // снег: сугробы с чёткой пиксельной кромкой; на дороге его разметали — белеет только в швах, а камень мокрый
+   if (uSnow > .01) { float wet2 = smoothstep(.1, .22, bc.b - bc.r); vec3 Q = floor(vDW * 16.) / 16.;
+     float big = texture2D(uCL, Q.xz * .031 + .37).r, mid = texture2D(uCL, Q.xz * .093 + .71).r, fld = big * .62 + mid * .38;
+     float gnd = 1. - smoothstep(.25, .7, vDW.y), topk = smoothstep(.45, .85, n.y), seam = smoothstep(.36, .22, tA.r);
+     float road = gnd * up * (1. - wG) * clamp(wS + wR + wW * .6 + .35, 0., 1.), thr = mix(1. - uSnow * .9, 1. - uSnow * .46, gnd);
+     float cov = topk * smoothstep(thr - .04, thr + .04, fld + (1. - gnd) * .25) * (1. - wet2); cov = mix(cov, max(cov * .15, seam * topk * smoothstep(.15, .6, uSnow) * .9), road);
+     float rim = cov * (1. - smoothstep(thr + .02, thr + .1, fld + (1. - gnd) * .25)); float gl = fract(sin(dot(Q.xz, vec2(91.7, 37.3))) * 43758.5);
+     vec3 sc = vec3(.71, .76, .86) * (.95 + (mid - .5) * .16) + vec3(.05, .04, .02) * (tA.g - .5); sc = mix(sc, vec3(.56, .64, .82), rim * .55);
+     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .78, .9), road * (1. - cov) * uSnow * .6);
+     diffuseColor.rgb = mix(diffuseColor.rgb, sc, cov); dHt = mix(dHt, .5 + (fld - .5) * .7 - rim * .25, cov); dSnow = cov * step(.993, gl); dSnP = gl; }
    // дождь: всё темнеет и становится насыщеннее, на земле собираются лужи
    if (uWet > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.25)) * .78, uWet * (.4 + up * .6)); } }`
 const EM = `#include <emissivemap_fragment>
+ if (dSnow > 0.) totalEmissiveRadiance += vec3(.55, .6, .7) * dSnow * pow(.5 + .5 * sin(uT * 2.3 + dSnP * 60.), 6.); // снег искрится
  if (uWet > .01) { vec3 n2 = normalize(vDN); if (n2.y > .9) { vec2 pq = floor(vDW.xz * 16.) / 16. * .05; float pm = texture2D(uCL, pq).r * .7 + texture2D(uCL, pq * 2.7 + .3).r * .3; pm = smoothstep(.56, .64, pm) * uWet; vec2 ce = floor(vDW.xz * .9); float hs = fract(sin(dot(ce, vec2(12.99, 78.23))) * 43758.5), rr = fract(uT * .7 + hs), ring = smoothstep(.05, 0., abs(length(fract(vDW.xz * .9) - .5 - (hs - .5) * .3) - rr * .45)) * (1. - rr); totalEmissiveRadiance += vec3(.025, .035, .06) * pm + vec3(.16, .2, .28) * ring * pm * .5; diffuseColor.rgb *= 1. - pm * .62; } }`
 // Пиксельный свет ступенями: освещённость ложится полосами по полстопа, на стыках — точечный узор 4×4,
 // тени уходят в холодный цвет места, свет — в тёплый. Так 3D выглядит нарисованным, а пятна фонарей — кругами-ступенями.
@@ -132,7 +142,7 @@ export const TOON = `{ vec3 lt = outgoingLight - totalEmissiveRadiance; vec3 alb
 const NM = `#include <normal_fragment_maps>
  { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dHt), hy = dFdy(dHt); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * uBump * .55); }`
 const FS = `#include <map_fragment>
- float dHt = .5;
+ float dHt = .5, dSnow = 0., dSnP = 0.;
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW + uOrg - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными

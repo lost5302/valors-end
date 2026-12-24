@@ -213,6 +213,8 @@ export function buildTown() {
   STANDING.forEach((p, i) => W.circle(st2[i][0], st2[i][1], .35))
   W.folk = makeFolk(W, TOWNSFOLK, STANDING.map((p, i) => ({ p: i < 2 ? { ...p, cls: 'warrior' } : p, x: st2[i][0], z: st2[i][1], dir: st2[i][2] })))
   marks(W, 'town')
+  // Зимняя ярмарка: с середины декабря до середины января на площади ёлка, над аллеей гирлянды
+  { const d = new Date(), m = d.getMonth(), dd = d.getDate(); if ((m === 11 && dd >= 15) || (m === 0 && dd <= 14) || /[?&]winter\b/.test(location.search)) winterFair(W) }
   // карта города: «!» над теми, у кого есть новая история, зелёная точка — к кому идти по начатой
   W.givers = h => W.folk.all.filter(x => { const T = TL.at('town')[x.p.id]; return T && TL.state(h, T.id) === 'new' }).map(x => [(x.g?.position || x.pos).x, (x.g?.position || x.pos).z, '#ffd04a'])
   W.goals = h => TL.running(h).flatMap(t => { const q = TL.step(h, t), who = id => W.folk.all.find(x => x.p.id === id), at_ = f => [(f.g?.position || f.pos).x, (f.g?.position || f.pos).z]
@@ -317,6 +319,29 @@ function buildArena() {
 // ─── Внутри зданий ───
 // Свободные дома аллеи: что внутри и как называется
 const HOUSES = { a1: ['bakery', 'Пекарня «Тёплый каравай»'], a3: ['sky', 'Обсерватория'], a4: ['banya', 'Баня «Берёзовый пар»'], a5: ['fate', 'Шатёр гадалки'], a6: ['dice', 'Игорный дом'], a7: ['museum', 'Дом-музей'], a8: ['clock', 'Дом часовщика'], a9: ['shelter', 'Приют «Тёплый нос»'] }
+// ёлка с огнями, шарами и звездой, подарки под ней, гирлянды поперёк главной аллеи; огни бегут волной
+function winterFair(W) {
+  // ёлку не заметает общий снег: у неё свои шапки
+  const L = o => { const m = lam(o); m.userData.noDetail = 1; return m }, X = 5.8, Z = -1.6, T = new THREE.Group(), pine = [L({ color: '#1f5a3a' }), L({ color: '#2a6e44' }), L({ color: '#174a30' })], snowM = L({ color: '#e8eef8' })
+  for (let i = 0; i < 6; i++) { const r = 2.1 - i * .32, h = 1.1, y = .7 + i * .78, c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), pine[i % 3]); c.position.y = y; c.rotation.y = i * .4; c.castShadow = true; T.add(c); const sn = new THREE.Mesh(new THREE.ConeGeometry(r * .55, h * .35, 8), snowM); sn.position.y = y + h * .34; sn.rotation.y = c.rotation.y; T.add(sn) }
+  const trunk = boxM(.4, .8, .4, L({ color: '#5a3a24' })); trunk.position.y = .3; T.add(trunk)
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(.32), L({ color: '#ffe08a', emissive: '#ffc840' })); star.position.y = 5.65; star.scale.y = 1.3; T.add(star)
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(.7, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd86a', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.y = 5.65; T.add(glow)
+  const bc = ['#d8343a', '#e8b030', '#3a7ad8', '#e8e8f0', '#b040c0'], balls = []
+  for (let i = 0; i < 26; i++) { const k = i / 26, y = .9 + k * 4.2, r = (2 - k * 1.75) * .92, a = i * 2.4, b = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 5), L({ color: bc[i % 5], emissive: bc[i % 5], emissiveIntensity: .15 })); b.position.set(Math.cos(a) * r, y - .25, Math.sin(a) * r); T.add(b); balls.push(b) }
+  const nb = 70, lightsM = new THREE.InstancedMesh(new THREE.BoxGeometry(.09, .09, .09), new THREE.MeshBasicMaterial({ color: '#fff' }), nb), o = new THREE.Object3D(), lc = ['#ffd86a', '#ff6a5a', '#7ad0ff', '#9aff8a', '#ff9ae8'].map(c => new THREE.Color(c)), tmp = new THREE.Color()
+  for (let i = 0; i < nb; i++) { const k = i / nb, y = .8 + k * 4.4, r = (2.05 - k * 1.8), a = k * 6.283 * 4.5; o.position.set(Math.cos(a) * r, y, Math.sin(a) * r); o.updateMatrix(); lightsM.setMatrixAt(i, o.matrix); lightsM.setColorAt(i, lc[i % 5]) } T.add(lightsM)
+  // подарки
+  for (const [x, z, w, h, c, rb] of [[-1.3, .9, .6, .5, '#c83a3a', '#ffd86a'], [1.1, 1.2, .5, .4, '#3a6ac8', '#ffffff'], [.2, 1.6, .7, .35, '#3a9a5a', '#e83a3a'], [-.6, -1.4, .5, .5, '#e8b030', '#c83a3a'], [1.5, -.7, .4, .6, '#9a4ac0', '#ffd86a']]) { const g = boxM(w, h, w, L({ color: c })); g.position.set(x, h / 2, z); T.add(g); const r1 = boxM(w + .02, h + .02, .1, L({ color: rb })); r1.position.copy(g.position); T.add(r1); const r2 = boxM(.1, h + .02, w + .02, L({ color: rb })); r2.position.copy(g.position); T.add(r2); const bw = boxM(.22, .12, .22, L({ color: rb })); bw.position.set(x, h + .06, z); T.add(bw) }
+  W.add(T, X, 0, Z); W.circle(X, Z, 2.1); W.labels.push({ x: X, y: 6.4, z: Z, text: 'Ёлка Зимней ярмарки', kind: 'npc', far: 1 }); W.lights.push({ x: X, y: 3, z: Z, color: '#ffc870', power: 5, dist: 9 })
+  // гирлянды над аллеей: провисают между домами
+  const gl = [], gm = new THREE.InstancedMesh(new THREE.BoxGeometry(.11, .14, .11), new THREE.MeshBasicMaterial({ color: '#fff' }), 300), wire = L({ color: '#2a2024' }); let n = 0
+  for (const z of [13, 19.5, 27.5, 33, 39.5, 45]) { const x0 = -4.6, x1 = 4.6, seg = 26; for (let i = 0; i <= seg; i++) { const t = i / seg, x = x0 + (x1 - x0) * t, y = 3.6 - Math.sin(t * Math.PI) * .7; if (i < seg) { const w2 = boxM((x1 - x0) / seg + .02, .025, .025, wire); w2.castShadow = false; W.add(w2, x + (x1 - x0) / seg / 2, y - .02, z) } if (n < 300) { o.position.set(x, y - .12, z); o.updateMatrix(); gm.setMatrixAt(n, o.matrix); gl.push(n); gm.setColorAt(n, lc[n % 5]); n++ } } }
+  gm.count = n; W.add(gm, 0, 0, 0)
+  W.anim.push(t => { for (let i = 0; i < nb; i++) { const on = .35 + .65 * (.5 + .5 * Math.sin(t * 3 - i * .45)); tmp.copy(lc[i % 5]).multiplyScalar(on); lightsM.setColorAt(i, tmp) } lightsM.instanceColor.needsUpdate = true
+    for (let i = 0; i < n; i++) { const on = .3 + .7 * (Math.sin(t * 2.2 - i * .6) > 0 ? 1 : .25); tmp.copy(lc[(i + Math.floor(t * 1.5)) % 5]).multiplyScalar(on); gm.setColorAt(i, tmp) } gm.instanceColor.needsUpdate = true
+    star.rotation.y = t * .8; glow.scale.setScalar(1 + .15 * Math.sin(t * 2.4)); balls.forEach((b, i) => { b.material.emissiveIntensity = .1 + .25 * (.5 + .5 * Math.sin(t * 1.7 + i)) }) })
+}
 // знаки над жителями: «!» — у него есть история, «?» — ждёт ответа или его надо расспросить
 function marks(W, loc) {
   for (const s of W.folk.all) { const T = TL.at(loc)[s.p.id]; if (!T && !TL.ASKED.has(s.p.id)) continue; const a = prop('mark'), b = prop('markq'); W.add(a, s.pos.x, 2.6, s.pos.z); W.add(b, s.pos.x, 2.6, s.pos.z); a.visible = b.visible = false
