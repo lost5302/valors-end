@@ -176,6 +176,10 @@ function makeRain() {
   const rg = new THREE.RingGeometry(.05, .1, 12); rg.rotateX(-Math.PI / 2); const rings = Array.from({ length: 70 }, () => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0, depthWrite: false })); m.visible = false; return { m, k: 1 } })
   return { im, P, rings, ri: 0, o: new THREE.Object3D() }
 }
+// Молния: яркость считается от времени удара и прибавляется только на время отрисовки (engine.draw).
+// К самим источникам света её не прибавляем: иначе она копится с каждым кадром и остаётся насовсем.
+export const strike = () => { wx.flash = performance.now() }
+export function flash() { const t = (performance.now() - wx.flash) / 1000; return !wx.flash || t > .5 ? 0 : t < .09 ? 1 : t < .15 ? .3 : t < .22 ? .75 : .75 * (1 - (t - .22) / .28) }
 export function weather(dt, t) {
   const G = E?.G, W = G?.W; if (!W || !E.hemi) return; const out = (OUT(S.loc) || S.loc === 'port') && !W.inside
   if (wx.loc !== S.loc) { const first = !wx.loc; wx.loc = S.loc; if (BY[S.loc] && !(BY[S.loc].some(q => q[0] === wx.st))) setWx(first ? 'clear' : pickWx(S.loc), true) }
@@ -185,9 +189,8 @@ export function weather(dt, t) {
   wx.k = Math.min(1.5, wxP.rain); const thunder = out ? (WX[wx.st].thunder || (wx.st === 'rain' ? .25 : 0)) : 0
   if (base?.W !== W) { base = { W, hemi: E.hemi.intensity, sun: E.sun.intensity, fog: W.fog ? [...W.fog] : null } }
   // свет: в дождь тускнеет, вспышка молнии
-  if (thunder > 0 && wx.k > .3) { if ((wx.next -= dt) < 0) { wx.next = rnd(6, 26) / thunder; if (Math.random() < .5 + thunder * .4) { wx.flash = 1; setTimeout(() => sfx('thunder'), rnd(300, 1400)) } } }
-  wx.flash = Math.max(0, wx.flash - dt * 3.2); const fl = wx.flash > .5 ? 2.4 : wx.flash > .2 ? .4 : wx.flash * 3
-  wxl.h = .3 + .7 * wxP.light; wxl.s = Math.max(.25, wxP.light * 1.6 - .6) * (1 - wxP.mist * .25); if (fl > .05) { E.hemi.intensity += fl * .5; if (E.sun) E.sun.intensity += fl * .3 }
+  if (thunder > 0 && wx.k > .3) { if ((wx.next -= dt) < 0) { wx.next = rnd(6, 26) / thunder; if (Math.random() < .5 + thunder * .4) { strike(); setTimeout(() => sfx('thunder'), rnd(300, 1400)) } } }
+  wxl.h = .3 + .7 * wxP.light; wxl.s = Math.max(.25, wxP.light * 1.6 - .6) * (1 - wxP.mist * .25)
   wxl.fn = Math.max(.6, 1 - wx.k * .1 - wxP.mist * .22 - wxP.snow * .1 - wxP.ash * .12); wxl.ff = Math.max(.72, 1 - wx.k * .08 - wxP.mist * .16 - wxP.snow * .08 - wxP.ash * .1)
   if (wx.k > .02 && out) { if (!rain) rain = makeRain(); if (rain.im.parent !== E.scene) { E.scene.add(rain.im); for (const r of rain.rings) E.scene.add(r.m) } rain.im.visible = true; rain.im.material.opacity = .3 * Math.min(1, wx.k)
     const cx = G.pos.x, cz = G.pos.z, o = rain.o; let shown = Math.floor(rain.P.length * Math.min(1, wx.k / 1.5 + .2)); const slant = .08 + wxP.wind * .05
