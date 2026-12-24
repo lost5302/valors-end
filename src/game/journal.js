@@ -34,7 +34,7 @@ export const totals = h => ({ fish: [species(h), Object.keys(FISH).length], junk
 const doneIn = loc => h => TALES.filter(t => (t.loc || 'forest') === loc && h.tales?.[t.id]?.done).length, woodDone = doneIn('forest'), fieldDone = doneIn('field'), gardenDone = doneIn('garden'), portDone = doneIn('port')
 // ─── Подвиги: id, раздел, название, что сделать, цель, счёт, [прозвище] ───
 const A = (id, g, name, text, n, f, title) => ({ id, g, name, text, n, f, title }), E = k => h => ev(h, k)
-export const GROUPS = { war: 'Бои', dice: 'Кубик', fish: 'Рыбалка', loot: 'Добыча и ремесло', life: 'Жизнь', social: 'С людьми', land: 'Своя земля' }
+export const GROUPS = { war: 'Бои', dice: 'Кубик', fish: 'Рыбалка', loot: 'Добыча и ремесло', life: 'Жизнь', play: 'Забавы', social: 'С людьми', land: 'Своя земля' }
 const REG = ['Лесной чистильщик', 'Гроза гробниц', 'Паучий ужас', 'Пожарный', 'Ледоход', 'Водолаз', 'Грибник особого назначения', 'Миротворец', 'Гость без приглашения', 'Рудокоп судьбы', 'Заклинатель змей']
 export const ACH = [
   A('k1', 'war', 'Первая кровь', 'Победить первого врага', 1, h => h.kills), A('k50', 'war', 'Разминка окончена', 'Победить 50 врагов', 50, h => h.kills), A('k250', 'war', 'Опасный сосед', 'Победить 250 врагов', 250, h => h.kills, 'Опасный сосед'), A('k1000', 'war', 'Экология под угрозой', 'Победить 1000 врагов', 1000, h => h.kills, 'Угроза природе'), A('k5000', 'war', 'Они рассказывают о вас детям', 'Победить 5000 врагов', 5000, h => h.kills, 'Страшная сказка'),
@@ -56,9 +56,35 @@ export const ACH = [
   A('talk', 'social', 'Весь город в курсе', 'Поговорить с жителями 30 раз', 30, E('talk'), 'Душа компании'), A('say', 'social', 'Есть что сказать', 'Написать в чат 25 раз', 25, E('say')), A('duel1', 'social', 'На песок!', 'Победить на арене', 1, h => h.duels?.w || 0), A('duel25', 'social', 'Любимец трибун', 'Победить на арене 25 раз', 25, h => h.duels?.w || 0, 'Любимец трибун'), A('duell', 'social', 'Зато красиво падает', 'Проиграть на арене 10 раз', 10, h => h.duels?.l || 0, 'Красиво падает'), A('trade', 'social', 'По рукам', 'Обменяться с игроком', 1, E('trade')), A('trade20', 'social', 'Купец третьей гильдии', 'Обменяться 20 раз', 20, E('trade'), 'Купец'), A('clan', 'social', 'Своя стая', 'Вступить в клан или основать его', 1, h => h.clan ? 1 : 0),
   A('vil', 'land', 'Вернусь королём', 'Основать деревню', 1, h => h.vil ? 1 : 0, 'Староста'), A('vil40', 'land', 'Градостроитель', 'Поставить 40 построек', 40, h => h.vil ? h.vil.b.length - 1 : 0, 'Градостроитель'), A('army', 'land', 'Маленькая, но гордая', 'Собрать войско из 40 солдат', 40, h => h.vil ? Object.values(h.vil.u).reduce((a, b) => a + b, 0) : 0, 'Воевода'), A('raid1', 'land', 'Они сами', 'Забрать добычу с вылазки', 1, E('raid')), A('raid30', 'land', 'Издалека руковожу', 'Забрать добычу с 30 вылазок', 30, E('raid')), A('flow', 'land', 'Тропинка к счастью', 'Выложить 200 клеток тропинок', 200, h => h.vil ? Object.keys(h.vil.p).length : 0),
 ]
+// ─── Забавы, погода, море и всякие мелочи (24.12.2026) ───
+const MG = ['forge', 'brew', 'bake', 'darts', 'cat', 'wish', 'archery', 'shoes', 'charm', 'cannon'], WXS = ['rain', 'storm', 'snow', 'fog', 'wind', 'ash', 'bloom', 'seafog', 'cloudy']
+const hired = h => Object.keys(h.sea?.hire || {}).length
+ACH.push(
+  A('mg1', 'play', 'Первая забава', 'Сыграть в любую мини-игру', 1, E('mg')), A('mg25', 'play', 'Завсегдатай ярмарки', 'Сыграть в мини-игры 25 раз', 25, E('mg')), A('mg100', 'play', 'Ни дня без забавы', 'Сыграть в мини-игры 100 раз', 100, E('mg'), 'Весельчак'),
+  A('mgall', 'play', 'Попробовал всё', 'Сыграть в каждую из десяти мини-игр', 10, h => MG.filter(k => ev(h, 'mg_' + k)).length, 'Душа ярмарки'),
+  A('mg3_1', 'play', 'Три звезды', 'Получить три звезды в мини-игре', 1, E('mg3')), A('mg3_10', 'play', 'Звездопад', 'Получить три звезды 10 раз', 10, E('mg3')), A('mg3_50', 'play', 'Мастер на все руки', 'Получить три звезды 50 раз', 50, E('mg3'), 'Мастер на все руки'),
+  A('mg3all', 'play', 'Безупречная ярмарка', 'Получить три звезды в каждой мини-игре', 10, h => MG.filter(k => ev(h, 'mg3_' + k)).length, 'Чемпион ярмарки'),
+  A('forge3', 'play', 'Звон на всю улицу', 'Закалить клинок у Харды на три звезды', 1, E('mg3_forge')), A('forge10', 'play', 'Своя наковальня', 'Закалить клинок 10 раз', 10, E('mg_forge'), 'Подмастерье Харды'),
+  A('brew3', 'play', 'Варево что надо', 'Сварить в котле Селены на три звезды', 1, E('mg3_brew')), A('bake3', 'play', 'Золотая корка', 'Испечь три золотых каравая подряд', 1, E('mg3_bake')), A('bake10', 'play', 'Пекарь от бога', 'Испечь хлеб 10 раз', 10, E('mg_bake'), 'Пекарь'),
+  A('darts3', 'play', 'Сто очков!', 'Набрать в дротики 100 очков', 1, E('mg3_darts')), A('darts25', 'play', 'Гроза таверны', 'Сыграть в дротики 25 раз', 25, E('mg_darts'), 'Гроза таверны'),
+  A('cat1', 'play', 'Мур', 'Погладить Мурку', 1, E('mg_cat')), A('cat20', 'play', 'Кошачий друг', 'Погладить Мурку 20 раз', 20, E('mg_cat'), 'Кошатник'),
+  A('wish1', 'play', 'Желание сбылось', 'Попасть монеткой в кольцо фонтана', 1, E('wishwin')), A('wish10', 'play', 'Фонтан мне должен', 'Исполнить 10 желаний', 10, E('wishwin'), 'Везунчик'),
+  A('arch3', 'play', 'Робин из Бора', 'Набрать на стрельбище три звезды', 1, E('mg3_archery'), 'Меткий глаз'), A('shoes3', 'play', 'Подкова на счастье', 'Набрать в подковы три звезды', 1, E('mg3_shoes')), A('charm3', 'play', 'Змеиный шёпот', 'Заставить змею станцевать на три звезды', 1, E('mg3_charm'), 'Заклинатель'),
+  A('cannon3', 'play', 'Ни одной целой бочки', 'Разбить в порту не меньше четырёх бочек', 1, E('mg3_cannon'), 'Пушкарь'), A('cannon10', 'play', 'Чайки разлетаются', 'Сыграть с пушкой 10 раз', 10, E('mg_cannon')),
+  A('lock10', 'loot', 'Ловкие пальцы', 'Вскрыть 10 замков, не сломав отмычку', 10, E('lockclean')), A('lock50', 'loot', 'Медвежатник', 'Вскрыть 50 замков чисто', 50, E('lockclean'), 'Отмычка Бора'),
+  A('drink1', 'life', 'За здоровье!', 'Выпить у Борина', 1, E('drink')), A('drink30', 'life', 'Свой человек у стойки', 'Выпить 30 раз', 30, E('drink'), 'Завсегдатай'), A('drinkall', 'life', 'Сомелье', 'Попробовать все четыре напитка', 4, h => ['ale', 'mead', 'kvass', 'bitter'].filter(k => ev(h, 'drink_' + k)).length), A('pass1', 'life', 'Утро после', 'Проснуться дома после лишнего', 1, E('passout')),
+  A('sq1', 'life', 'Отдай орех', 'Поймать белку-воровку', 1, E('ev_squirrel')), A('sq10', 'life', 'Гроза белок', 'Поймать белку 10 раз', 10, E('ev_squirrel'), 'Гроза белок'), A('hen1', 'life', 'Куриный пастух', 'Поймать курицу Никсы', 1, E('ev_hen')), A('star1', 'life', 'Ловец звёзд', 'Добежать до упавшей звезды', 1, E('ev_star'), 'Ловец звёзд'), A('fly1', 'life', 'Светлячок', 'Собрать банку светлячков', 1, E('ev_fireflies')),
+  A('wx3', 'life', 'Что там за окном', 'Застать три разные погоды', 3, h => WXS.filter(k => ev(h, 'wx_' + k)).length), A('wx7', 'life', 'Всё видел', 'Застать семь разных погод', 7, h => WXS.filter(k => ev(h, 'wx_' + k)).length, 'Синоптик'), A('wxsnow', 'life', 'Первый снег', 'Застать снегопад', 1, E('wx_snow')), A('wxash', 'life', 'Пепел в волосах', 'Застать пепельную бурю на Поле', 1, E('wx_ash')),
+  A('hire1', 'social', 'Первый матрос', 'Нанять кого-то в команду', 1, hired), A('hire5', 'social', 'Своя ватага', 'Держать на борту пятерых наёмников', 5, hired), A('hire9', 'social', 'Полный кубрик', 'Держать на борту девятерых наёмников', 9, hired, 'Атаман'),
+  A('isle35', 'life', 'Дальние воды', 'Побывать на 35 островах', 35, h => Object.keys(h.sea?.isles || {}).length, 'Дальний мореход'),
+)
+// Сундуки летописца: за каждые десять подвигов — награда побольше
+export const CHEST_EVERY = 10
+export const chestGift = n => ({ gold: 150 * n + 100, hp: 1 + (n >> 1), mp: 1 + (n >> 1), xp: 60 * n })
 export const achBy = id => ACH.find(a => a.id === id)
 export const reward = a => Math.round((40 + 80 * Math.log10(a.n + 1) + (a.title ? 150 : 0)) / 10) * 10
 export const titleOf = id => achBy(id)?.title || ''
 // проверить подвиги; новые сразу засчитываются и приносят золото
-export function check(h) { const l = L(h), out = []; for (const a of ACH) if (!l.ach[a.id] && a.f(h) >= a.n) { l.ach[a.id] = 1; const g = reward(a); h.gold += g; out.push([a, g]); news(h) } return out }
+export function check(h) { const l = L(h), out = []; for (const a of ACH) if (!l.ach[a.id] && a.f(h) >= a.n) { l.ach[a.id] = 1; const g = reward(a); h.gold += g; out.push([a, g]); news(h) }
+  if (out.length) { const n = Math.floor(Object.keys(l.ach).length / CHEST_EVERY); while ((l.chests || 0) < n) { l.chests = (l.chests || 0) + 1; const c = chestGift(l.chests); h.gold += c.gold; h.pots.hp += c.hp; h.pots.mp += c.mp; h.xp = (h.xp || 0) + c.xp; out.push([{ id: 'chest' + l.chests, name: `Сундук летописца №${l.chests}`, chest: c }, c.gold]) } } return out }
 export const katanaFrom = Object.keys(DROPS)

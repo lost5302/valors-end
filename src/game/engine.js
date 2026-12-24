@@ -202,7 +202,7 @@ export function commit(now) { const h = G.hero; if (!h) return; if (S.screen ===
 // мелочи для летописи: шаги, ночные посиделки, задумчивость
 let walked = 0, still = 0
 function life(go) { const h = G.hero; if (!h) return; if (walked > 25) { J.stat(h, 'walk', Math.round(walked)); walked = 0 } still = go ? 0 : still + .5; if (still === 180) J.stat(h, 'idle'); const t = new Date().getHours(); if ((t === 3 || t === 4) && !J.ev(h, 'night')) J.stat(h, 'night') }
-function chronicle(h) { J.scan(h); const l = J.check(h); if (!l.length) return; if (l.length > 3) toast(`Летопись: подвигов засчитано ${l.length}, +${l.reduce((a, x) => a + x[1], 0)} золота`, 'good', 'star'); else l.forEach(([a, g]) => toast(`Подвиг «${a.name}», +${g} золота${a.title ? `. Прозвище: ${a.title}` : ''}`, 'good', 'star')); sfx('level') }
+function chronicle(h) { J.scan(h); const l0 = J.check(h); if (!l0.length) return; const ch = l0.filter(x => x[0].chest), l = l0.filter(x => !x[0].chest); for (const [a] of ch) { const c = a.chest; toast(`${a.name}! +${c.gold} золота, ${c.hp + c.mp} зелий, +${c.xp} опыта`, 'good', 'star'); buzz('good') } if (!l.length) { sfx('level'); return } if (l.length > 3) toast(`Летопись: подвигов засчитано ${l.length}, +${l.reduce((a, x) => a + x[1], 0)} золота`, 'good', 'star'); else l.forEach(([a, g]) => toast(`Подвиг «${a.name}», +${g} золота${a.title ? `. Прозвище: ${a.title}` : ''}`, 'good', 'star')); sfx('level') }
 export const flush = () => { clearTimeout(saveT); if (G.hero && S.screen === 'game') { cloud.saveLocal(G.hero); cloud.push(G.hero) } }
 
 // ─── Кадр ───
@@ -372,6 +372,7 @@ function lockUp(c, wild) {
 const W_LAND = () => (G.W?.delve || S.loc === 'field' || /^field/.test(S.loc) ? 2 : G.run?.land || 1)
 // чем закончился взлом: clean — без единой сломанной отмычки, ok — открыт, fail — отмычки кончились, roll — сбить замок, leave — отойти
 export function openChest(c, wild, res) {
+  if (res === 'clean') J.stat(G.hero, 'lockclean')
   if (res === 'leave') { toast('Сундук подождёт. Отойдите и подойдите снова', ''); return } c.open = true
   if (res === 'roll') return void chest(c, wild); return void chest(c, wild, res)
 }

@@ -6,6 +6,8 @@ import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import { prop } from './voxel.js'
 import * as R from './rules.js'
+const bump = (h, k, n = 1) => { if (!h) return; const l = (h.log ||= {}); (l.ev ||= {})[k] = (l.ev[k] || 0) + n }
+
 import * as LK from './lock.js'
 import * as DG from '../sea/digs.js'
 
@@ -21,7 +23,7 @@ function spotNear(dx, dz, far = 1.2) {
   for (let r = 0; r < 4; r += .3) for (let a = 0; a < 6.28; a += .5) { const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (W.blocked(x, z, .45)) continue; if (W.blocked(x + dx * far, z + dz * far, .45) || W.blocked(x + dx * far * .5, z + dz * far * .5, .4)) continue; return [x, z] }
   return [x0, z0]
 }
-const HOW = { forge: ['Метка бегает по полосе', 'Бейте, когда она в светлой середине', 'Пять ударов: чем точнее, тем крепче клинок'], brew: ['Держите кнопку — огонь сильнее, отпустите — слабее', 'Пузырь должен быть в зелёной полосе', 'Полоса сама гуляет — следуйте за ней'], bake: ['Корка темнеет на глазах', 'Вынимайте, когда метка в золотой рамке', 'Три каравая подряд'], darts: ['Прицел сам гуляет по мишени', 'Бросайте, когда он в центре', 'Три дротика: 100 очков — ставка втрое'], cat: ['Водите пальцем слева направо', 'Когда Мурка легла на спину — не трогайте', 'Гладьте, пока она не замурлычет'], wish: ['Сначала поймайте направление стрелки', 'Потом поймайте силу броска', 'Попадите монеткой в золотое кольцо'] }
+const HOW = { forge: ['Метка бегает по полосе', 'Бейте, когда она в светлой середине', 'Пять ударов: чем точнее, тем крепче клинок'], brew: ['Держите кнопку — огонь сильнее, отпустите — слабее', 'Пузырь должен быть в зелёной полосе', 'Полоса сама гуляет — следуйте за ней'], bake: ['Корка темнеет на глазах', 'Вынимайте, когда метка в золотой рамке', 'Три каравая подряд'], darts: ['Прицел сам гуляет по мишени', 'Бросайте, когда он в центре', 'Три дротика: 100 очков — ставка втрое'], cat: ['Водите пальцем слева направо', 'Когда Мурка легла на спину — не трогайте', 'Гладьте, пока она не замурлычет'], wish: ['Золотое кольцо плавает вокруг колонны', 'Голубая метка показывает, куда упадёт монетка', 'Когда метка позеленела в кольце — бросайте'] }
 function hud(o) { if (o && !o.how && !o.fin && HOW[o.kind]) o.how = HOW[o.kind]; set({ act: o }) }
 function begin(kind, o) {
   const H = E.hero(); G.keys.clear(); G.pad.x = G.pad.z = 0; const g = new THREE.Group(); G.W.group.add(g)
@@ -30,7 +32,7 @@ function begin(kind, o) {
 }
 function holdProp(mesh, rx = Math.PI / 2, ry = 0, rz = 0) { const H = A.H; A.held = H.hold(mesh, 'aR', rx, ry, rz) }
 export function end() {
-  if (!A) return; const a = A; A = null; a.g.parent?.remove(a.g); a.light && a.light.parent?.remove(a.light); a.light2 && a.light2.parent?.remove(a.light2); if (a.held) a.held.parent?.remove(a.held)
+  if (!A) return; { const st = S.act; if (st?.fin && A.kind) { const h = G.hero; bump(h, 'mg'); bump(h, 'mg_' + A.kind); if ((st.stars || 0) >= 3) { bump(h, 'mg3'); bump(h, 'mg3_' + A.kind) } } } const a = A; A = null; a.g.parent?.remove(a.g); a.light && a.light.parent?.remove(a.light); a.light2 && a.light2.parent?.remove(a.light2); if (a.held) a.held.parent?.remove(a.held)
   a.cut?.(); const H = a.H; H.task = null; if (H.weapon) H.weapon.visible = a.wasWeapon !== false; try { G.W.clearView?.() } catch (e) {} E.look(null); hud(null); a.done?.(); E.commit()
 }
 export function input(down) { if (!A) return; const was = A.down; A.down = down; if (down && !was) A.tap?.() ; if (!down && was) A.up?.() }
@@ -162,23 +164,34 @@ export function cat(rig) {
 
 // ═══ ФОНТАН ЖЕЛАНИЙ: направление, потом сила; монета в плавающее кольцо ═══
 export function wish() {
-  const fx = 0, fz = 35, a = begin('wish', {}); G.pos.set(0, 0, 37.5); const H = a.H, g = a.g, WY = .45; a.dir = 1
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 6, 20), new THREE.MeshLambertMaterial({ color: '#ffd04a', emissive: '#ffb02a', emissiveIntensity: .8 })); ring.rotation.x = Math.PI / 2; g.add(ring)
-  const arrow = new THREE.Group(); box(.04, .02, 1, new THREE.MeshBasicMaterial({ color: '#ffe08a' }), 0, 0, -.5, arrow); const tip = new THREE.Mesh(new THREE.ConeGeometry(.07, .18, 6), new THREE.MeshBasicMaterial({ color: '#ffe08a' })); tip.rotation.x = -Math.PI / 2; tip.position.z = -1.05; arrow.add(tip); arrow.position.set(0, WY + .05, 37); g.add(arrow)
-  const coin = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .015, 12), new THREE.MeshLambertMaterial({ color: '#ffd04a', emissive: '#a87a1a', emissiveIntensity: .4 })); coin.visible = false; g.add(coin)
-  a.light = new THREE.PointLight('#ffd890', .9, 4, 1.6); a.light.position.set(0, 1.4, 35.6); E.scene().add(a.light)
-  E.look({ x: 0, z: 36, d: 11, t: 800, p: 46, h: .3 }); a.ph = 0; a.ang = 0; a.pow = 0; a.rx = rnd(-.5, .5); a.rz = rnd(-.5, .5); a.vx = rnd(-.25, .25); a.vz = rnd(-.25, .25)
-  a.tap = () => { if (a.ph === 0) { a.ph = 1; a.ang = Math.sin(a.t * 2.2) * .7; sfx('coin') } else if (a.ph === 1) { a.ph = 2; a.pow = (Math.sin(a.t * 3.1) + 1) / 2; H.play('throw', 1.2); sfx('swing'); const d = .9 + a.pow * 2.4; a.fly = { k: 0, x0: 0, z0: 37.3, x1: Math.sin(a.ang) * -d * -1, z1: 37.3 - Math.cos(a.ang) * d }; coin.visible = true } }
-  a.step = dt => { a.rx += a.vx * dt; a.rz += a.vz * dt; if (Math.hypot(a.rx, a.rz) > .85 || Math.hypot(a.rx, a.rz) < .35) { a.vx = -a.vx; a.vz = -a.vz; a.rx += a.vx * dt * 2; a.rz += a.vz * dt * 2 } ring.position.set(fx + a.rx, WY + Math.sin(a.t * 2) * .01, fz + a.rz); ring.rotation.z = a.t
-    if (a.ph === 0) arrow.rotation.y = -Math.sin(a.t * 2.2) * .7; else arrow.rotation.y = -a.ang; arrow.scale.z = a.ph === 1 ? .9 + ((Math.sin(a.t * 3.1) + 1) / 2) * 2.4 : 1.4; arrow.visible = a.ph < 2
-    if (a.fly) { const f = a.fly; f.k = Math.min(1, f.k + dt * 1.4); coin.position.set(mix(f.x0, f.x1, f.k), 1.3 + (WY - 1.3) * f.k + Math.sin(f.k * Math.PI) * 1.1, mix(f.z0, f.z1, f.k)); coin.rotation.x += dt * 14
-      if (f.k >= 1) { a.fly = null; coin.visible = false; const inWater = Math.hypot(f.x1 - fx, f.z1 - fz) < 1.12, hit = Math.hypot(f.x1 - ring.position.x, f.z1 - ring.position.z) < .24; sfx(inWater ? 'splash' : 'coin'); sparks.emit(f.x1, WY + .05, f.z1, ['#cfe8ff', '#ffffff'], inWater ? 26 : 6, { v: 1.2, up: 2, g: 6, size: .05, life: .7 }); fin(hit, inWater) } }
-    if (!a.over) hud({ kind: 'wish', title: 'Фонтан желаний', hint: a.ph === 0 ? 'Поймайте направление стрелки' : 'Теперь сила броска', power: a.ph === 1 ? (Math.sin(a.t * 3.1) + 1) / 2 : null, btn: a.ph === 0 ? 'Направление' : a.ph === 1 ? 'Сила' : '…' }) }
-  const fin = (hit, wet) => { a.over = 1; const q = G.hero; let msg
-    if (hit) { const k = (Math.random() * 4) | 0; H.play('cheer'); sfx('level'); buzz('good'); for (let i = 0; i < 5; i++) setTimeout(() => sparks.emit(ring.position.x, WY + .1, ring.position.z, ['#ffd04a', '#ffffff', '#9ad8ff'], 12, { v: .8, up: 3, g: 2, size: .06, life: 1.4 }), i * 120)
-      if (k === 0) { q.gold += 40 + q.lvl * 5; msg = `Вода вспыхивает золотом. На дне монеты, которых тут не было: ${40 + q.lvl * 5}` } else if (k === 1) { R.giveBuff(q, 'Желание сбылось', { crit: 1, hit: 1 }, 25); msg = 'Желание сбылось: +1 к попаданию и криту на 25 минут' } else if (k === 2) { q.xp = (q.xp || 0) + 30 + q.lvl * 15; msg = `Вы загадали стать сильнее. Фонтан засчитал: +${30 + q.lvl * 15} опыта` } else { q.pots.mp++; q.pots.hp++; msg = 'Из фонтана выплыли две склянки. Кто-то здесь очень добрый' } }
-    else msg = wet ? ['Монета булькнула мимо кольца. Желание обиделось', 'Мимо. Фонтан делает вид, что не заметил'][(Math.random() * 2) | 0] : 'Монета звякнула о камень бортика и укатилась. Пончик её уже подобрал'
-    a.done = () => say(msg, hit ? 'good' : ''); hud({ kind: 'wish', title: 'Фонтан желаний', stars: hit ? 3 : 0, fin: 1 }); setTimeout(() => end(), 2200) }
+  // Герой у восточного края чаши, камера сверху-сбоку: видно всю воду. Золотое кольцо плавает по кругу у колонны,
+  // по воде бежит метка, куда упадёт монетка. Три монетки на одно желание
+  const fx = 0, fz = 35, WY = .46, a = begin('wish', {}); G.pos.set(2.55, 0, 35.2); const H = a.H, g = a.g; a.dir = 3
+  const ringM = new THREE.MeshLambertMaterial({ color: '#ffd04a', emissive: '#ffb02a', emissiveIntensity: 1.1 }), ring = new THREE.Mesh(new THREE.TorusGeometry(.27, .045, 6, 24), ringM); ring.rotation.x = Math.PI / 2; g.add(ring)
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); halo.rotation.x = -Math.PI / 2; g.add(halo)
+  const mk = marker(g, '#9ad8ff', .2), trail = dots(g, 10, '#ffe8a0')
+  const coin = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .018, 14), new THREE.MeshLambertMaterial({ color: '#ffd04a', emissive: '#a87a1a', emissiveIntensity: .5 })); coin.visible = false; g.add(coin)
+  a.light = new THREE.PointLight('#ffd890', 1.2, 5, 1.6); a.light.position.set(0, 1.6, 35); E.scene().add(a.light)
+  try { G.W.clearView?.(fx, fz) } catch (e) {} E.look({ x: .9, z: 35.4, d: 8, t: 800, p: 56, h: .3 })
+  a.n = 0; a.res = []; a.fly = null; a.won = false; const NS = 3, from = new THREE.Vector3(2.2, 1.35, 35.2)
+  const ringAt = t => { const q = -t * .55, r = .72 + Math.sin(t * .9) * .12; return [fx + Math.cos(q) * r, fz + Math.sin(q) * r] }
+  const aimAt = t => { const q = t * 1.25, r = .62 + Math.sin(t * 2.3) * .3; return [fx + Math.cos(q) * r, fz + Math.sin(q) * r] }
+  a.tap = () => { if (a.fly || a.n >= NS || a.won) return; const [x1, z1] = aimAt(a.t); H.play('throw', 1.25); sfx('coin'); coin.visible = true; a.fly = { k: 0, x1, z1 }; a.n++ }
+  a.step = dt => { const [rx, rz] = ringAt(a.t), [mx, mz] = aimAt(a.t); ring.position.set(rx, WY + Math.sin(a.t * 2) * .012, rz); ring.rotation.z = a.t; halo.position.set(rx, WY - .005, rz); halo.material.opacity = .25 + Math.sin(a.t * 4) * .1
+    const over = Math.hypot(mx - rx, mz - rz) < .24; mk.visible = !a.fly && !a.won && a.n < NS; mk.position.set(mx, WY + .01, mz); mk.userData.mat.color.set(over ? '#5aff8a' : '#9ad8ff'); mk.scale.setScalar(over ? 1.3 : 1)
+    if (mk.visible) trail(from, mk.position, .9); else trail(new THREE.Vector3(0, -9, 0), new THREE.Vector3(0, -9, 0), 0)
+    if (Math.random() < dt * 3) sparks.emit(rx, WY + .05, rz, ['#ffe08a', '#fff6c8'], 1, { v: .2, up: .8, g: -.2, size: .04, life: 1 })
+    if (a.fly) { const f = a.fly; f.k = Math.min(1, f.k + dt * 1.6); const k = f.k; coin.position.set(mix(from.x, f.x1, k), mix(from.y, WY, k) + Math.sin(k * Math.PI) * .9, mix(from.z, f.z1, k)); coin.rotation.x += dt * 16
+      if (k >= 1) { a.fly = null; coin.visible = false; const [rx2, rz2] = ringAt(a.t), hit = Math.hypot(f.x1 - rx2, f.z1 - rz2) < .3; sfx('splash'); sparks.emit(f.x1, WY + .05, f.z1, ['#cfe8ff', '#ffffff'], hit ? 10 : 22, { v: 1, up: 1.8, g: 6, size: .05, life: .7 }); a.res.push(hit ? 2 : 0)
+        if (hit) { a.won = true; juicy(a, 1); for (let i = 0; i < 8; i++) setTimeout(() => sparks.emit(rx2, WY + .1 + i * .15, rz2, ['#ffd04a', '#ffffff', '#9ad8ff'], 14, { v: .6, up: 3.4, g: 1.5, size: .07, life: 1.6 }), i * 90); E.pop([rx2, rz2], 'В кольцо!', 'crit'); setTimeout(() => fin(true), 900) }
+        else { E.pop([f.x1, f.z1], 'Мимо', 'miss'); if (a.n >= NS) setTimeout(() => fin(false), 700) } } }
+    if (!a.over) hud({ kind: 'wish', title: 'Фонтан желаний', hint: over ? 'Сейчас! Метка на кольце' : 'Голубая метка бежит по воде. Бросайте, когда она в золотом кольце', dots: a.res, n: NS, btn: a.n < NS && !a.won ? 'Бросить монетку' : '…', how: ['Золотое кольцо плавает вокруг колонны', 'Голубая метка показывает, куда упадёт монетка', 'Когда метка позеленела в кольце — бросайте. Три монетки'] }) }
+  const fin = (hit) => { a.over = 1; const q = G.hero; let msg
+    if (hit) { const k = (Math.random() * 4) | 0; H.play('cheer'); sfx('level')
+      if (k === 0) { q.gold += 40 + q.lvl * 5; msg = `Вода вспыхивает золотом. На дне монеты, которых тут не было: ${40 + q.lvl * 5}` } else if (k === 1) { R.giveBuff(q, 'Желание сбылось', { crit: 1, hit: 1 }, 25); msg = 'Желание сбылось: +1 к попаданию и криту на 25 минут' } else if (k === 2) { q.xp = (q.xp || 0) + 30 + q.lvl * 15; msg = `Вы загадали стать сильнее. Фонтан засчитал: +${30 + q.lvl * 15} опыта` } else { q.pots.mp++; q.pots.hp++; msg = 'Из фонтана выплыли две склянки. Кто-то здесь очень добрый' }
+      q.wishes = (q.wishes || 0) + 1; bump(q, 'wishwin') }
+    else { H.play('hit'); msg = 'Три монетки мимо кольца. Фонтан делает вид, что не заметил' }
+    a.done = () => say(msg, hit ? 'good' : ''); hud({ kind: 'wish', title: 'Фонтан желаний', stars: hit ? 3 - a.n + 1 : 0, dots: a.res, n: NS, fin: 1 }); setTimeout(() => end(), 2400) }
 }
 export function stroke(d) { A?.stroke?.(d) }
 export function axis(v) { A?.axis?.(v) }

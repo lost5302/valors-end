@@ -10,7 +10,7 @@ import { Bestiary } from './Craft.jsx'
 import { Fish } from './Fishing.jsx'
 import { RARITY_COLOR } from '../game/sprites.js'
 import { ARMS_LIST } from '../game/arms.js'
-import { Seal, TabIcon, Stat } from './BookIcons.jsx'
+import { Seal, TabIcon, Stat, Chest } from './BookIcons.jsx'
 const INK = ['#5a4a52', '#2f6a3a', '#22548f', '#73309a', '#a8480f'], SLOT = R.SLOTS
 const TABS = [['ach', 'Подвиги', 'star'], ['fish', 'Рыба', 'f_okun'], ['beasts', 'Чудовища', 'skull'], ['gear', 'Вещи', 'sword'], ['mats', 'Находки', 'wolfhide']]
 const Meter = ({ v }) => <div className="meter2"><i style={{ width: v[0] / v[1] * 100 + '%' }} /><span>{v[0]} из {v[1]}</span></div>
@@ -18,7 +18,7 @@ function Feats({ h }) {
   const [g, setG] = useState('near'), done = h.log?.ach || {}, rows = J.ACH.map(a => ({ a, v: Math.min(a.n, a.f(h)), ok: !!done[a.id] })), list = g === 'near' ? rows.filter(r => !r.ok).sort((x, y) => y.v / y.a.n - x.v / x.a.n).slice(0, 10) : g === 'done' ? rows.filter(r => r.ok) : rows.filter(r => r.a.g === g).sort((x, y) => x.ok - y.ok), titles = J.ACH.filter(a => a.title && done[a.id])
   return <><label className="field" htmlFor="ttl">Прозвище над головой<select id="ttl" value={h.title || ''} onChange={e => { G.hero.title = e.target.value || null; commit() }}><option value="">Без прозвища</option>{titles.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>{!titles.length && <p className="hint">Прозвища дают за подвиги.</p>}
     <label className="field" htmlFor="grp">Показать<select id="grp" value={g} onChange={e => setG(e.target.value)}><option value="near">Почти готово</option><option value="done">Совершённые</option>{Object.entries(J.GROUPS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-    <ul className="feats">{list.map(({ a, v, ok }) => <li key={a.id} className={ok ? 'ok' : ''}><Seal g={a.g} ok={ok} p={a.n ? v / a.n : 0} size={50} /><div><b>{a.name}</b><small>{a.text}{a.title ? `. Прозвище «${a.title}»` : ''}</small>{!ok && <div className="prog"><i style={{ width: v / a.n * 100 + '%' }} /></div>}</div><em>{ok ? 'Есть' : a.n > 1 ? `${Math.floor(v)}/${a.n}` : <Gold n={J.reward(a)} />}</em></li>)}{!list.length && <li className="none">Пока пусто. Всё впереди.</li>}</ul></>
+    {(() => { const n = Object.keys(done).length, got = h.log?.chests || 0, k = n % J.CHEST_EVERY, c = J.chestGift(got + 1); return <div className="bchest"><Chest size={46} /><div><b>Сундук летописца №{got + 1}</b><small>Ещё {J.CHEST_EVERY - k} подвигов. Внутри: {c.gold} золота, {c.hp + c.mp} зелий, {c.xp} опыта</small><div className="bworld"><i style={{ width: k / J.CHEST_EVERY * 100 + '%' }} /></div></div>{got > 0 && <em>Открыто: {got}</em>}</div> })()}<ul className="feats">{list.map(({ a, v, ok }) => <li key={a.id} className={ok ? 'ok' : ''}><Seal g={a.g} ok={ok} p={a.n ? v / a.n : 0} size={50} /><div><b>{a.name}</b><small>{a.text}{a.title ? `. Прозвище «${a.title}»` : ''}</small>{!ok && <div className="prog"><i style={{ width: v / a.n * 100 + '%' }} /></div>}</div><em>{ok ? 'Есть' : a.n > 1 ? `${Math.floor(v)}/${a.n}` : ''}{!ok && <span className="brew"><Gold n={J.reward(a)} /></span>}</em></li>)}{!list.length && <li className="none">Пока пусто. Всё впереди.</li>}</ul></>
 }
 function Fishes({ h }) {
   const [w, setW] = useState('river'), [sel, setSel] = useState(null), k = h.log?.fish || {}, list = w === 'junk' ? Object.keys(F.JUNK) : F.inWater(w).map(f => f.id), f = sel && F.FISH[sel], c = sel && k[sel]

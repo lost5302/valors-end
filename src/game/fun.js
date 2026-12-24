@@ -5,6 +5,8 @@ import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import { creature } from './voxel.js'
 import * as SKY from './sky.js'
+const bump = (h, k, n = 1) => { if (!h) return; const l = (h.log ||= {}); (l.ev ||= {})[k] = (l.ev[k] || 0) + n }
+
 
 let E = null // { G, sparks, travel, commit, post }
 export const init = o => { E = o }
@@ -24,14 +26,14 @@ export const LEVEL = ['трезвы', 'навеселе', 'пьяны', 'оче�
 export function buzzMods(h) { const b = h?.buzz; if (!b || b.v < .5) return null; const l = LV(b.v); return l === 1 ? { str: 1, wis: -1 } : l === 2 ? { str: 2, dex: -1, wis: -2 } : { str: 2, dex: -3, wis: -3 } }
 export const level = h => LV(h?.buzz?.v || 0)
 export function drink(h, id) {
-  const d = DRINKS.find(x => x.id === id); if (!d) return 'Такого не наливают'; if (h.gold < d.cost) return 'Не хватает монет'
+  const d = DRINKS.find(x => x.id === id); if (!d) return 'Такого не наливают'; if (h.gold < d.cost) return 'Не хватает монет'; bump(h, 'drink'); bump(h, 'drink_' + id)
   h.gold -= d.cost; const b = (h.buzz ||= { v: 0, t: Date.now() }); b.v = Math.max(0, b.v + d.v - (d.sober || 0)); b.t = Date.now(); sfx(d.v ? 'coin' : 'key'); buzz('soft')
   const l = LV(b.v); toast(`${d.after}${l ? ` Вы ${LEVEL[l]}.` : ''}`, l >= 3 ? 'warn' : 'good'); if (l >= 4) setTimeout(passOut, 3500)
   return null
 }
 // перебрал: темнота, утро в своей кровати и чуть более лёгкий кошелёк
 async function passOut() {
-  const h = E?.G.hero; if (!h || LV(h.buzz?.v || 0) < 4 || S.battle) return; const lost = Math.min(h.gold, 8 + ((h.lvl * 2) | 0)); h.gold -= lost; h.buzz = { v: 0, t: Date.now() }; h.hang = Date.now() + 120000
+  const h = E?.G.hero; if (!h || LV(h.buzz?.v || 0) < 4 || S.battle) return; bump(h, 'passout'); const lost = Math.min(h.gold, 8 + ((h.lvl * 2) | 0)); h.gold -= lost; h.buzz = { v: 0, t: Date.now() }; h.hang = Date.now() + 120000
   set({ panel: null }); toast('Пол поднимается вам навстречу…', 'warn'); await new Promise(r => setTimeout(r, 900)); await E.travel('in_home', { revive: true })
   toast(`Вы просыпаетесь в своей кровати. Как сюда попали, не помните. В кошельке на ${lost} монет меньше, в голове колокол`, 'warn'); E.commit()
 }
@@ -56,7 +58,7 @@ function hud(o) { set({ event: o }) }
 function spot(W, x, z, r0, r1) { for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), r = rnd(r0, r1), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!W.blocked(px, pz, .5) && !(W.water?.(px, pz) < -.3)) return [px, pz] } return null }
 function end(win, quiet) {
   const o = ev; if (!o) return; ev = null; hud(null); o.cleanup?.(); if (quiet) return
-  const h = E.G.hero; if (win) o.win(h); else o.lose(h); E.commit()
+  const h = E.G.hero; if (win) { o.win(h); bump(h, 'ev_' + o.k) } else o.lose(h); E.commit()
 }
 const EVENTS = {
   // белка таскает монеты: догнать и забрать своё
@@ -167,7 +169,7 @@ export const wet = () => Math.min(1, wxP.rain)
 let snowAcc = 0
 export const snowy = () => snowAcc
 function pickWx(loc) { const L = BY[loc] || BY.town, tot = L.reduce((a, q) => a + q[1], 0); let r = Math.random() * tot; for (const [k, w] of L) if ((r -= w) < 0) return k; return 'clear' }
-export function setWx(k, quiet) { if (!WX[k]) return; const was = wx.st; wx.st = k; wx.t = k === 'clear' ? rnd(170, 300) : rnd(130, 240); if (!quiet && was !== k && WX[k].msg && OUT(S.loc)) toast(WX[k].msg, '') }
+export function setWx(k, quiet) { if (!WX[k]) return; const was = wx.st; wx.st = k; wx.t = k === 'clear' ? rnd(170, 300) : rnd(130, 240); if (!quiet && was !== k && WX[k].msg && OUT(S.loc)) toast(WX[k].msg, ''); if (OUT(S.loc) && k !== 'clear') bump(E?.G?.hero, 'wx_' + k) }
 export function forceWx(k) { setWx(k, true); for (const q in WX[k]) if (typeof WX[k][q] === 'number') wxP[q] = WX[k][q]; for (const q in wxP) if (!(q in WX[k]) && typeof wxP[q] === 'number') wxP[q] = 0; snowAcc = k === 'snow' ? 1 : 0 }
 export function setRain(on) { setWx(on ? 'rain' : 'clear', true) }
 function makeRain() {
