@@ -327,7 +327,7 @@ let side = 0, look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, near: o.near, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
 export function draw() {
   drawStage()
-  frame++; if (quality > .6 ? frame % 2 : !(frame % 3)) ren.shadowMap.needsUpdate = true; post.render(ren, scene, cam, T); if (d20.g?.visible) { ren.clearDepth(); ren.render(dScene, dCam) } drawLabels()
+  frame++; if (quality > .6 ? frame % 2 : !(frame % 3)) ren.shadowMap.needsUpdate = true; { const f = FUN.flash(), a = hemi.intensity, b = sun.intensity; if (f) { hemi.intensity = a + f * .9; sun.intensity = b + f * .5 } post.render(ren, scene, cam, T); if (f) { hemi.intensity = a; sun.intensity = b } } if (d20.g?.visible) { ren.clearDepth(); ren.render(dScene, dCam) } drawLabels()
 }
 
 // ─── Мобы ───
