@@ -23,7 +23,9 @@ export const titleOf = b => TITLES.filter(t => b >= t[0]).at(-1)[1]
 // плата охотнику из казны розыска: сотая часть головы, но в разумных пределах
 export const rewardOf = b => Math.max(300, Math.min(25000, Math.round(b / 80 / 50) * 50))
 // за добычу слабее себя платят меньше
-export const payFor = (h, r) => Math.round(rewardOf(r.b) * Math.min(1, (r.lvl / Math.max(1, h.lvl)) ** 2) / 10) * 10
+// потолок по уровню охотника: награда не больше примерно получаса обычной охоты на мобов
+export const capOf = h => 300 + (h.lvl || 1) * 250
+export const payFor = (h, r) => Math.round(Math.min(capOf(h), rewardOf(r.b) * Math.min(1, (r.lvl / Math.max(1, h.lvl)) ** 2)) / 10) * 10
 export const feeOf = b => Math.round(rewardOf(b) * .05)
 export const statsOf = h => ({ k: h.kills, b: h.bosses, du: h.duels, w: h.wanted, el: h.log?.ev?.eliteWins, sk: h.log?.ev?.sunk })
 export const mine = h => bountyOf(statsOf(h), h.lvl)
@@ -64,7 +66,7 @@ export const active = h => (h?.hunt && h.hunt.until > now() ? h.hunt : null)
 export function drop(h) { h.hunt = null }
 const cool = (h, hid, ms) => { const H = (h.hunter ||= {}); H.cd = Object.fromEntries(Object.entries(H.cd || {}).filter(([, t]) => t > now())); H.cd[hid] = now() + ms }
 // охотник поймал цель
-export function caught(h) { const q = h.hunt; if (!q) return 0; (h.hunter ||= {}).w = (h.hunter.w || 0) + 1; h.gold += q.r; cool(h, q.hid, IMMUNE); h.hunt = null; return q.r }
+export function caught(h) { const q = h.hunt; if (!q) return 0; (h.hunter ||= {}).w = (h.hunter.w || 0) + 1; h.gold += q.r; cool(h, q.hid, 20 * 3600e3); h.hunt = null; return q.r }
 // охотник проиграл
 export function failed(h) { const q = h.hunt; if (!q) return; (h.hunter ||= {}).l = (h.hunter.l || 0) + 1; cool(h, q.hid, IMMUNE); h.hunt = null }
 // цель откупилась: охотник получает откуп, заказ закрыт

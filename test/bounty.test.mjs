@@ -31,6 +31,7 @@ assert.equal(B.left(h), 0); B.drop(h); assert.ok(B.canTake(h, row({ hid: 'x5' })
 // слабая добыча — меньше золота
 assert.ok(B.payFor(hero({ lvl: 30 }), row({ lvl: 22 })) < B.payFor(hero({ lvl: 20 }), row({ lvl: 22 })))
 
+assert.ok(B.payFor(hero({ lvl: 10 }), row({ lvl: 10, b: 5e6 })) <= B.capOf(hero({ lvl: 10 })), 'потолок по уровню')
 // сторона цели
 const t = hero({ id: 't' }), before = B.mine(t); B.defended(t); assert.ok(B.mine(t) > before, 'отбился — дороже')
 const mid = B.mine(t); B.gotCaught(t); assert.ok(B.mine(t) < mid, 'поймали — дешевле'); assert.ok(B.immune(t.wanted), 'пойманный под защитой')
