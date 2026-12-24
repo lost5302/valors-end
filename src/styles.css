@@ -713,3 +713,4 @@ body:has(.eventbar) .zone{visibility:hidden}
 @media(max-width:640px){.tools{grid-template-columns:62px 62px;gap:7px;right:8px}.tools button{width:62px;min-width:0;padding:4px 2px;font-size:13px;min-height:56px}.tools .px{width:30px;height:30px}.nearby{bottom:calc(208px + var(--sab))}.talkbtn{min-height:50px}.panel .x{min-width:48px;min-height:48px}}
 @media(max-height:520px){.stick{width:44vw;height:70vh}}
 @media(min-width:701px){.app:has(.start) .tunebtn{right:auto;left:calc(12px + env(safe-area-inset-left,0px))}}
+.uplook{color:#ffd88a!important}
