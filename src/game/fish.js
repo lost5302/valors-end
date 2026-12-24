@@ -134,7 +134,7 @@ export const rodOf = h => RODS[h.rod | 0] || RODS[0]
 export const angler = h => { const n = Object.entries(h.log?.fish || {}).reduce((a, [id, v]) => a + (FISH[id] ? v[0] * (1 + FISH[id].rar * 2) : 0), 0); return 1 + Math.floor(Math.sqrt(n / 3)) }
 // кого зацепили: cast 0..1 — насколько точен заброс
 export function bite(w, h, cast, rnd = Math.random) {
-  if (rnd() < .09 - cast * .05) return { junk: Object.keys(JUNK)[Math.floor(rnd() * 8)] }
+  if (rnd() < .09 - cast * .05) return { junk: Object.keys(JUNK)[Math.floor(rnd() * Object.keys(JUNK).length)] }
   const luck = rodOf(h).luck + cast * 14 + Math.min(12, angler(h) * .6), ws = [52 - luck * .7, 27, 13 + luck * .35, 4.2 + luck * .2, .8 + luck * .075]; let x = rnd() * ws.reduce((a, b) => a + b), r = 0; while (x > ws[r] && r < 4) x -= ws[r++]
   const l = inWater(w), o = l.filter(f => f.rar === r), f = (o.length ? o : l.filter(f => f.rar < r))[Math.floor(rnd() * (o.length || l.filter(f => f.rar < r).length))], k = Math.pow(rnd(), 1.5) * .85 + cast * .15; return { f, cm: Math.round(f.a + (f.b - f.a) * k) }
 }

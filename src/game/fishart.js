@@ -36,9 +36,32 @@ export function fishArt(id, shadow) {
     if (f.ex === 'lamp') { for (let i = 0; i < 9; i++) P(13 - i, 4 - Math.sin(i / 9 * Math.PI) * 3, D); P(3, 4, F, 3, 3); P(4, 5, '#ffffff'); P(2, 5, F); P(6, 5, F); P(4, 7, F) } if (f.ex === 'glow') for (const [x, y] of [[12, 13], [17, 15], [22, 13], [27, 14]]) if (S || f.shape === 'eel') P(x, y, '#ffffff', 1, 1); if (f.ex === 'fire') for (const [x, y, q] of [[14, 2, 3], [20, 0, 4], [27, 2, 3], [34, 5, 3]]) { P(x, y, '#ff8a2e', 2, q); P(x, y + 1, '#ffe08a', 1, q - 1) }
     if (eye) { P(eye[0], eye[1], '#ffffff', 3, 3); P(eye[0], eye[1] + 1, '#14101a', 2, 2); P(eye[0], eye[1] + 1, '#ffffff') }
   }
-  // обводка и силуэт
-  const im = g.getImageData(0, 0, W, H), d = im.data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0, o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) o.push([x, y])
-  if (shadow) { for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] = 12; d[i + 1] = 16; d[i + 2] = 28 } g.putImageData(im, 0, 0) } for (const [x, y] of o) P(x, y, shadow ? '#0c101c' : '#120c16'); return (cache[key] = c)
+  return (cache[key] = hd(c, shadow))
+}
+// Чистовая отрисовка вдвое крупнее: объём телу (свет сверху, блик, тень снизу), чешуйчатый отлив,
+// цветная обводка вместо чёрной и мягкая тень под рыбой. Неизвестные — тёмный силуэт с бликом
+function hd(src, shadow) {
+  const w = src.width, h = src.height, S = 2, W2 = w * S, H2 = h * S, s0 = src.getContext('2d').getImageData(0, 0, w, h).data
+  const out = document.createElement('canvas'); out.width = W2; out.height = H2; const g = out.getContext('2d'), im = g.createImageData(W2, H2), d = im.data
+  const A = (x, y) => x >= 0 && y >= 0 && x < w && y < h && s0[(y * w + x) * 4 + 3] > 0, top = new Array(w).fill(-1), bot = new Array(w).fill(-1)
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (A(x, y)) { if (top[x] < 0) top[x] = y; bot[x] = y }
+  const put = (X, Y, r, gg, b, a = 255) => { const i = (Y * W2 + X) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = a }
+  for (let Y = 0; Y < H2; Y++) for (let X = 0; X < W2; X++) { const x = X >> 1, y = Y >> 1; if (!A(x, y)) continue; const i = (y * w + x) * 4; let r = s0[i], gg = s0[i + 1], b = s0[i + 2]
+    const t0 = top[x], t1 = bot[x], t = t1 > t0 ? (Y / S - t0) / (t1 - t0 + .5) : .5
+    let k = .82 + .34 * Math.sin(Math.PI * Math.min(1, Math.max(0, t))); if (t > .82) k *= .86; if (t < .1) k *= .92
+    if (!shadow && ((X + Y) & 3) === 0 && t > .2 && t < .75) k += .05
+    if (shadow) { const v = 18 + 22 * Math.sin(Math.PI * t); put(X, Y, v * .55, v * .7, v + 14); if (t > .16 && t < .26) put(X, Y, 60, 74, 104); continue }
+    r *= k; gg *= k; b *= k
+    if (t > .16 && t < .3 && (r + gg + b) > 120) { const q = .32 * (1 - Math.abs(t - .23) / .07); r += (255 - r) * q; gg += (255 - gg) * q; b += (255 - b) * q }
+    put(X, Y, Math.min(255, r), Math.min(255, gg), Math.min(255, b)) }
+  // обводка: тёмная версия соседнего цвета
+  const on = (X, Y) => X >= 0 && Y >= 0 && X < W2 && Y < H2 && d[(Y * W2 + X) * 4 + 3] === 255, edge = []
+  for (let Y = 0; Y < H2; Y++) for (let X = 0; X < W2; X++) if (!on(X, Y)) { let n = null; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (on(X + ox, Y + oy)) { n = (Y + oy) * W2 + X + ox; break } if (n !== null) edge.push([X, Y, n]) }
+  for (const [X, Y, n] of edge) { const i = n * 4; put(X, Y, d[i] * .28 + 6, d[i + 1] * .26 + 4, d[i + 2] * .3 + 10, 255) }
+  // мягкая тень под рыбой
+  const sh = document.createElement('canvas'); sh.width = W2; sh.height = H2; const sg = sh.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = W2; tmp.height = H2; tmp.getContext('2d').putImageData(im, 0, 0)
+  if (!shadow) { const mk = sg.createImageData(W2, H2); for (let i = 3; i < d.length; i += 4) if (d[i]) { mk.data[i - 3] = 8; mk.data[i - 2] = 6; mk.data[i - 1] = 14; mk.data[i] = 255 } const mc = document.createElement('canvas'); mc.width = W2; mc.height = H2; mc.getContext('2d').putImageData(mk, 0, 0); sg.globalAlpha = .07; for (const [ox, oy] of [[1, 2], [2, 3], [0, 3], [1, 4], [2, 4], [1, 3]]) sg.drawImage(mc, ox, oy) }
+  g.drawImage(sh, 0, 0); g.drawImage(tmp, 0, 0); return out
 }
 const mix = (a, b) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round((v + q[i]) / 2).toString(16).padStart(2, '0')).join('') }
 function junk(id, P) {

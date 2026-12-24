@@ -527,3 +527,30 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .sboost{z-index:3;position:absolute;right:12px;bottom:calc(86px + var(--sab));min-width:84px;min-height:52px;background:#2a5a7a;font-size:18px}
 @media(max-width:700px){.sboost{bottom:calc(178px + var(--sab))}}
 .seamap{max-width:100%}.seamap.big{overflow:auto;height:min(54vh,520px);box-shadow:0 0 0 3px #2a1a12,0 0 0 8px #c9a66a,0 0 0 11px #2a1a12;-webkit-overflow-scrolling:touch}.panel.chart .seamap.big canvas{max-width:none;max-height:none;width:760px;box-shadow:none}.mapz{display:block;margin:20px auto 0}
+/* ═══ Летопись: кожаный переплёт, страницы, закладки, печати подвигов, карточки рыб ═══ */
+.book2{width:min(880px,100%);background:linear-gradient(160deg,#5a2a1c,#2e140e);border-radius:14px;box-shadow:0 0 0 2px #c8963c66,0 0 0 6px #2a120c,0 20px 50px #000c;padding:10px}
+.book2 header{background:transparent;box-shadow:none;border-bottom:1px solid #e9bd5833}.book2 h2{color:#ffe0a0;letter-spacing:.12em;text-shadow:0 2px 0 #000a,0 0 14px #ffb03a44}
+.book2 .body{background:radial-gradient(ellipse at 50% 40%,#f6ead0 0%,#ecdcb6 55%,#d8c08e 100%);border-radius:6px 6px 10px 10px;box-shadow:inset 0 0 0 1px #b89a62,inset 0 0 60px #8a6a3466,inset 14px 0 30px -18px #5a3a1a88,0 3px 0 #b89a62,0 6px 0 #a88a52;color:#3a2618;image-rendering:auto;position:relative}
+.book2 .body::before{content:'';position:absolute;left:18px;top:-10px;width:22px;height:70px;background:linear-gradient(#b8322a,#8a1a16);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 2px 4px #0006;pointer-events:none}
+.bhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:4px 2px 12px 40px;border-bottom:2px solid #c8a87066}
+.bname{flex:1 1 220px;display:grid;gap:4px}.bname small{opacity:.7;font-size:13px}.bname b{font:700 26px/1 var(--serif,Georgia);color:#4a1f14}
+.bworld{height:10px;border-radius:6px;background:#c8b088;box-shadow:inset 0 1px 2px #0004;overflow:hidden}.bworld i{display:block;height:100%;background:linear-gradient(90deg,#b8322a,#e8a83a,#f4d870);box-shadow:0 0 8px #e8a83a}
+.bstats{display:flex;gap:8px}.bstat{display:grid;justify-items:center;min-width:66px;padding:6px 8px;border-radius:10px;background:#fff4dc;box-shadow:inset 0 0 0 1px #c8a870,0 2px 0 #c8a87088}.bstat b{font:700 18px/1.1 var(--serif,Georgia);color:#4a1f14}.bstat small{font-size:11px;opacity:.7}
+.book2 .marks{gap:6px;margin:12px 0 8px}.book2 .marks button{background:linear-gradient(#a8603a,#7a3a24);border-radius:10px 10px 4px 4px;box-shadow:inset 0 1px #ffd8a066,0 3px 0 #4a2014;color:#ffecc8;padding:8px 2px 6px;transition:transform .12s}
+.book2 .marks button[aria-selected="true"]{background:linear-gradient(#e8c878,#c8963c);color:#3a1a0c;transform:translateY(-4px);box-shadow:inset 0 1px #fff8,0 7px 0 #8a5a1c,0 0 14px #ffd27a88}
+.book2 .marks button span{font-size:13px;font-weight:700}
+.book2 .meter2{height:16px;border-radius:9px;background:#d8c49a;box-shadow:inset 0 1px 3px #0005}.book2 .meter2 i{background:linear-gradient(90deg,#5a8a3a,#a8c84a);border-radius:9px}
+.book2 .feats li{background:linear-gradient(135deg,#fff8e8,#f4e6c4);box-shadow:inset 0 0 0 1px #c8a870,0 2px 0 #c8a87088;border-radius:10px;padding:8px 10px}
+.book2 .feats li.ok{background:linear-gradient(135deg,#fff4cc,#f0dc98);box-shadow:inset 0 0 0 1px #c8963c,0 2px 0 #c8963c88,0 0 12px #ffd27a55}
+.book2 .feats li b{font-family:var(--serif,Georgia);font-size:15px;color:#4a1f14}.book2 .feats li small{opacity:.8}
+.seal{flex:none;filter:drop-shadow(0 2px 1px #0005)}.seal.ok{animation:sealin .5s backwards}@keyframes sealin{from{transform:scale(1.4) rotate(-20deg);opacity:0}}
+.book2 .shelf{gap:9px}.book2 .shelf button{position:relative;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--rc) 30%,#3a6a80) 0%,#1e3a4a 70%,#14262f 100%);border-radius:12px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rc) 70%,#000),inset 0 -14px 20px -10px #0008,0 3px 0 #0004;padding:18px 4px 8px;overflow:hidden}
+.book2 .shelf button::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(180deg,#fff0 0 9px,#ffffff08 9px 10px);pointer-events:none}
+.book2 .shelf button.on{box-shadow:inset 0 0 0 3px #ffd27a,0 0 16px #ffd27a88}.book2 .shelf .pic{display:grid;place-items:center;min-height:62px;animation:swimy 3.4s ease-in-out infinite}.book2 .shelf li:nth-child(2n) .pic{animation-delay:-1.7s}
+@keyframes swimy{50%{transform:translate(3px,-3px) rotate(-2deg)}}
+.book2 .shelf b{color:#fff0d0;font-size:12.5px;text-shadow:0 1px 2px #000}.book2 .shelf small{color:#cfe0e8;opacity:.85}
+.book2 .shelf .rib{position:absolute;left:6px;top:5px;font-style:normal;font-size:10px;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--rc) 80%,#000);color:#fff;letter-spacing:.03em}
+.book2 .note2{background:linear-gradient(135deg,#fff8e4,#f0e0b8);border-radius:10px;box-shadow:inset 0 0 0 1px #c8a870,0 3px 10px #0002;padding:10px 12px;margin:10px 0}
+.book2 .rack button{border-radius:8px;background:#fff4dc;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rc) 60%,#c8a870)}.book2 .rack button.got{background:radial-gradient(#fffaf0,#f4e2b8);box-shadow:inset 0 0 0 2px var(--rc),0 0 8px color-mix(in srgb,var(--rc) 50%,transparent)}
+.book2 .item{border-radius:10px}
+@media(max-width:640px){.bstats{width:100%;justify-content:space-between}.bstat{flex:1}.bname b{font-size:22px}.book2{padding:6px}}
