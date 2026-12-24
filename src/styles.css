@@ -555,12 +555,31 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .book2 .item{border-radius:10px}
 @media(max-width:640px){.bstats{width:100%;justify-content:space-between}.bstat{flex:1}.bname b{font-size:22px}.book2{padding:6px}}
 
-/* Меню игры */
-.menubtn{position:absolute;right:12px;top:calc(12px + var(--sat));z-index:6;min-height:36px;padding:6px 12px;font:500 16px/1 var(--pf);display:flex;gap:6px;align-items:center}
-.menubtn.under{top:calc(12px + var(--sat) + 148px + 54px)}
-.menubtn .dot{position:absolute;top:-8px;right:-8px}
-.gmenu{display:grid;gap:8px}
-.gmenu > button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;position:relative}
-.gmenu > button span{display:grid;gap:2px}.gmenu > button small{opacity:.8;font-size:14px}
-.gmenu > button .dot{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
-@media (max-width:640px){.menubtn.under{top:calc(12px + var(--sat) + 110px + 48px)}}
+/* Меню игры: кнопка у карты такая же, как кнопки внизу; окно — тёмное дерево с золотой окантовкой */
+.menubtn{position:absolute;right:12px;top:calc(12px + var(--sat));z-index:6;flex-direction:column;gap:2px;width:78px;min-height:0;padding:6px 4px 5px;font:500 15px/1 var(--pf)}
+.menubtn .px{width:34px;height:34px}
+.menubtn.under{top:calc(12px + var(--sat) + 148px + 56px)}
+.menubtn .dot{position:absolute;top:-7px;right:-7px}
+@media (max-width:640px){.menubtn.under{top:calc(12px + var(--sat) + 110px + 50px)}.menubtn{width:66px}.menubtn .px{width:30px;height:30px}}
+.panel.gm{width:min(460px,100%);background:#2a1a14;box-shadow:0 0 0 3px #0d090f,inset 0 0 0 3px #e9bd58,inset 0 0 0 6px #5a3320,0 14px 0 #0006}
+.panel.gm header{background:linear-gradient(#5f2a26,#4a1f1c);box-shadow:inset 0 -3px #e9bd58}
+.panel.gm .body{background:radial-gradient(ellipse at 50% 0%,#4a2e22 0%,#24160f 75%);padding:14px 16px 18px}
+.gm-head{text-align:center;margin:0 0 12px}
+.gm-head img{display:block;margin:0 auto;width:min(240px,62%);height:auto;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #0008)}
+.gm-head p{margin:4px 0 0;font:500 17px/1.2 var(--pf);color:#e9d6b0;letter-spacing:.02em}
+.gm-list{display:grid;gap:10px}
+.mbtn{display:grid;grid-template-columns:60px 1fr auto;align-items:center;gap:12px;width:100%;min-height:72px;padding:6px 14px 6px 6px;text-align:left;flex-direction:row;background:linear-gradient(#5a3a28,#3f271b);color:#fff0d8;box-shadow:inset 0 0 0 2px #8a5a34,inset 0 2px 0 #9a6a44,0 0 0 2px #0d090f,0 4px 0 #0d090f;transition:transform .08s,filter .12s}
+.mbtn:hover,.mbtn:focus-visible{filter:brightness(1.12);box-shadow:inset 0 0 0 2px #e9bd58,inset 0 2px 0 #9a6a44,0 0 0 2px #0d090f,0 4px 0 #0d090f,0 0 14px #e9bd5855}
+.mbtn:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #e9bd58,0 0 0 2px #0d090f,0 2px 0 #0d090f}
+.mbtn.cta{background:linear-gradient(#c24a30,#8e2f22);box-shadow:inset 0 0 0 2px #e9bd58,inset 0 2px 0 #e07a50,0 0 0 2px #0d090f,0 4px 0 #0d090f}
+.mico{width:60px;height:60px;display:grid;place-items:center;background:#1a100c;box-shadow:inset 0 0 0 2px #e9bd58,inset 0 0 0 4px #3a2418}
+.mico .px{width:44px;height:44px}
+.mtxt{display:grid;gap:3px;min-width:0}
+.mtxt b{font:700 22px/1 var(--pf);letter-spacing:.02em;text-shadow:0 2px 0 #0008}
+.mtxt small{font:400 15px/1.2 var(--pf);color:#e8d2b0;opacity:.9}
+.mbtn.cta .mtxt small{color:#ffe0c8}
+.mnew{font-style:normal;min-width:26px;height:26px;padding:0 6px;display:grid;place-items:center;background:#ffe08a;color:#1a1430;font:700 16px/1 var(--pf);box-shadow:0 0 0 2px #0d090f}
+.gm-foot{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap;color:#e8d2b0;font:500 16px var(--pf)}
+.gm-out{flex-direction:row;gap:8px;background:transparent;box-shadow:none;color:#c8b090;min-height:36px;font:500 16px var(--pf);text-decoration:underline;text-underline-offset:3px}
+.gm-out .px{width:22px;height:22px}
+@media (max-width:640px){.gm-head img{width:min(180px,55%)}.mbtn{min-height:62px;grid-template-columns:52px 1fr auto}.mico{width:52px;height:52px}.mico .px{width:38px;height:38px}.mtxt b{font-size:20px}}

@@ -4,18 +4,22 @@ import { set, use } from '../store.js'
 import { cloud } from '../net/cloud.js'
 import { Panel, Ico } from './bits.jsx'
 import { freshN } from './News.jsx'
+import { logo } from './logo.js'
 import { sfx } from '../sfx.js'
 
 const close = () => set({ panel: null })
-export function Menu() {
+const Item = ({ ico, title, sub, onClick, cta, dot, danger }) => <button type="button" className={'mbtn' + (cta ? ' cta' : '') + (danger ? ' danger' : '')} onClick={onClick}>
+  <span className="mico"><Ico id={ico} size={44} /></span><span className="mtxt"><b>{title}</b><small>{sub}</small></span>{dot > 0 && <i className="mnew">{dot}</i>}</button>
+export function Menu({ h }) {
   const mode = use(s => s.cloud.mode), [ask, setAsk] = useState(false), n = freshN()
-  return <Panel title="Меню" onClose={close}>
-    <div className="gmenu">
-      <button className="cta" onClick={close}><Ico id="boot" size={34} /><span><b>Продолжить</b><small>Вернуться в игру</small></span></button>
-      <button onClick={() => { sfx('page'); set({ panel: null, news: true }) }}><Ico id="book" size={34} /><span><b>Что нового</b><small>Все обновления игры со снимками</small></span>{n > 0 && <i className="dot nova">{n}</i>}</button>
-      <button onClick={() => set({ panel: { id: 'hero' } })}><Ico id="sky" size={34} /><span><b>Настройки</b><small>Звук, графика, аккаунт и Telegram — внизу окна героя</small></span></button>
-      <button onClick={() => { sfx('door'); cloud.leave() }}><Ico id="pack" size={34} /><span><b>Выйти в главное меню</b><small>Игра сохранится. Там можно сменить героя или создать нового</small></span></button>
-      {mode === 'supabase' && (ask ? <div className="row"><button className="danger" onClick={() => cloud.signOut()}>Да, выйти из аккаунта</button><button onClick={() => setAsk(false)}>Остаться</button></div> : <button onClick={() => setAsk(true)}><Ico id="hands" size={34} /><span><b>Выйти из аккаунта</b><small>Герой сначала сохранится на сервер</small></span></button>)}
-    </div>
+  return <Panel title="Меню" onClose={close} skin="gm">
+    <div className="gm-head"><img className="px" src={logo()} alt="Valor's End" /><p>{h.name}, {h.lvl} уровень</p></div>
+    <nav className="gm-list" aria-label="Меню игры">
+      <Item cta ico="fire2" title="Продолжить" sub="Вернуться в игру" onClick={close} />
+      <Item ico="scroll" title="Что нового" sub={n > 0 ? `Новых обновлений: ${n}` : 'Все обновления со снимками'} dot={n} onClick={() => { sfx('page'); set({ panel: null, news: true }) }} />
+      <Item ico="gear" title="Настройки" sub="Звук, графика, аккаунт и Telegram" onClick={() => set({ panel: { id: 'hero' } })} />
+      <Item ico="door" title="Главное меню" sub="Игра сохранится. Сменить героя или создать нового" onClick={() => { sfx('door'); cloud.leave() }} />
+    </nav>
+    {mode === 'supabase' && <div className="gm-foot">{ask ? <><span>Выйти из аккаунта?</span><button type="button" className="danger" onClick={() => cloud.signOut()}>Выйти</button><button type="button" onClick={() => setAsk(false)}>Остаться</button></> : <button type="button" className="gm-out" onClick={() => setAsk(true)}><Ico id="key" size={22} />Выйти из аккаунта</button>}</div>}
   </Panel>
 }
