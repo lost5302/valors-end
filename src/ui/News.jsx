@@ -6,7 +6,7 @@ import NEWS from '../news.json'
 export const KINDS = { world: ['Земли и море', 'boot'], town: ['Город', 'pack'], fight: ['Бой и вещи', 'sword'], hero: ['Герой и игра', 'sky'] }
 const KEY = 've_news', seen = () => { try { return localStorage.getItem(KEY) } catch { return null } }, mark = () => { try { localStorage.setItem(KEY, NEWS[0].t) } catch { } }
 // что игрок ещё не видел: всё, что выше последней прочитанной записи; кто здесь впервые, тому новым ничего не помечаем
-const freshN = () => { const t = seen(); if (!t) return 0; const i = NEWS.findIndex(e => e.t === t); return i < 0 ? 1 : i }
+export const freshN = () => { const t = seen(); if (!t) return 0; const i = NEWS.findIndex(e => e.t === t); return i < 0 ? 1 : i }
 function Pic({ e, big }) {
   const [bad, setBad] = useState(false), ico = (KINDS[e.k] || KINDS.hero)[1]
   return <span className="npic">{e.p && !bad ? <img src={`./news/${e.p}.jpg`} alt="" width={800} height={450} loading={big ? 'eager' : 'lazy'} decoding="async" onError={() => setBad(true)} /> : <Ico id={ico} size={big ? 84 : 56} />}</span>

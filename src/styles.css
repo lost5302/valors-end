@@ -527,3 +527,13 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .sboost{z-index:3;position:absolute;right:12px;bottom:calc(86px + var(--sab));min-width:84px;min-height:52px;background:#2a5a7a;font-size:18px}
 @media(max-width:700px){.sboost{bottom:calc(178px + var(--sab))}}
 .seamap{max-width:100%}.seamap.big{overflow:auto;height:min(54vh,520px);box-shadow:0 0 0 3px #2a1a12,0 0 0 8px #c9a66a,0 0 0 11px #2a1a12;-webkit-overflow-scrolling:touch}.panel.chart .seamap.big canvas{max-width:none;max-height:none;width:760px;box-shadow:none}.mapz{display:block;margin:20px auto 0}
+
+/* Меню игры */
+.menubtn{position:absolute;right:12px;top:calc(12px + var(--sat));z-index:6;min-height:36px;padding:6px 12px;font:500 16px/1 var(--pf);display:flex;gap:6px;align-items:center}
+.menubtn.under{top:calc(12px + var(--sat) + 148px + 54px)}
+.menubtn .dot{position:absolute;top:-8px;right:-8px}
+.gmenu{display:grid;gap:8px}
+.gmenu > button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;position:relative}
+.gmenu > button span{display:grid;gap:2px}.gmenu > button small{opacity:.8;font-size:14px}
+.gmenu > button .dot{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+@media (max-width:640px){.menubtn.under{top:calc(12px + var(--sat) + 110px + 48px)}}
