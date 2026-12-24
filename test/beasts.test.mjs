@@ -17,3 +17,5 @@ const it = R.makeItem(10, 3, 'sword'); assert.ok(R.shopPrice(h, it) >= it.price 
 const t = R.tune(R.makeItem(10, 2, 'sword'), 4), b = R.makeItem(10, 2, 'sword'); assert.ok(t.dmg > b.dmg, 'вещь лавки под силу дальней земли')
 assert.ok(L.matSell('wolfhide') < L.matPrice('wolfhide'))
 console.log('Приют и лавки: ок, цены', P.join(' / '))
+// добыча: обувь и другие места выпадают ровно, давно не выпадавшее место приходит обязательно
+{ const h = R.newHero('y', 'human', 'mage'); h.lvl = 8; h.inv = []; R.where.land = 1; const c = {}; for (let i = 0; i < 2000; i++) { const it = R.makeItem(8, 1, R.garbFor('armor', h, ['armor'])); c[it.slot] = (c[it.slot] || 0) + 1; h.inv.push(it) } for (const s of R.WEAR_SLOTS) assert.ok(c[s] > 150, 'место ' + s + ' выпадает: ' + c[s]); for (const s of R.WEAR_SLOTS) assert.ok((h.dry[s] || 0) < 15, 'не дольше 14 вещей без ' + s) }

@@ -2,6 +2,9 @@
 // place: куда надевается, name и g — имя и род, q — 0 простое, 1 обычное, 2 хорошее (красивое чаще попадается среди редких)
 const A = (slot, name, g, q = 1) => ({ slot, name, g, q }), B = (...a) => A('armor', ...a), H = (...a) => A('head', ...a), P = (...a) => A('hands', ...a), N = (...a) => A('legs', ...a), C = (...a) => A('cloak', ...a), M = (...a) => A('amulet', ...a)
 export const WEAR = {
+  // обувь первой и второй земли (рисунки tools/boots_gear.py): раньше на ноги было всего три вещи
+  gk_sacking: N('обмотки из мешковины', 'p', 0), gk_bast: N('лапти', 'p', 0), gk_novice: N('сандалии послушника', 'p', 0), gk_leather: N('кожаные сапоги', 'p', 1), gk_valenki: N('валенки', 'p', 1), gk_hunter: N('сапоги охотника', 'p', 1), gk_softboots: N('мягкие сапоги вора', 'p', 1),
+  gk_riveted: N('клёпаные сапоги', 'p', 1), gk_wolfboots: N('сапоги из волчьей шкуры', 'p', 2), gk_starslippers: N('звёздные туфли', 'p', 2), gk_chainhose: N('кольчужные чулки', 'p', 2), gk_sabatons: N('рыцарские сабатоны', 'p', 2), gk_spidersilk: N('сапоги паучьего шёлка', 'p', 2), gk_emberboots: N('сапоги Пепельной кузни', 'p', 2),
   gw_gambeson: B('стёганка', 'f', 1), gw_mail: B('кольчуга', 'f', 2), gw_barrel: B('бочка на лямках', 'f', 0), gw_studded: B('клёпаная куртка', 'f', 1), gw_scale: B('чешуйчатый доспех', 'm', 2), gw_linen: B('льняная рубаха', 'f', 0), gw_tabard: B('красная безрукавка', 'f', 0),
   gw_kettle: H('железная шляпа', 'f', 1), gw_greathelm: H('горшковый шлем', 'm', 2), gw_skullcap: H('клёпаный шлем', 'm', 1), gw_coif: H('стёганый чепец', 'm', 0), gw_visor: H('шлем с забралом', 'm', 2), gw_horned: H('рогатый шлем', 'm', 2),
   gw_pauldrons: C('железные наплечники', 'p', 2), gw_gauntlets: P('латные перчатки', 'p', 2), gw_mittens: P('рабочие рукавицы', 'p', 0), gw_splints: N('поножи из досок', 'p', 0), gw_greaves: N('латные поножи', 'p', 2),
@@ -73,12 +76,17 @@ export const fitsWear = (cls, id) => { const T = WEAR[id]; return !!T && (T.slot
 export const wearOf = slot => Object.keys(WEAR).filter(k => WEAR[k].slot === slot)
 // наборы на выбор при создании героя: тело и голова
 export const START = { warrior: [['gw_linen', 'gw_coif'], ['gw_gambeson', 'gw_skullcap'], ['gw_barrel', 'gw_kettle']], mage: [['gm_bluerobe', 'gm_witchhat'], ['gm_ropebrobe', 'gm_brownhood'], ['gm_patchrobe', 'gm_greyhood']], priest: [['gm_shirt', 'gm_brownhood'], ['gm_ropebrobe', 'gm_greyhood'], ['gw_tabard', 'gw_coif']], rogue: [['gr_laceshirt', 'gr_bandana'], ['gr_patchvest', 'gr_darkhood'], ['gr_apron', 'gr_leathercap']], ranger: [['gf_leaftunic', 'gf_leafhood'], ['gf_reedshirt', 'gf_strawhat'], ['gf_hidetunic', 'gf_twigcrown']] }
-const ODDS = [[5, 2, .6, .5, 1], [2.5, 3, 1.5, 1, 1], [.6, 2, 3.5, 4, 2]], PLACE = [['armor', 36], ['head', 22], ['cloak', 18], ['hands', 16], ['legs', 8]]
+const ODDS = [[5, 2, .6, .5, 1], [2.5, 3, 1.5, 1, 1], [.6, 2, 3.5, 4, 2]]
+// доли одежды по местам: раньше ноги были 8 из 100, и обувь почти не попадалась
+export const PLACE = [['armor', 27], ['head', 20], ['hands', 18], ['legs', 19], ['cloak', 16]]
 // случайная вещь: gen 'amulet' или что угодно из одежды; чужая попадается изредка, её можно продать или подарить
-export function pickWear(gen, cls, rar, rand, land = 1) {
+export function pickWear(gen, cls, rar, rand, land = 1, want = null) {
+  const roll = () => { if (want) return want; if (gen === 'amulet') return 'amulet'; let r = rand() * 100; for (const [s_, w] of PLACE) if ((r -= w) < 0) return s_; return 'armor' }
+  // на Поле свои нагрудники, а шлемы, перчатки, плащи, обувь и амулеты — с листов первой земли (сила вещи всё равно по земле)
+  if (land === 2) { const sl = roll(); if (sl !== 'armor' || rand() > .65) return pickWear(sl === 'amulet' ? 'amulet' : 'armor', cls, rar, rand, 1, sl) }
   if (land === 2) { const any = rand() < .12, l = Object.keys(WEAR).filter(k => WEAR[k].c && !WEAR[k].land && (any || fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) }
-  if (land >= 3) { let slot = 'amulet'; if (gen !== 'amulet') { let r = rand() * 100; slot = 'armor'; for (const [s, w] of PLACE) if ((r -= w) < 0) { slot = s; break } } const any = rand() < .12, l = Object.keys(WEAR).filter(k => WEAR[k].land === land && !WEAR[k].made && WEAR[k].slot === slot && (any || fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) }
-  let slot = gen; if (gen !== 'amulet') { let r = rand() * 100; slot = 'armor'; for (const [s, w] of PLACE) if ((r -= w) < 0) { slot = s; break } }
+  if (land >= 3) { const slot = roll(); const any = rand() < .12, l = Object.keys(WEAR).filter(k => WEAR[k].land === land && !WEAR[k].made && WEAR[k].slot === slot && (any || fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) }
+  const slot = roll()
   const any = rand() < .12, l = wearOf(slot).filter(k => !'xsq'.includes(WEAR[k].by)).filter(k => any || (slot === 'amulet' ? FIT[cls].includes(WEAR[k].by) || rand() < .3 : fitsWear(cls, k))), w = l.map(k => ODDS[WEAR[k].q][rar]); let r = rand() * w.reduce((a, b) => a + b, 0)
   for (let i = 0; i < l.length; i++) if ((r -= w[i]) < 0) return l[i]; return l.at(-1) || START[cls][0][0]
 }

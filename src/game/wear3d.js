@@ -145,6 +145,21 @@ Object.assign(HAND, {
 })
 export const handWear = id => HAND[id] && vox(b => HAND[id](b, tone(id)), H, N, [0, 1, 99])
 const LEG = {
+  // новая обувь первой и второй земли
+  gk_sacking: b => { shell(b, -3, 5, -3, 5, -10, -4, (x, y, z) => (y + x) % 3 === 0 ? '#6a5638' : '#b8a27a') },
+  gk_bast: b => { shell(b, -3, 5, -3, 5, -10, -8, (x, y, z) => (x + z) % 2 ? '#a8884a' : '#c8a868'); shell(b, -3, 5, -3, 5, -8, -3, (x, y, z) => y % 2 ? '#e8dcc0' : '#8a6a3a') },
+  gk_novice: b => { shell(b, -3, 5, -3, 5, -10, -9, '#7a5a3a'); for (const y of [-8, -6]) shell(b, -4, 6, -4, 6, y, y + 1, '#7a5a3a') },
+  gk_leather: b => { shell(b, -3, 5, -3, 5, -10, -3, (x, y, z) => hash(x, y, z) > .8 ? '#7a5434' : '#6a4428'); shell(b, -4, 6, -4, 6, -4, -3, '#8a5a34'); b(2, -7, 4, 2, 1, 1, '#c8a060') },
+  gk_valenki: b => { shell(b, -3, 5, -3, 5, -10, -2, (x, y, z) => hash(x, y, z) > .6 ? '#b8b0a4' : '#a8a094'); shell(b, -4, 6, -4, 6, -3, -2, '#d8d0c0'); b(0, -9, 5, 2, 1, 1, '#c83a3a') },
+  gk_hunter: b => { shell(b, -3, 5, -3, 5, -10, -3, '#5a4a2a'); shell(b, -4, 6, -4, 6, -4, -3, '#3a5a2a'); for (const y of [-8, -6]) b(0, y, 5, 2, 1, 1, '#e8d8b0'); b(5, -4, 0, 1, 2, 1, '#c84a3a') },
+  gk_softboots: b => { shell(b, -3, 5, -3, 5, -10, -2, '#2a2428'); for (const y of [-8, -5]) shell(b, -4, 6, -4, 6, y, y + 1, '#18141a') },
+  gk_riveted: b => { shell(b, -3, 5, -3, 5, -10, -3, '#6a4a34'); shell(b, -4, 6, -4, 6, -4, -3, '#5a5e66'); for (const y of [-8, -6]) for (const x of [-1, 1]) b(x, y, 5, 1, 1, 1, '#c8ccd4') },
+  gk_wolfboots: b => { shell(b, -3, 5, -3, 5, -10, -2, (x, y, z) => hash(x, y, z) > .5 ? '#9a9a9a' : '#7a7a7a'); shell(b, -4, 6, -4, 6, -3, -2, '#d8d0c8'); for (const x of [-2, 0, 2]) b(x, -10, 5, 1, 1, 1, '#f4ecdc') },
+  gk_starslippers: b => { shell(b, -3, 5, -3, 5, -10, -7, '#3a2a6a'); shell(b, -3, 5, -3, 5, -10, -9, '#d8a83a'); b(0, -8, 5, 2, 1, 2, '#ffd86a'); b(-2, -8, 5, 1, 1, 1, '#9ab8ff'); b(3, -8, 5, 1, 1, 1, '#9ab8ff') },
+  gk_chainhose: b => { shell(b, -3, 5, -3, 5, -10, -1, (x, y, z) => y < -8 ? '#6a4428' : (x + y + z) % 3 === 0 ? '#5a5e66' : '#8a8e98'); shell(b, -4, 6, -4, 6, -8, -7, '#5a3a24') },
+  gk_sabatons: (b, T) => { shell(b, -3, 5, -3, 5, -10, -1, rust(T)); for (const y of [-9, -6]) shell(b, -4, 6, -4, 6, y, y + 1, '#6a6e78'); b(0, -5, 5, 2, 2, 1, '#9a9eaa'); b(0, -2, -3, 2, 1, 8, '#d8a83a') },
+  gk_spidersilk: b => { shell(b, -3, 5, -3, 5, -10, -3, (x, y, z) => (x + y) % 4 === 0 ? '#f8f4ff' : '#d8d4e0'); b(0, -6, 5, 2, 1, 1, '#3a1a3a'); b(0, -6, 6, 1, 1, 1, '#ff5a8a') },
+  gk_emberboots: b => { shell(b, -3, 5, -3, 5, -10, -3, (x, y, z) => (x + y) % 3 === 0 && y > -9 ? '#ffb04a' : '#2a2024'); shell(b, -4, 6, -4, 6, -4, -3, '#ff7a2a') },
   gw_splints: b => { shell(b, -3, 5, -3, 5, -9, -4, (x, y, z) => (x + z + 20) % 3 === 0 ? '#5f4226' : hash(x, 1, z) > .5 ? '#a87c4a' : '#8c6438'); for (const y of [-8, -6]) shell(b, -4, 6, -4, 6, y, y + 1, '#d8c08a') },
   gw_greaves: (b, T) => { const c = rust(T); shell(b, -3, 5, -3, 5, -9, -4, c); b(0, -9, 5, 2, 4, 1, '#a4a8b2'); b(-3, -10, 2, 8, 2, 5, T.c) },
   gf_barkshins: b => { shell(b, -3, 5, -3, 5, -9, -4, (x, y, z) => (x * 3 + z + (y >> 2) + 40) % 4 === 0 ? '#4a3020' : hash(x, y >> 2, z) > .5 ? '#8a5f42' : '#70492f'); for (const y of [-8]) shell(b, -4, 6, -4, 6, y, y + 1, '#b59a68') },

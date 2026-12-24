@@ -118,6 +118,25 @@ export const HOME = { human: 'warrior', elf: 'ranger', dwarf: 'warrior', orc: 'w
 const FIRST = { warrior: ['w_wood', 'w_axe', 'w_pan', 'w_fork'], rogue: ['w_knife', 'w_sickle', 'w_rust', 'w_poker'], mage: ['w_crook', 'w_twig', 'w_candle', 'w_scroll'], priest: ['w_bells', 'w_censer', 'w_candles', 'w_orb'], ranger: ['w_bow', 'w_sling', 'w_stone'] }
 export const startWeapons = (race, cls) => cls === 'warrior' && ['orc', 'dwarf'].includes(race) ? ['w_axe', 'w_wood', 'w_pan', 'w_fork'] : FIRST[cls]
 // добыча чаще подходит классу героя
+// Выпавшая вещь подбирается под героя: чего у него нет или что устарело, падает чаще;
+// место, которое давно не выпадало, с каждой вещью становится вероятнее (h.dry — сколько вещей подряд его не было)
+export const WEAR_SLOTS = ['armor', 'head', 'hands', 'legs', 'cloak', 'amulet']
+const SLOT_W = { armor: 24, head: 18, hands: 16, legs: 18, cloak: 14, amulet: 14 }
+export function needOf(h, s) { const have = [h.eq?.[s], ...(h.inv || []).filter(i => i.slot === s)].filter(Boolean); if (!have.length) return 3; const best = Math.max(...have.map(i => i.lvl || 1)); return best < h.lvl - 4 ? 1.8 : 1 }
+export function wantSlot(h, rand_ = rand) {
+  const dry = h.dry || {}, late = WEAR_SLOTS.filter(s => (dry[s] || 0) >= 14); if (late.length) return late[0]
+  const w = WEAR_SLOTS.map(s => SLOT_W[s] * needOf(h, s) * (1 + (dry[s] || 0) / 5)); let r = rand_() * w.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return WEAR_SLOTS[i]; return 'armor'
+}
+const markDry = (h, s) => { const d = (h.dry ||= {}); for (const k of WEAR_SLOTS) d[k] = k === s ? 0 : (d[k] || 0) + 1 }
+// основа из таблицы врага → вещь для героя. gb — что вообще носит этот враг: если оружия для класса там нет, иногда даём своё
+export function garbFor(base, h, gb = []) {
+  const usable = b => BASE[b]?.[0] === 'weapon' && canUse(h.cls, b), wearish = ['armor', 'robe', 'amulet'].includes(base)
+  if (wearish && !gb.some(usable) && rand() < .2) { const ws = BASES.filter(usable); if (ws.length) return pick(ws) }
+  if (!wearish) return base
+  const s = wantSlot(h); markDry(h, s)
+  return pickWear(s === 'amulet' ? 'amulet' : 'armor', h.cls, 0, rand, where.land, s)
+}
 export const lootBase = cls => { for (let i = 0; i < 9; i++) { const b = pick(BASES); if (BASE[b][0] !== 'weapon' || canUse(cls, b) || rand() < .12) return garb(b, cls, 1) } return garb('amulet', cls, 1) }
 export const weaponName = b => cap(ARMS_LIST[b]?.name || ARMSX[b]?.name || WEAR[b]?.name || BASE[b][1])
 // старые сохранения: новый рисунок у каждой вещи, прежние имя и сила
