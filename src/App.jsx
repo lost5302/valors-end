@@ -49,7 +49,7 @@ function Upd() {
 // на заставке ещё нет меню героя, поэтому звук выключается прямо здесь
 function Tune() { const m = use(s => s.muted); return <button type="button" className="tunebtn" aria-pressed={!m} aria-label={m ? 'Включить музыку и звук' : 'Выключить музыку и звук'} onClick={() => MU.setMute(!m)}>{m ? '♪ выкл' : '♪'}</button> }
 // событие мира: что случилось и сколько осталось секунд
-function EventBar() { const e = use(s => s.event); if (!e) return null; return <div className="eventbar"><b>{e.title}</b><span>{e.text}</span><i className={e.left <= 10 ? 'hot' : ''}>{e.left}</i></div> }
+function EventBar() { const e = use(s => s.event); if (!e) return null; return <div className="eventbar"><b>{e.title}</b><span>{e.text}</span>{e.m != null && <em><svg viewBox="0 0 40 40" style={{ transform: `rotate(${e.a}deg)` }} aria-hidden="true"><path d="M20 4 31 33 20 27 9 33Z" /></svg>{e.m} м</em>}<i className={e.left <= 10 ? 'hot' : ''}>{e.left}</i></div> }
 export default function App() {
   const cv = useRef(), lb = useRef(), screen = use(s => s.screen), fade = use(s => s.fade), battle = use(s => !!s.battle), dead = use(s => s.dead), toasts = use(s => s.toasts), conflict = use(s => !!s.conflict), cine = use(s => !!s.cine), fishing = use(s => !!s.fish || !!s.swim || !!s.act), sailing = use(s => !!s.sea && !s.sea.board || !!s.dive), building = use(s => !!s.build && s.build.mode !== 'menu')
   useEffect(() => {

@@ -658,6 +658,8 @@ function drawMini() {
   if (!M.dungeon && Math.floor(T * 2.5) % 2) for (const m of G.W.givers?.(G.hero) || []) dot(m[0], m[1], '#ffe68a', 3.2) // жители с историей мигают крупнее дверей
   for (const m of G.mobs) if (!m.dead && Math.hypot(m.g.position.x - G.pos.x, m.g.position.z - G.pos.z) < (M.dungeon ? 9 : 17) && (!M.dungeon || G.W.isSeen(m.g.position.x, m.g.position.z))) dot(m.g.position.x, m.g.position.z, m.boss ? '#ff3f5f' : '#e2603f', m.boss || m.home?.elite ? 2 : 1.2)
   G.peers.forEach(e => dot(e.g.position.x, e.g.position.z, PT.isMate(e.p) ? '#8fff9a' : '#7fc4e8', PT.isMate(e.p) ? 2.2 : 1.4)); g.restore()
+  // воровка или беглянка: крупная мигающая точка, за краем карты прижата к рамке
+  const run = FUN.spotNow(); if (run) { let dx = (run[0] - G.pos.x) * kx * sc, dz = (run[1] - G.pos.z) * kx * sc; const q = Math.max(1, Math.max(Math.abs(dx), Math.abs(dz)) / (s / 2 - 8)), r = Math.floor(T * 4) % 2 ? 7 : 5; dx = s / 2 + dx / q; dz = s / 2 + dz / q; g.fillStyle = '#0c080e'; g.fillRect(dx - r - 2, dz - r - 2, r * 2 + 4, r * 2 + 4); g.fillStyle = run[2]; g.fillRect(dx - r, dz - r, r * 2, r * 2) }
   // цель за краем карты — стрелка на рамке
   if (!M.dungeon) for (const m of [...M.marks, ...goalMarks.filter(m => m[3] || m[2] !== '#ffe08a' || m === near1(goalMarks))]) { const dx = (m[0] - G.pos.x) * kx * sc, dz = (m[1] - G.pos.z) * kx * sc, q = Math.max(Math.abs(dx), Math.abs(dz)) / (s / 2 - 5); if (q > 1) { g.fillStyle = '#0c080e'; g.fillRect(s / 2 + dx / q - 4, s / 2 + dz / q - 4, 8, 8); g.fillStyle = m[2]; g.fillRect(s / 2 + dx / q - 3, s / 2 + dz / q - 3, 6, 6) } }
   g.fillStyle = '#0c080e'; g.fillRect(s / 2 - 4, s / 2 - 4, 8, 8); g.fillStyle = '#fff6df'; g.fillRect(s / 2 - 3, s / 2 - 3, 6, 6)

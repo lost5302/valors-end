@@ -54,33 +54,45 @@ export const blur = h => clamp(((h?.buzz?.v || 0) - .3) / 3.2, 0, 1.25) + (h?.ha
 // ─── Случайные события ───
 let next = 70, ev = null
 export const reset = () => { if (ev) end(false, true); next = Math.max(next, 40) }
-function hud(o) { set({ event: o }) }
+let last = ''
+function hud(o) { const k = o ? [o.text, o.left, o.m, o.a].join() : ''; if (k === last) return; last = k; set({ event: o }) }
+// сколько белка может унести: чем богаче герой, тем больше, но не дороже пары зелий
+export const loot = h => Math.min(h.gold, Math.round(5 + h.gold * .03), 10 + h.lvl * 2)
+// метка над беглецом: видна сквозь деревья и дома, на земле светлый круг
+let mark = null
+function pin(W, t) {
+  if (!mark) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#140d10'; x.beginPath(); x.moveTo(6, 6); x.lineTo(58, 6); x.lineTo(58, 42); x.lineTo(42, 42); x.lineTo(32, 60); x.lineTo(22, 42); x.lineTo(6, 42); x.fill(); x.fillStyle = '#fff'; x.fillRect(11, 11, 42, 26); x.fillStyle = '#140d10'; x.fillRect(28, 14, 8, 12); x.fillRect(28, 29, 8, 5)
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, depthWrite: false, transparent: true, fog: false })), g = new THREE.RingGeometry(.6, .82, 28); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: .8, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = r.renderOrder = 50; s.scale.setScalar(1.15); mark = new THREE.Group(); mark.add(s, r); mark.userData = { s, r } }
+  if (!ev?.pos) { mark.removeFromParent(); return } if (mark.parent !== W.group) W.group.add(mark); const { s, r } = mark.userData; s.material.color.set(ev.col); r.material.color.set(ev.col); mark.position.set(ev.pos.x, 0, ev.pos.z); s.position.y = 2.1 + Math.abs(Math.sin(t * 4)) * .3; r.scale.setScalar(1 + Math.sin(t * 5) * .12)
+}
+// точка на картах: [x, z, цвет]
+export const spotNow = () => (ev?.pos ? [ev.pos.x, ev.pos.z, ev.col] : null)
 function spot(W, x, z, r0, r1) { for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), r = rnd(r0, r1), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!W.blocked(px, pz, .5) && !(W.water?.(px, pz) < -.3)) return [px, pz] } return null }
-function end(win, quiet) {
-  const o = ev; if (!o) return; ev = null; hud(null); o.cleanup?.(); if (quiet) return
-  const h = E.G.hero; if (win) { o.win(h); bump(h, 'ev_' + o.k) } else o.lose(h); E.commit()
+function end(win, quiet, fight) {
+  const o = ev; if (!o) return; ev = null; hud(null); mark?.removeFromParent(); o.cleanup?.(); if (quiet) return
+  const h = E.G.hero; if (win) { o.win(h); bump(h, 'ev_' + o.k) } else o.lose(h, fight); E.commit()
 }
 const EVENTS = {
-  // белка таскает монеты: догнать и забрать своё
+  // белка тащит кошель: монеты списываем, только если она ушла. Поймали, начался бой или сменилось место — всё цело
   squirrel: { where: ['forest', 'field', 'town', 'garden'], start(h, W) {
-    if (h.gold < 12) return null; const p = spot(W, E.G.pos.x, E.G.pos.z, 1.2, 2.2); if (!p) return null; const took = Math.min(h.gold, Math.round(10 + h.gold * .08 + h.lvl * 2)); h.gold -= took
-    const q = creature('squirrel'); q.g.scale.setScalar(1.7); q.g.position.set(p[0], 0, p[1]); W.group.add(q.g); let pause = 0, climb = 0, ang = Math.atan2(p[1] - E.G.pos.z, p[0] - E.G.pos.x)
-    toast(`Белка выхватила у вас кошель! ${took} монет. Догоните воровку!`, 'warn'); sfx('hurt')
-    return { title: 'Белка-воровка', text: `Унесла ${took} монет. Догоните её`, left: 45, took, q, cleanup: () => q.g.parent?.remove(q.g),
-      tick(dt, hp) { const g = q.g.position, dx = g.x - hp.x, dz = g.z - hp.z, d = Math.hypot(dx, dz); if (d < 1.05 && climb <= 0) return true
-        if (climb > 0) { climb -= dt; g.y = Math.min(2.2, g.y + dt * 3); if (climb <= 0) g.y = 0; q.update(dt, 0); return }
-        if (pause > 0) { pause -= dt; q.face(Math.atan2(-dx, -dz)); q.update(dt, 0); return } // замерла и смотрит на вас
-        const flee = d < 7, sp = flee ? (d < 3 ? 4.9 : 4.3) : 1.2; ang += (Math.atan2(dz, dx) - ang) * (flee ? .12 : .02) + Math.sin(performance.now() / 260) * .09
+    if (h.gold < 12) return null; const p = spot(W, E.G.pos.x, E.G.pos.z, 3.2, 4.2); if (!p) return null; const took = loot(h)
+    const q = creature('squirrel'); q.g.scale.setScalar(2.5); q.g.position.set(p[0], 0, p[1]); W.group.add(q.g); let pause = 0, age = 0, drop = 0, ang = Math.atan2(p[1] - E.G.pos.z, p[0] - E.G.pos.x)
+    toast("Белка стащила кошелёк!", 'warn'); sfx('hurt')
+    return { title: 'Белка-воровка', text: `Отнимите ${took} монет`, left: 45, took, q, pos: q.g.position, col: '#ff9a3a', cleanup: () => q.g.parent?.remove(q.g),
+      tick(dt, hp) { const g = q.g.position, dx = g.x - hp.x, dz = g.z - hp.z, d = Math.hypot(dx, dz); age += dt; if (d < 1.3) return true; if (d < 3) pause = 0 // спугнули
+        if (pause > 0 || d > 4.7) { pause -= dt; q.face(Math.atan2(-dx, -dz)); q.update(dt, 0); return } // передышка, а далеко не убегает: сидит и дразнит
+        const flee = d < 5, sp = flee ? Math.max(3, 5.1 - age * .07) : 1.2; ang += Math.atan2(Math.sin(Math.atan2(dz, dx) - ang), Math.cos(Math.atan2(dz, dx) - ang)) * (flee ? .12 : .02) + Math.sin(age * 4) * .05
         let nx = g.x + Math.cos(ang) * sp * dt, nz = g.z + Math.sin(ang) * sp * dt; if (E.G.W.blocked(nx, nz, .25) || E.G.W.water?.(nx, nz) < -.3) { ang += rnd(1.2, 2.6) * (Math.random() < .5 ? -1 : 1); nx = g.x; nz = g.z }
         g.x = nx; g.z = nz; q.face(Math.atan2(Math.cos(ang), Math.sin(ang))); q.update(dt, sp)
-        if (Math.random() < dt * .35 && d > 2) pause = rnd(.6, 1.3); if (Math.random() < dt * .06 && d > 4) climb = 1.6 } }
-  }, win(h) { h.gold += this.took + 6 + h.lvl; sfx('coin'); buzz('good'); E.sparks.emit(E.G.pos.x, .8, E.G.pos.z, ['#ffd04a', '#c8742f'], 26, { v: 2, up: 3, g: 6, size: .08, life: .9 }); toast(`Поймали! Белка отдала кошель и в придачу орех. Внутри орешка монетка: ${this.took} + ${6 + h.lvl}`, 'good') },
-    lose() { toast(`Белка скрылась в кронах. ${this.took} монет теперь лежат в дупле`, 'warn') } },
+        if (flee && (drop -= dt) < 0) { drop = .16; E.sparks.emit(g.x, .5, g.z, ['#ffd04a', '#fff0a0'], 1, { v: .5, up: 1.4, g: 4, size: .1, life: .9 }) } // из кошелька сыплется блеск
+        if (Math.random() < dt * .3 && d > 3) pause = rnd(.6, 1.3) } }
+  }, win(h) { h.gold += 6 + h.lvl; sfx('coin'); buzz('good'); E.sparks.emit(E.G.pos.x, .8, E.G.pos.z, ['#ffd04a', '#c8742f'], 26, { v: 2, up: 3, g: 6, size: .08, life: .9 }); toast(`Поймали! Кошелёк цел, а в орехе нашлось ещё ${6 + h.lvl} монет`, 'good') },
+    lose(h, fight) { if (fight) { toast('Белка испугалась драки и бросила кошелёк. Все монеты у вас', 'good'); return } const n = Math.min(h.gold, this.took); h.gold -= n; toast(`Белка ушла по веткам и унесла ${n} монет`, 'warn') } },
   // курица Никсы снова сбежала: поймать и отдать
   hen: { where: ['town'], start(h, W) {
     const p = spot(W, E.G.pos.x, E.G.pos.z, 4, 7); if (!p) return null; const q = creature('hen'); q.g.position.set(p[0], 0, p[1]); W.group.add(q.g); let ang = Math.random() * 6.28, flap = 0
     toast('Курица Никсы опять вырвалась! Кто поймает, тому серебро', 'warn')
-    return { title: 'Сбежавшая курица', text: 'Поймайте курицу Никсы', left: 50, q, cleanup: () => q.g.parent?.remove(q.g),
+    return { title: 'Сбежавшая курица', text: 'Поймайте курицу Никсы', left: 50, q, pos: q.g.position, col: '#ffe08a', cleanup: () => q.g.parent?.remove(q.g),
       tick(dt, hp) { const g = q.g.position, dx = g.x - hp.x, dz = g.z - hp.z, d = Math.hypot(dx, dz); if (d < 1.1) return true
         const flee = d < 5, sp = flee ? 4.7 : .9; if (flee) ang += (Math.atan2(dz, dx) - ang) * .2; ang += Math.sin(performance.now() / 180) * .2
         if (flee && Math.random() < dt * .8) { flap = .35; sfx('miss') } g.y = flap > 0 ? Math.sin((flap -= dt) / .35 * Math.PI) * .7 : 0
@@ -113,7 +125,7 @@ const EVENTS = {
 }
 export function events(dt, t, free) {
   const G = E?.G, W = G?.W; if (!W || !G.hero) return
-  if (ev) { if (!free && !S.battle) return; if (S.battle) { end(false); return } ev.left -= dt; hud({ title: ev.title, text: ev.text, left: Math.ceil(ev.left) }); const won = ev.tick(dt, G.pos, t); if (won) end(true); else if (ev.left <= 0) end(false); return }
+  if (ev) { if (!free && !S.battle) return; if (S.battle) { end(false, false, true); return } ev.left -= dt; { const p = ev.pos, x = p && p.x - G.pos.x, z = p && p.z - G.pos.z; hud({ title: ev.title, text: ev.text, left: Math.ceil(ev.left), m: p && Math.round(Math.hypot(x, z)), a: p && Math.round(Math.atan2(x, -z) * 57.3 / 10) * 10 }) } pin(W, t); const won = ev.tick(dt, G.pos, t); if (won) end(true); else if (ev.left <= 0) end(false); return }
   if (!free || !OUT(S.loc) || S.cine || S.panel) return; if ((next -= dt) > 0) return; next = rnd(150, 300)
   const night = SKY.isNight(), l = Object.entries(EVENTS).filter(([, e]) => e.where.includes(S.loc) && (!e.night || night)); if (!l.length) return
   const [k, e] = pick(l), o = e.start(G.hero, W); if (!o) { next = 20; return } ev = { ...o, k, win: e.win.bind(o), lose: e.lose.bind(o) }; E.commit()
