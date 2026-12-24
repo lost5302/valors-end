@@ -20,7 +20,7 @@ JS='''async([mode,part])=>{const {G,S,dbg,set,travel}=__game,M=await import('/sr
  return cv.toDataURL('image/jpeg',.82)}'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':640,'height':560}); pg.on('pageerror',lambda e:print('ERR',e.stack[:600]))
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
     for k in range(5):
         u=pg.evaluate(JS,[mode,k])
         if not u: break

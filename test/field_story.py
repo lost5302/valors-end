@@ -14,6 +14,6 @@ JS='''async()=>{ const {G,S,set,travel}=__game, TL=await import('/src/game/tales
  out.push('осколок: '+X.giveShard('dragon')+' '+h.shards); return out }'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1100,'height':640}); err=[]; pg.on('pageerror',lambda e:err.append(e.stack[:400]))
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(600)
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(600)
     for l in pg.evaluate(JS): print(l)
     print('ошибок', len(err), err[:2])

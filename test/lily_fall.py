@@ -1,7 +1,7 @@
 # Кувшинки тяжелее: лист под ногами уходит быстрее, прыжок туда, где листа нет, — падение в воду; выплыл — забрался на свой лист
 from playwright.sync_api import sync_playwright
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-q = B.new_page(); err=[]; q.on('pageerror', lambda e: err.append(str(e))); q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000)
+q = B.new_page(); err=[]; q.on('pageerror', lambda e: err.append(str(e))); q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .skip'); q.wait_for_selector('.plate', timeout=60000)
 r = q.evaluate("""async () => { const g = __game, G = g.G, out={}; g.dbg.stop(); G.hero.lvl = 12; G.hero.garden = { at: 1 }; G.fast = true; await g.travel('garden'); G.fast = false; for (const m of G.mobs) m.calm = 1e9
  const L=G.W.lilies, a=L[20], b=L[21]
  // 1) стоим на листе: сколько секунд до погружения

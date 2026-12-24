@@ -122,7 +122,8 @@ export const cloud = {
   },
   async reconcile(late, enter) {
     const playing = G.hero; let rem = null
-    try { rem = await A.pull(); if (!validHero(rem)) rem = null } catch { st('offline') }
+    // связь на телефоне часто рвётся в первую секунду: пробуем трижды и не говорим «героев нет», пока сервер не ответил
+    for (let i = 0; ; i++) try { rem = await A.pull(); if (!validHero(rem)) rem = null; break } catch (e) { if (i < 2) { await new Promise(r => setTimeout(r, 700 * (i + 1))); continue } st('offline'); if (enter) throw new Error('heroes-offline'); break }
     takeGone(rem); const list = merge([playing || cloud.loadLocal(), alts(), rem, rem?.alts || []])
     if (playing) { const h = list.find(x => x.id === playing.id) || playing; keepAlts(list, h); if (h !== playing && h.rev !== playing.rev) { ls.set(KEY, h); start(h) } else cloud.push(G.hero) }
     else if (!list.length) { const d = enter && ls.get(DK); if (validHero(d)) cloud.created(d); else if (!late) set({ roster: [], saved: null, screen: 'create' }) }

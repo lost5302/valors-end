@@ -10,5 +10,5 @@ JS='''async jobs=>{const {G,S,dbg,set,travel}=__game,ST=await import('/src/style
  return [cv.toDataURL('image/jpeg',.85),err]}'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':640,'height':560}); pg.on('pageerror',lambda e:print('ERR',(e.stack or str(e))[:700]))
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
     u,err=pg.evaluate(JS,sys.argv[2:]); print(err); open(sys.argv[1],'wb').write(base64.b64decode(u.split(',')[1]))

@@ -5,7 +5,7 @@ phone = 'phone' in sys.argv
 with sync_playwright() as p:
     B=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     q=B.new_page(**({'viewport':{'width':390,'height':760},'device_scale_factor':2,'is_mobile':True,'has_touch':True} if phone else {'viewport':{'width':1100,'height':700}})); err=[]; q.on('pageerror',lambda e:err.append((e.stack or str(e))[:300]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000)
     q.evaluate("()=>{const h=__game.G.hero;h.lvl=16;h.intro=9;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1,launched:1,v1:1,sunk:1,isles:{}};h.gold=500}")
     A=lambda:q.evaluate("()=>__game.S.act")
     def wait_end():

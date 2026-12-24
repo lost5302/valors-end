@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':vp[0],'height':vp[1]}); errs=[]; pg.on('pageerror',lambda e:errs.append(e.stack[:400])); ev=pg.evaluate
     def snap(n):
         if SHOT: pg.screenshot(path=f'/tmp/gs/in_{n}.png')
-    pg.goto('http://localhost:5173/?intro&shot'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .cta'); pg.wait_for_function("()=>__game.S.screen==='game'",timeout=60000)
+    pg.goto('http://localhost:5173/?intro&shot'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .skip'); pg.wait_for_function("()=>__game.S.screen==='game'",timeout=60000)
     if not SHOT: ev("()=>{__game.G.fast=true}")
     log=[]
     if SHOT:

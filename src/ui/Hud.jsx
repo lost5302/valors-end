@@ -22,7 +22,7 @@ import { raidBy } from '../game/village.js'
 import { span } from './Village.jsx'
 import { Bar, Bust, Face, Gold, Ico } from './bits.jsx'
 export const touch = () => matchMedia('(pointer: coarse)').matches || /android|ios/.test(window.Telegram?.WebApp?.platform || '')
-export function Pad() { // экранные стрелки: можно вести палец между ними, есть диагонали
+function Arrows() { // экранные стрелки: можно вести палец между ними, есть диагонали
   const r = useRef(), [on, setOn] = useState({})
   const mv = e => { const b = r.current.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5, l = Math.hypot(x, y); if (l < .07) return; const X = Math.abs(x) / l > .4 ? Math.sign(x) : 0, Z = Math.abs(y) / l > .4 ? Math.sign(y) : 0; G.pad.x = X; G.pad.z = Z; setOn(o => o.x === X && o.z === Z ? o : { x: X, z: Z }) }
   const off = () => { G.pad.x = G.pad.z = 0; setOn({}) }; useEffect(() => off, [])
@@ -30,6 +30,17 @@ export function Pad() { // экранные стрелки: можно вест�
   return <div ref={r} className="pad" aria-label="Движение" onPointerDown={e => { try { r.current.setPointerCapture(e.pointerId) } catch { } mv(e) }} onPointerMove={e => (e.buttons || e.pointerType === 'touch') && (on.x || on.z) && mv(e)} onPointerUp={off} onPointerCancel={off} onLostPointerCapture={off} onContextMenu={e => e.preventDefault()}>
     <A c="u" l="Вверх" a={on.z === -1} d="M3 1h1v1h1v1h1v1h1v1H0V4h1V3h1V2h1z" /><A c="l" l="Влево" a={on.x === -1} d="M1 3v1h1v1h1v1h1v1h1V0H4v1H3v1H2v1z" /><A c="r" l="Вправо" a={on.x === 1} d="M6 3v1H5v1H4v1H3v1H2V0h1v1h1v1h1v1z" /><A c="d" l="Вниз" a={on.z === 1} d="M3 6h1V5h1V4h1V3h1V2H0v1h1v1h1v1h1z" /></div>
 }
+// джойстик появляется там, где палец коснулся левой нижней части экрана: можно вести плавно в любую сторону
+function Stick() {
+  const r = useRef(), [p, setP] = useState(null), R = 46
+  const off = () => { G.pad.x = G.pad.z = 0; setP(null) }; useEffect(() => off, [])
+  const move = e => { const c = r.current.o; if (!c) return; let x = e.clientX - c[0], y = e.clientY - c[1], l = Math.hypot(x, y); if (l > R * 1.7) { c[0] += x - x / l * R * 1.7; c[1] += y - y / l * R * 1.7; x = e.clientX - c[0]; y = e.clientY - c[1]; l = Math.hypot(x, y) } const k = l < 9 ? 0 : Math.min(1, .45 + l / R * .55) / (l || 1); G.pad.x = x * k; G.pad.z = y * k; const q = Math.min(1, R / (l || 1)), b = r.current.getBoundingClientRect(); setP([c[0] - b.left, c[1] - b.top, x * q, y * q]) }
+  return <div ref={r} className="stick" aria-label="Движение: ведите пальцем" onPointerDown={e => { try { r.current.setPointerCapture(e.pointerId) } catch { } r.current.o = [e.clientX, e.clientY]; move(e) }} onPointerMove={e => p && move(e)} onPointerUp={off} onPointerCancel={off} onLostPointerCapture={off} onContextMenu={e => e.preventDefault()}>
+    <i className={'ring' + (p ? ' on' : '')} style={p ? { left: p[0], top: p[1], bottom: 'auto' } : undefined}><b style={p ? { transform: `translate(${p[2]}px,${p[3]}px)` } : undefined} /></i></div>
+}
+export const padKind = () => { try { return localStorage.getItem('ashbones:pad') === 'arrows' ? 'arrows' : 'stick' } catch { return 'stick' } }
+export const setPad = k => { try { localStorage.setItem('ashbones:pad', k) } catch { } }
+export function Pad() { return padKind() === 'arrows' ? <Arrows /> : <Stick /> }
 const CLOUD = { idle: 'Сохранение на устройстве', guest: 'Сохранение на устройстве', ok: 'Сохранено в облаке', saving: 'Сохраняю в облако', offline: 'Нет связи, копия на устройстве' }
 export function Chat() {
   const list = use(s => s.chat), [t, setT] = useState(''), end = useRef(); useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [list.length])

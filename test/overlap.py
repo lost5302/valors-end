@@ -11,7 +11,7 @@ with sync_playwright() as p:
     B=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for k in sys.argv[1].split(','):
         q=B.new_page(**VP[k])
-        q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000); q.wait_for_timeout(1500)
+        q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000); q.wait_for_timeout(1500)
         res={}
         for st,js in [('start',''),('near_npc_look',"const g=__game,l=(g.G.W.looks||[])[0]||{x:2,z:33};g.G.pos.set(l.x,0,l.z)"),('forest',"await __game.travel('forest')"),('toasts',"__game.set({toasts:[{id:1,t:'Подвиг «Клюёт!», +60 золота',k:'good'},{id:2,t:'Пошёл снег. Всё вокруг белеет',k:''}]})")]:
             q.evaluate("async()=>{const h=__game.G.hero;h.intro=9;"+js+"}"); q.wait_for_timeout(1800)

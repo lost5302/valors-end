@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':1000,'height':640}); errs=[]; q.on('pageerror',lambda e:errs.append(e.stack[:400]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate'); q.wait_for_timeout(800)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate'); q.wait_for_timeout(800)
     r=q.evaluate("""async()=>{const R=await import('/src/game/rules.js'),L=await import('/src/game/relics.js'),o={};
       o.drop1=Array.from({length:2000},()=>L.relicDrop('charred',1)).filter(Boolean).length; o.drop2=Array.from({length:2000},()=>L.relicDrop('charred',2)).filter(Boolean).length; o.any=Array.from({length:20000},()=>L.relicDrop('wolf',2)).filter(Boolean).length
       const h=__game.G.hero;o.items=[];for(const id of Object.keys(L.RELICS)){const it=R.makeUnique(id,8,h.cls);o.items.push([it.name,it.die.join('d'),it.proc[0],R.itemLines?R.itemLines(it).join('; '):''])}

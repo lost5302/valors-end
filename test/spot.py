@@ -5,7 +5,7 @@ with sync_playwright() as p:
     ok=lambda: pg.wait_for_function("()=>{const o=__game.G.hero.spot,p=__game.G.pos;return o&&o.loc===__game.S.loc&&Math.hypot(o.x-p.x,o.z-p.z)<.3}",timeout=60000)
     def back():
         pg.wait_for_timeout(400); pg.reload(); pg.wait_for_selector('.heroes',timeout=60000); pg.locator('.who1',has_text='Павло').click(); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(800); return ev("()=>[__game.S.loc,+__game.G.pos.x.toFixed(1),+__game.G.pos.z.toFixed(1)]")
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .cta'); pg.wait_for_selector('.plate')
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .skip'); pg.wait_for_selector('.plate')
     print('новый герой начинает в', ev("()=>__game.S.loc"))
     ev("()=>{__game.G.hero.lvl=8;__game.G.hero.field=1;return __game.travel('forest')}"); pg.wait_for_function("()=>__game.S.loc==='forest'&&!__game.S.fade",timeout=90000)
     f=ev("()=>{__game.G.mobs.length=0;const [x,z]=__game.G.W.spawn;__game.G.pos.set(x+2,0,z-3);return [x+2,z-3]}"); ok(); r1=back(); print('лес',r1,'ждали',f)

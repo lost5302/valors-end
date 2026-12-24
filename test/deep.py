@@ -12,7 +12,7 @@ BOT="""async([want,gear,maxT])=>{const {G,S,set}=__game,v0=DV.dive(),lag=[];let 
  G.pad.x=G.pad.z=0;const s=S.dive;return {t:Math.round(t),st:s?.st,got:s?.got&&[s.got.id,s.got.cm,s.got.chain,s.got.bites,s.got.xp],snap:s?.snap,deep:s?.deep,bites,hp:s?.hp}}"""
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':420,'height':760}); err=[]; q.on('pageerror',lambda e:err.append(e.stack[:600])); q.on('console',lambda m:m.type=='error' and 'Failed to load' not in m.text and err.append(m.text[:300]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000); js=lambda c,*a:q.evaluate(c,*a)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000); js=lambda c,*a:q.evaluate(c,*a)
     js("""async()=>{const g=__game,h=g.G.hero;g.dbg.stop();h.lvl=14;h.gold=20000;h.intro=9;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1};h.seen=['port'];window.W=ms=>new Promise(r=>setTimeout(r,ms));window.DV=await import('/src/sea/dive.js');window.D=await import('/src/sea/deep.js');window.TL=await import('/src/game/tales.js');g.G.fast=true;await g.travel('port');g.G.fast=false;g.G.pos.set(0,0,-20);for(let i=0;i<30;i++)g.dbg.tick(.05)}""")
     q.wait_for_selector('.fishbtn',timeout=8000); q.click('.fishbtn'); q.wait_for_selector('.dive',timeout=5000); print('кнопка открывает глубину')
     # начальные снасти: пять спусков

@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 OUT=sys.argv[1] if len(sys.argv)>1 else None
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':390,'height':844}); err=[]; q.on('pageerror',lambda e:err.append(e.stack[:500]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000)
     q.evaluate("async()=>{const g=__game;g.dbg.stop();Object.assign(g.G.hero,{lvl:16,intro:9,gold:5000,tales:{mill:{i:0,k:0,seen:[]}}});window.FUN=await import('/src/game/fun.js');g.G.fast=true;await g.travel('forest');g.G.fast=false;g.set({tip:null,toasts:[],news:null,hero:{...g.G.hero}});window.step=n=>{for(let i=0;i<n;i++){for(const m of g.G.mobs)m.calm=99;g.dbg.tick(.05)}}}")
     r=q.evaluate("()=>{const o=[[50,1],[500,5],[5000,16],[90000,16]].map(([gold,lvl])=>FUN.loot({gold,lvl}));step(30);__game.G.hero.gold=5000;FUN.debug('squirrel');step(30);return {берёт:o,золото:__game.G.hero.gold,точка:!!FUN.spotNow()}}"); print(r); assert r['берёт'][3]<=42 and r['золото']==5000 and r['точка']
     for w,h in [(390,844),(844,390),(1280,760)]:

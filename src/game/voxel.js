@@ -8,6 +8,8 @@ import { FACE, kindOf } from './arms.js'
 import { WEAR, OLD_BODY } from './wear.js'
 import { CLOAK } from './loot.js'
 import * as W3 from './wear3d.js'
+import * as HEAD from './head.js'
+import { head } from './head.js'
 import { RACE_LOOK, CLASS_TINT, RARITY_COLOR, icon } from './sprites.js'
 
 const U = .092 // сторона одного «пикселя» в метрах
@@ -28,6 +30,16 @@ export function vox(draw, u = U, noise = .1, inn = null) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(em, 1)); g.setIndex(idx); g.userData.keep = true
   return g
+}
+// то же для мелких кубиков: соседние грани одного цвета сливаются в одну, поэтому голова не тяжелее прежней
+export function voxFine(draw, u) {
+  const m = new Map(), K = (x, y, z) => x + 64 + (y + 64) * 128 + (z + 64) * 16384, pal = [], ids = new Map(), id = (c, g) => { const k = g ? c + '*' : c; let i = ids.get(k); if (!i) { pal.push([c, g ? 1 : 0]); ids.set(k, i = pal.length) } return i }
+  draw((x, y, z, w, h, d, c, g) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); const q = c === null ? 0 : id(c, g); for (let k = 0; k < d; k++) for (let j = 0; j < h; j++) { let p = K(x, y + j, z + k); for (let i = 0; i < w; i++, p++) q ? m.set(p, q) : m.delete(p) } })
+  const pos = [], nor = [], col = [], em = [], idx = [], ST = [1, 128, 16384], S = [0, 1, 2, 3, 4, 5].map(() => new Map())
+  for (const [p, q] of m) for (let i = 0; i < 6; i++) { const a = i >> 1; if (m.has(p + (i & 1 ? -ST[a] : ST[a]))) continue; const c = [(p & 127), (p >> 7) & 127, p >> 14], s = c[a], [A, B] = a === 0 ? [2, 1] : a === 1 ? [0, 2] : [0, 1]; let pl = S[i].get(s); if (!pl) S[i].set(s, pl = new Map()); pl.set(c[A] + c[B] * 128, q) }
+  S.forEach((pls, i) => { const a = i >> 1, [A, B] = a === 0 ? [2, 1] : a === 1 ? [0, 2] : [0, 1]; for (const [s, pl] of pls) for (const [k, q] of pl) { if (!pl.has(k)) continue; let w = 1, h = 1; while (pl.get(k + w) === q && (k + w) >> 7 === k >> 7) w++; grow: for (; ;) { for (let n = 0; n < w; n++) if (pl.get(k + n + h * 128) !== q) break grow; h++ } for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) pl.delete(k + x + y * 128)
+    const [c, g] = pal[q - 1], o = [0, 0, 0], sz = [1, 1, 1]; o[a] = s - 64; o[A] = (k & 127) - 64; o[B] = (k >> 7) - 64; sz[A] = w; sz[B] = h; C.set(c); const v = pos.length / 3; for (const t of QUAD[i]) { pos.push((o[0] + t[0] * sz[0]) * u, (o[1] + t[1] * sz[1]) * u, (o[2] + t[2] * sz[2]) * u); nor.push(...DIR[i]); col.push(C.r, C.g, C.b); em.push(g) } idx.push(v, v + 1, v + 2, v, v + 2, v + 3) } })
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(em, 1)); g.setIndex(idx); g.userData.keep = true; return g
 }
 // Материал с цветами вершин: часть цвета светится сама, чтобы герои читались в темноте
 export function voxMat(self = .2) {
@@ -136,8 +148,20 @@ function beard2(b, L, sk, hr, hl, hd) {
   else if (d === 8) { b(-4, -2, 3, 8, 3, 2, hr); b(-3, 1, 4, 6, 1, 1, hr); for (const x of [-3, 1]) { b(x, -6, 3, 2, 4, 2, hr); b(x, -7, 3, 2, 1, 2, hl) } }
   else if (d === 9) { b(-3, 1, 4, 6, 1, 1, hr); b(-3, -2, 4, 1, 3, 1, hr); b(2, -2, 4, 1, 3, 1, hd) }
 }
+// клыки, капюшоны, рога, короны и шлемы: рисунок один и для людей, и для чудищ
+function gearHead(b, L, sk, sd, hr, t) {
+    if (L.tusks) { b(-3, 0, 4, 1, 2, 1, '#f4ecd2'); b(2, 0, 4, 1, 2, 1, '#f4ecd2'); b(-4, -1, 3, 8, 1, 1, sd) }
+    if (L.hat === 1 || L.hat === 3) { b(-10, 8, -10, 20, 8, 20, null); b(-10, 5, -10, 20, 3, 6, null); for (const x of [-10, 4]) b(x, 6, -6, 6, 2, 16, null); b(-5, 6, 4, 10, 2, 3, null); b(-4, 6, 3, 8, 2, 1, shade(sk, .8)); if (L.hat === 3) { b(-10, -9, -10, 20, 17, 6, null); for (const x of [-10, 4]) b(x, -9, -5, 6, 17, 14, null); b(-4, 0, -4, 8, 8, 1, sk) } } else if (L.hat === 2) { b(-12, -9, -10, 24, 26, 22, null); b(-4, 0, -4, 8, 8, 7, '#140c12') }
+    if (L.horns && L.hat !== 2) for (const s of [-1, 1]) { const x = s < 0 ? -6 : 4, h = L.hornCol || '#4a3540'; b(x, 7, -2, 2, 2, 2, h); b(s < 0 ? -7 : 5, 9, -2, 2, 2, 2, shade(h, 1.3)); b(s < 0 ? -7 : 6, 11, -1, 1, L.horns > 1 ? 4 : 2, 1, shade(h, 1.6)) }
+    if (L.crown) { b(-5, 8, -5, 10, 2, 10, L.crown); b(-4, 8, -4, 8, 2, 8, null); for (const x of [-5, -2, 1, 4]) { b(x, 10, 4, 1, 2, 1, L.crown); b(x, 10, -5, 1, 2, 1, L.crown) } for (const z of [-2, 1]) { b(-5, 10, z, 1, 2, 1, L.crown); b(4, 10, z, 1, 2, 1, L.crown) } b(-1, 9, 5, 2, 1, 1, '#e8484a', 1) }
+    if (L.cap) { b(-7, 7, -7, 14, 2, 14, L.cap); b(-6, 9, -6, 12, 2, 12, L.cap); b(-4, 11, -4, 8, 1, 8, L.cap); for (const [x, z] of [[-6, -3], [3, 4], [-2, 5], [4, -5], [-3, -6]]) b(x, 8, z, 2, 2, 2, '#f3e8d0') ; b(-2, 12, -2, 2, 1, 2, '#f3e8d0') }
+    if (L.leaves) for (let i = 0; i < 26; i++) { const x = -7 + (hash(i, 1, 1) * 12 | 0), z = -7 + (hash(i, 2, 1) * 12 | 0), y = 7 + (hash(i, 3, 1) * 4 | 0); b(x, y, z, 3, 2, 3, shade(L.leaves, .7 + hash(i, 4, 1) * .7)) }
+    if (L.fin) { b(-1, 7, -5, 2, 4, 7, L.fin); b(-1, 11, -4, 2, 1, 4, L.fin); b(-6, 2, -2, 2, 3, 2, L.fin); b(4, 2, -2, 2, 3, 2, L.fin) }
+    if (L.helm) { b(-5, 5, -5, 10, 4, 10, L.helm); b(-4, 5, -4, 8, 3, 8, sk); b(-4, 9, -4, 8, 1, 8, shade(L.helm, 1.2)); b(-1, 2, 4, 2, 4, 1, L.helm); b(-5, 1, -5, 1, 5, 8, L.helm); b(4, 1, -5, 1, 5, 8, L.helm); b(-1, 10, -4, 2, 2, 8, t) }
+    if (L.ice) for (const [x, z, h] of [[-4, 0, 3], [-1, -2, 5], [2, 1, 4], [0, 2, 2], [-3, -4, 2]]) b(x, 8, z, 2, h, 2, L.ice, 1)
+}
 function humanParts(L, o) {
-  if (!o.vivid) L = { ...L, tint: mute(L.tint || '#b5412f'), cloak: mute(L.cloak || '#2c2536', .7, .95), hair: mute(L.hair, .72, .86), skin: mute(L.skin, .8, .93), ...(L.pants && { pants: mute(L.pants) }) }
+  if (!o.vivid) L = { ...L, tint: mute(L.tint || '#b5412f'), cloak: mute(L.cloak || '#2c2536', .7, .95), hair: mute(L.hair, .72, .86), skin: L.nf ? mute(L.skin, .94, .96) : mute(L.skin, .8, .93), ...(L.pants && { pants: mute(L.pants) }) }
   const t = L.tint, ck = L.cloak, cl = shade(ck, 1.5), cd = shade(ck, .62), sk = L.skin, sd = shade(sk, .72), hr = L.hair, hl = L.hl ? (o.vivid ? L.hl : mute(L.hl, .8, .95)) : shade(hr, 1.7), hd = shade(hr, .6), boot = '#4a3229', P = {}
   P.leg = vox(b => { b(-1, -5, -1, 3, 5, 3, L.pants || '#3b3038'); b(-1, -5, -1, 3, 2, 3, boot); b(-1, -5, 2, 3, 1, 1, boot); b(-1, -4, -1, 3, 1, 3, shade(boot, 1.3)) })
   P.torso = vox(b => {
@@ -163,7 +187,12 @@ function humanParts(L, o) {
     if (L.gem) { b(-1, 4, 4, 2, 2, 1, L.gem, 1); b(-2, 6, 3, 4, 1, 1, '#b08d4a') }
   }); t0.dispose() }
   P.arm = vox(b => { b(-1, -6, -1, 2, 6, 3, L.bones ? sk : ck); b(-1, -1, -1, 2, 1, 3, L.bones ? sk : cl); b(-1, -5, -1, 2, 1, 3, L.bones ? sd : t); b(-1, -7, -1, 2, 2, 3, L.glove || sk); if (L.plate) { b(-2, -2, -2, 4, 3, 5, L.plate); b(-2, -2, -2, 4, 1, 5, L.trim); b(-1, -5, -1, 2, 2, 4, shade(L.plate, .85)) } else if (L.robe) b(-2, -5, -1, 4, 2, 3, L.robe); else if (L.wear === 4) { b(-1, -5, -1, 2, 2, 3, sk); b(-1, -6, -1, 2, 1, 3, '#7a4a2c') } else if (L.wear === 3) { b(-2, -5, -1, 4, 2, 3, ck); b(-2, -5, -1, 4, 1, 3, t) } else if (L.wear === 1) b(-1, -7, -1, 2, 2, 3, '#5a3a28') })
-  P.head = vox(b => {
+  if (L.nf) P.head = voxFine(b => { const big = (x, y, z, w, h, d, c, g) => b(x * 2, y * 2, z * 2, w * 2, h * 2, d * 2, c, g)
+    head(b, big, L, { sk, hr, hl: L.hl ? hl : HEAD.mix(shade(hr, 1.5), '#c8b8a0', .12), hd: shade(hr, .68), t, fem: L.fem }, q => {
+      if (L.hood) { q(-5, 0, -5, 10, 9, 10, L.hood); q(-4, 0, -4, 8, 8, 10, null); q(-4, 0, -4, 8, 7, 6, '#140c12'); q(-3, 3, 1, 2, 1, 1, L.eye, 1); q(1, 3, 1, 2, 1, 1, L.eye, 1); q(-3, 9, -4, 6, 1, 7, shade(L.hood, .8)); q(-1, 10, -4, 2, 1, 4, shade(L.hood, .7)) }
+      if (L.ac) acc(q, L, hr, t); gearHead(q, L, sk, sd, hr, t)
+    }) }, U / 2)
+  else P.head = vox(b => {
     b(-4, 0, -4, 8, 8, 8, sk); b(-4, 0, -4, 8, 1, 8, sd); b(3, 0, -4, 1, 7, 8, sd)
     const eg = L.glowEyes; if (L.bones) { b(-3, 3, 3, 2, 2, 1, '#1a1018'); b(1, 3, 3, 2, 2, 1, '#1a1018'); b(-2, 3, 3, 1, 1, 1, L.eye, 1); b(1, 3, 3, 1, 1, 1, L.eye, 1); b(-3, 0, 3, 6, 1, 1, '#1a1018'); for (const x of [-2, 0, 2]) b(x, 0, 3, 1, 1, 1, sk); b(0, 2, 3, 1, 1, 1, '#1a1018') }
     else { const so = shade(sk, .56); b(-3, 4, 3, 2, 1, 1, so); b(1, 4, 3, 2, 1, 1, so); b(-3, 3, 3, 2, 1, 1, eg ? L.eye : '#cfc3b2', eg); b(1, 3, 3, 2, 1, 1, eg ? L.eye : '#cfc3b2', eg); if (!eg) { b(-2, 3, 3, 1, 1, 1, shade(L.eye, .8)); b(1, 3, 3, 1, 1, 1, shade(L.eye, .8)) } b(-4, 1, 3, 1, 2, 1, shade(sk, .84)); b(3, 1, 3, 1, 2, 1, shade(sk, .7)); b(-3, 2, 3, 1, 1, 1, shade(sk, .88)); b(2, 2, 3, 1, 1, 1, shade(sk, .82)); b(-3, 5, 4, 2, 1, 1, hd); b(1, 5, 4, 2, 1, 1, hd); b(-1, 2, 4, 2, 1, 1, sd); b(-1, 1, 3, 2, 1, 1, L.fem ? '#94504e' : shade(sk, .5)); if (L.fem) { b(-3, 5, 4, 2, 1, 1, null); b(1, 5, 4, 2, 1, 1, null); b(-3, 5, 3, 2, 1, 1, shade(hr, .5)); b(1, 5, 3, 2, 1, 1, shade(hr, .5)); b(-4, 4, 3, 1, 1, 1, '#1f1519'); b(3, 4, 3, 1, 1, 1, '#1f1519'); b(-4, 2, 3, 2, 1, 1, shade(sk, .9)); b(2, 2, 3, 2, 1, 1, shade(sk, .9)) } if (L.mk === 1) { b(2, 1, 4, 1, 5, 1, '#f0c0b0'); b(3, 1, 4, 1, 1, 1, '#f0c0b0') } else if (L.mk === 2) for (const [x, y] of [[-3, 2], [-2, 1], [2, 2], [1, 1], [3, 1], [-4, 1]]) b(x, y, 3, 1, 1, 1, shade(sk, .72)); else if (L.mk === 3) { b(-4, 2, 3, 2, 1, 1, t); b(2, 2, 3, 2, 1, 1, t); b(-4, 1, 3, 1, 1, 1, t); b(3, 1, 3, 1, 1, 1, t); b(-1, 5, 3, 2, 3, 1, t) } else if (L.mk === 4) { b(1, 3, 4, 2, 2, 1, '#17111a'); b(-4, 5, 4, 8, 1, 1, '#17111a'); b(3, 4, 4, 1, 1, 1, '#17111a') }
@@ -193,15 +222,7 @@ function humanParts(L, o) {
     if (L.bd > 3) beard2(b, L, sk, hr, hl, hd)
     if (L.bd && L.bd < 4) { if (L.bd !== 2) { b(-3, 1, 4, 6, 1, 1, hr); b(-1, 2, 5, 2, 1, 1, sd) } if (L.bd === 2) { b(-2, -1, 3, 4, 2, 2, hr); b(-1, -3, 4, 2, 2, 1, hl) } if (L.bd === 3) { b(-4, -2, 3, 8, 3, 2, hr); b(-4, 0, 1, 1, 3, 3, hr); b(3, 0, 1, 1, 3, 3, hd); b(-3, -5, 3, 6, 3, 2, hr); b(-1, -5, 5, 2, 4, 1, hl); b(-1, 0, 4, 2, 1, 1, '#7a3a34'); if (L.cloak) b(-1, -5, 5, 2, 1, 1, '#b08d4a') } }
     if (L.beard) { b(-4, -2, 3, 8, 4, 2, hr); b(-3, -5, 3, 6, 3, 2, hr); b(-2, -6, 3, 4, 1, 1, hr); b(-1, -4, 5, 2, 4, 1, hl); b(-1, 1, 5, 2, 1, 1, sd); b(-1, -5, 5, 2, 1, 1, '#b08d4a') }
-    if (L.tusks) { b(-3, 0, 4, 1, 2, 1, '#f4ecd2'); b(2, 0, 4, 1, 2, 1, '#f4ecd2'); b(-4, -1, 3, 8, 1, 1, sd) }
-    if (L.hat === 1 || L.hat === 3) { b(-10, 8, -10, 20, 8, 20, null); b(-10, 5, -10, 20, 3, 6, null); for (const x of [-10, 4]) b(x, 6, -6, 6, 2, 16, null); b(-5, 6, 4, 10, 2, 3, null); b(-4, 6, 3, 8, 2, 1, shade(sk, .8)); if (L.hat === 3) { b(-10, -9, -10, 20, 17, 6, null); for (const x of [-10, 4]) b(x, -9, -5, 6, 17, 14, null); b(-4, 0, -4, 8, 8, 1, sk) } } else if (L.hat === 2) { b(-12, -9, -10, 24, 26, 22, null); b(-4, 0, -4, 8, 8, 7, '#140c12') }
-    if (L.horns && L.hat !== 2) for (const s of [-1, 1]) { const x = s < 0 ? -6 : 4, h = L.hornCol || '#4a3540'; b(x, 7, -2, 2, 2, 2, h); b(s < 0 ? -7 : 5, 9, -2, 2, 2, 2, shade(h, 1.3)); b(s < 0 ? -7 : 6, 11, -1, 1, L.horns > 1 ? 4 : 2, 1, shade(h, 1.6)) }
-    if (L.crown) { b(-5, 8, -5, 10, 2, 10, L.crown); b(-4, 8, -4, 8, 2, 8, null); for (const x of [-5, -2, 1, 4]) { b(x, 10, 4, 1, 2, 1, L.crown); b(x, 10, -5, 1, 2, 1, L.crown) } for (const z of [-2, 1]) { b(-5, 10, z, 1, 2, 1, L.crown); b(4, 10, z, 1, 2, 1, L.crown) } b(-1, 9, 5, 2, 1, 1, '#e8484a', 1) }
-    if (L.cap) { b(-7, 7, -7, 14, 2, 14, L.cap); b(-6, 9, -6, 12, 2, 12, L.cap); b(-4, 11, -4, 8, 1, 8, L.cap); for (const [x, z] of [[-6, -3], [3, 4], [-2, 5], [4, -5], [-3, -6]]) b(x, 8, z, 2, 2, 2, '#f3e8d0') ; b(-2, 12, -2, 2, 1, 2, '#f3e8d0') }
-    if (L.leaves) for (let i = 0; i < 26; i++) { const x = -7 + (hash(i, 1, 1) * 12 | 0), z = -7 + (hash(i, 2, 1) * 12 | 0), y = 7 + (hash(i, 3, 1) * 4 | 0); b(x, y, z, 3, 2, 3, shade(L.leaves, .7 + hash(i, 4, 1) * .7)) }
-    if (L.fin) { b(-1, 7, -5, 2, 4, 7, L.fin); b(-1, 11, -4, 2, 1, 4, L.fin); b(-6, 2, -2, 2, 3, 2, L.fin); b(4, 2, -2, 2, 3, 2, L.fin) }
-    if (L.helm) { b(-5, 5, -5, 10, 4, 10, L.helm); b(-4, 5, -4, 8, 3, 8, sk); b(-4, 9, -4, 8, 1, 8, shade(L.helm, 1.2)); b(-1, 2, 4, 2, 4, 1, L.helm); b(-5, 1, -5, 1, 5, 8, L.helm); b(4, 1, -5, 1, 5, 8, L.helm); b(-1, 10, -4, 2, 2, 8, t) }
-    if (L.ice) for (const [x, z, h] of [[-4, 0, 3], [-1, -2, 5], [2, 1, 4], [0, 2, 2], [-3, -4, 2]]) b(x, 8, z, 2, h, 2, L.ice, 1)
+    gearHead(b, L, sk, sd, hr, t)
   })
   if (L.under) { P.torso.dispose(); P.torso = vox(b => { b(-3, -2, -2, 6, 9, 3, L.armc === 'skin' ? sk : L.armc); b(-3, -2, -2, 6, 2, 3, L.under); b(-2, 6, -2, 4, 2, 3, sd); if (L.gem) { b(-1, 4, 3, 2, 2, 1, L.gem, 1) } }); P.arm.dispose(); P.arm = vox(b => { const u = L.armc === 'skin' ? sk : L.armc; b(-1, -6, -1, 2, 6, 3, u); if (u !== sk) b(-1, -5, -1, 2, 1, 3, shade(u, .8)); b(-1, -7, -1, 2, 2, 3, sk) }) }
   if (L.cape || !L.nocape) P.cloak = vox(b => { const ck = L.cape || L.cloak, cl = shade(ck, 1.5), cd = shade(ck, .62); if (L.cape) { b(-5, -2, -1, 10, 2, 4, cl); b(-5, -1, 1, 2, 1, 4, ck); b(3, -1, 1, 2, 1, 4, cd) } for (let y = 0; y < 11; y++) { const w = 4 + Math.floor(y * .22); b(-w, -y - 1, -1, w * 2, 1, 1, y > 9 ? t : y % 4 === 3 ? cd : ck); if (y > 3) { b(-w, -y - 1, 0, 1, 1, 1, cl); b(w - 1, -y - 1, 0, 1, 1, 1, cd) } } b(-4, -1, -1, 8, 1, 2, cl) })
@@ -440,8 +461,12 @@ export class Rig {
     if (this.fl > 0 && (this.fl -= dt) <= 0) this.mat.userData.flash.value.setRGB(0, 0, 0)
   }
 }
+// облик каждого героя свой, поэтому помним только последние: старые освобождают память (видеокарта загрузит их снова, если понадобятся)
+const FIT = new WeakMap(), heads = new Map(), bin = g => { if (!g?.dispose) return; g.dispose(); const f = FIT.get(g); for (const k in f || {}) f[k].dispose() }
+function human(k, make) { let p = heads.get(k); if (p) heads.delete(k); else p = make(); heads.set(k, p); if (heads.size > 90) { const [k0, q] = heads.entries().next().value; heads.delete(k0); for (const x in q) bin(q[x]) } return p }
+export function dropHead(r) { const p = heads.get(r.hk); if (!p) return; heads.delete(r.hk); for (const x in p) bin(p[x]) }
 export function humanoid(L, o = {}) {
-  const r = new Rig(o.size || 1, .75); r.human = true; const k = 'h' + JSON.stringify(L), P = (geo[k] ||= humanParts(L, o))
+  const r = new Rig(o.size || 1, .75); r.human = true; const k = 'h' + JSON.stringify(L), P = human(k, () => humanParts(L, o)); r.hk = k
   r.part('lL', P.leg, null, -2.1 * U, 7 * U, 0); r.part('lR', P.leg, null, 1.6 * U, 7 * U, 0); r.j.lL.scale.y = r.j.lR.scale.y = 1.4; r.part('torso', P.torso, null, 0, 7.2 * U, 0); r.part('head', P.head, 'torso', 0, 7.6 * U, 0); r.part('aL', P.arm, 'torso', -4.6 * U, 6.4 * U, 0); r.part('aR', P.arm, 'torso', 5 * U, 6.4 * U, 0); if (P.cloak) r.part('cloak', P.cloak, 'torso', 0, 7 * U, -2.2 * U)
   r.j.head.scale.setScalar((o.headScale || 1) * (L.kid ? .94 : .77))
   return r
@@ -450,11 +475,25 @@ export function humanoid(L, o = {}) {
 // t: [голова, руки, ноги, амулет] — вещи с рисунками; own — герой спрятал доспехи и ходит в своей одежде
 export const gearOf = h => { const e = h.eq, g = { w: e.weapon && [e.weapon.icon, e.weapon.rar], a: h.own ? null : e.armor && [e.armor.icon, e.armor.rar], m: e.amulet && !WEAR[e.amulet.icon] ? e.amulet.rar : null }; if (e.cloak && !h.own) g.c = e.cloak.icon; const t = [h.own ? 0 : e.head?.icon || 0, h.own ? 0 : e.hands?.icon || 0, h.own ? 0 : e.legs?.icon || 0, WEAR[e.amulet?.icon] ? e.amulet.icon : 0]; if (t.some(Boolean)) g.t = t; return g }
 const STEEL = ['#857f8c', '#93a08f', '#8fa6bd', '#9a86ae', '#c9a878'], CLOTH = ['#7a6a72', '#5f7f62', '#4f6f9f', '#7a4f95', '#b5603a']
+// фигура: одежда любого вида ложится по телу. У девушек уже плечи и талия, у мужчин шире плечи
+const lerpAt = (T, y) => { for (let i = 1; i < T.length; i++) if (y <= T[i][0]) { const [a, p] = T[i - 1], [b, q] = T[i]; return p + (q - p) * Math.max(0, (y - a) / (b - a)) } return T.at(-1)[1] }
+const WAIST = [[[-6, 1], [3, .98], [5, 1.05], [8, 1.07]], [[-6, 1.02], [-1, 1], [1, .9], [2.6, .74], [4.6, .84], [7, .8], [9, .82]]]
+function fit(g, kind, f) {
+  let m = FIT.get(g); if (!m) FIT.set(g, m = {}); const k = kind + f; if (m[k]) return m[k]; const q = g.clone(), P = q.attributes.position; q.userData = { ...g.userData, keep: true }
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const v = y / U
+    if (kind === 'torso') { const w = lerpAt(WAIST[f], v); x *= w; if (f) { z *= v > 0 && v < 4 ? .92 : 1; if (z > U * 1.2) z += U * 1.05 * Math.max(0, 1 - ((v - 4.7) / 1.9) ** 2) * Math.max(0, 1 - (Math.abs(x) / (3.3 * U)) ** 4) } }
+    else if (kind === 'arm') { const w = f ? .82 : v > -3 ? 1.06 : 1; x *= w; z *= w } else { const w = f ? (v > -2 ? .98 : .84) : 1; x = (x - .5 * U) * w + .5 * U; z *= w } P.setXYZ(i, x, y, z) }
+  return (m[k] = q)
+}
+function figure(r, f) {
+  for (const [j, kind] of [['torso', 'torso'], ['aL', 'arm'], ['aR', 'arm'], ['lL', 'leg'], ['lR', 'leg']]) for (const c of r.j[j].children) if (c.isMesh) c.geometry = fit(c.geometry, kind, f)
+  if (f) { r.j.aL.position.x = -3.75 * U; r.j.aR.position.x = 4.1 * U; r.j.lL.position.x = -1.95 * U; r.j.lR.position.x = 1.2 * U; if (r.j.cloak) r.j.cloak.scale.x = .86 } else { r.j.aL.position.x = -4.85 * U; r.j.aR.position.x = 5.25 * U }
+}
 export function heroRig(race, cls, look, gear) {
   const t = gear?.t || [], body = (q => W3.isBody(q) ? q : null)(OLD_BODY[gear?.a?.[0]] || gear?.a?.[0]), cape = WEAR[gear?.c] ? gear.c : null, hat = t[0] && WEAR[t[0]] ? t[0] : null
   if (body || cape || hat) { look = { ...look }; if (body) { look.under = W3.tone(body).d; look.armc = W3.armBase(body); look.nocape = 1; gear = { ...gear, a: null } } if (hat) look.hat = W3.hides(hat); if (cape) { look.nocape = 1; gear = { ...gear, c: null }; if (!hat && /greencloak|camocloak/.test(cape)) look.hat = 3 } }
   if (gear) { look = { ...look }; if (gear.a && (gear.a[1] > 0 || look.wear == null)) { look[gear.a[0] === 'robe' ? 'robe' : 'plate'] = (gear.a[0] === 'robe' ? CLOTH : STEEL)[gear.a[1]]; look.trim = RARITY_COLOR[gear.a[1]] } if (gear.c && CLOAK[gear.c]) { look.cape = CLOAK[gear.c] } if (gear.m != null) look.gem = RARITY_COLOR[gear.m] }
-  const L = { ...(RACE_LOOK[race] || RACE_LOOK.human), tint: CLASS_TINT[cls] || '#b5412f', ...look }, dw = race === 'dwarf', r = humanoid(L, { size: (L.kid ? .74 : dw ? .93 : race === 'orc' ? 1.1 : 1) * (L.ht || 1) })
+  const L = { ...(RACE_LOOK[race] || RACE_LOOK.human), tint: CLASS_TINT[cls] || '#b5412f', ...look, nf: look?.bones ? 0 : 1 }, dw = race === 'dwarf', r = humanoid(L, { size: (L.kid ? .74 : dw ? .93 : race === 'orc' ? 1.1 : 1) * (L.ht || 1) })
   if (dw || L.bu) { r.j.body.children.forEach(c => c.scale.x = (dw ? 1.12 : 1) * (L.bu || 1)) }
   const put = (k, f, j, x = 0, y = 0, z = 0) => { const g = G(k, () => f() || 0); if (!g) return; const m = new THREE.Mesh(g, r.mat); m.castShadow = true; m.position.set(x, y, z); r.j[j].add(m); own(m) }, both = (k, f, a, b, z = 0) => { const s = z && a === 'aL' ? z * .7 : 0; put(k, f, a, -s, 0, z); put(k, f, b, s, 0, z) }
   const sew = (k, f, j, key, sheet, side) => { const g = G(k, () => f() || 0); if (!g) return; const m = new THREE.Mesh(g, clothMat(key, sheet, r.mat.userData.flash, side)); m.castShadow = true; r.j[j].add(m); own(m) }
@@ -462,6 +501,7 @@ export function heroRig(race, cls, look, gear) {
   if (hat) put('wh' + hat, () => W3.headWear(hat), 'head'); if (t[1] && WEAR[t[1]]) { if (t[1] === 'gr_archcuff') put('wg' + t[1], () => W3.handWear(t[1]), 'aL', -.02, 0, .03); else both('wg' + t[1], () => W3.handWear(t[1]), 'aL', 'aR', .03) } if (t[2] && WEAR[t[2]]) both('wl' + t[2], () => W3.legWear(t[2]), 'lL', 'lR')
   if (cape) { const up = !hat, q = geo['wc' + cape + up] ||= W3.capeWear(cape, { up }); if (q.over) put('wco' + cape + up, () => q.over, 'torso'); if (q.arm) both('wca' + cape, () => q.arm, 'aL', 'aR'); if (q.head) put('wch' + cape, () => q.head, 'head'); if (q.tail) { r.part('cloak', null, 'torso', 0, 7 * U, -2.2 * U); sew('wct' + cape, () => q.tail, 'cloak', 't' + cape, () => W3.tailSheet(cape), 1) } }
   if (t[3] && WEAR[t[3]]) put('wn' + t[3], () => W3.neckWear(t[3]), 'torso', 0, 0, (cape ? { fur: 6.3 }[cape.slice(3, 6)] || (/pauldrons/.test(cape) ? 3.1 : /scarf/.test(cape) ? 4.6 : 5.6) : body ? 2.85 : 3.2) * U)
+  if (L.nf && !L.kid) figure(r, L.fem ? 1 : 0)
   const gw = gear ? gear.w : [WEAPON[cls], 1]
   if (WEAPON[cls] && !look?.nowep && gw) { r.armed = true; const w = gw[0], q = gw[1]; const lean = leanOf(FACE[w] || w), far = lean < 1; r.weapon = r.hold(weaponMesh(w, q), 'aR', lean, 0, far && w !== 'w_censer' ? -.16 : 0, w === 'w_bow' ? .24 : far ? .1 : 0, w === 'w_censer' || w === 'w_bow' ? .16 : ART[w]?.up ? .1 : 0, !far ? 0 : w === 'w_bow' ? .62 : w === 'w_censer' ? .5 : ART[w]?.up ? .4 : .14); r.weapon.userData.y0 = lean === 1.15 ? -PI / 2 : w === 'w_bow' ? -1.2 : -.6; if (cls === 'rogue' && kindOf(w) === 'dagger') r.weapon2 = r.hold(weaponMesh(w, q), 'aL', 1.15) }
   return r

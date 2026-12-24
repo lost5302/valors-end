@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':900,'height':700}); pg.on('pageerror',lambda e:print('ERR',e.stack[:600]))
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate')
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate')
     ev=pg.evaluate
     ev("(async()=>{const Q=await import('/src/game/quests.js'),h=__game.G.hero;if(h.board.list.some(s=>s.id==='slime'))return;let no=1;while(Q.sheet(no).id!=='slime')no++;h.board.list[0]={...h.board.list[0],...Q.sheet(no),u:'n'+no,gold:60,xp:30}})()")
     ev("__game.set({panel:{id:'guild'}})"); pg.locator('.flyer',has_text='Липкая дорога').locator('button').click(); ev("__game.set({panel:null})")

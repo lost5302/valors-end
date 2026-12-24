@@ -8,7 +8,7 @@ with sync_playwright() as p:
     for nm,vp in (('телефон',(360,740)),('низкий телефон',(375,560)),('боком',(800,360)),('компьютер',(1280,640))):
         touch=nm!='компьютер'
         c=b.new_context(viewport=dict(zip(('width','height'),vp)),has_touch=touch,is_mobile=touch); pg=c.new_page(); cdp=c.new_cdp_session(pg)
-        pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.evaluate(SETUP,'mage')
+        pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.evaluate(SETUP,'mage')
         def swipe(x,a,z):
             if not touch: pg.mouse.move(x,(a+z)/2); pg.mouse.wheel(0,a-z); return
             t=lambda k,pts: cdp.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':pts})

@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 q = B.new_page(viewport={'width': 390, 'height': 844}); err = []; q.on('pageerror', lambda e: err.append(str(e)))
 q.add_init_script("{const N=Date.now.bind(Date);window.__off=0;Date.now=()=>N()+window.__off;window.__to=min=>{const P=72e5;window.__off=0;const t=N();window.__off=(Math.floor(t/P)+1)*P+min*6e4-t}}")
-q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000)
+q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .skip'); q.wait_for_selector('.plate', timeout=60000)
 st = "() => ({ skin: __game.S.skin, жив: !__game.G.mobs.find(m => m.home?.world).dead, метка: __game.G.W.goals(__game.G.hero).some(g => g[3] === 'Старая Кожа') })"
 q.evaluate("""async () => { const g = __game, G = g.G; g.dbg.stop(); window.sim = t => { for (let i = 0; i < t * 20; i++) g.dbg.tick(.05) }; __to(60); G.hero.lvl = 14; G.hero.garden = { at: 1 }; G.fast = true; await g.travel('garden', { at: [44, 92] }); for (const m of G.mobs) m.calm = 1e9; sim(2) }""")
 a = q.evaluate(st); print('вне времени', a); assert not a['жив'] and not a['метка'] and not a['skin']['here']; q.evaluate("() => __game.dbg.draw()"); q.wait_for_timeout(200); q.screenshot(path='/tmp/wb0.png')

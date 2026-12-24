@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':420,'height':760}); err=[]; q.on('pageerror',lambda e:err.append(e.stack[:700])); q.on('console',lambda m:m.type=='error' and 'Failed to load' not in m.text and err.append(m.text[:500]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000)
     js=lambda c,*a:q.evaluate(c,*a)
     js("""async()=>{const g=__game,h=g.G.hero;g.dbg.stop();h.lvl=16;for(const k in h.st)h.st[k]+=6;h.gold=20000;h.intro=9;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1,launched:1,v1:1,sunk:1,whale:1,sailed:1};h.seen=['port'];h.tales={};g.G.fast=true;window.D=await import('/src/sea/isledata.js');const s=D.sea(h);window.S=g.S;window.set=g.set;window.SEA=g.SEA;window.V=()=>SEA.voyage();window.H=()=>g.G.hero;window.W=ms=>new Promise(r=>setTimeout(r,ms));
       window.go=async(t,f)=>{for(let i=0;i<t/.05;i++){f&&f(V());if(!g.G.sea)return 'вышли';g.G.sea.tick(.05);if(i%4==0)await W(0)}};window.calm=()=>{const F=V().fm.F,L=V().life;L.stop();L.off=1;F.nextShip=F.next=F.talk=F.row=F.storm=F.whaleT=9999;return F};

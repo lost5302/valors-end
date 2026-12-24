@@ -15,7 +15,7 @@ import * as X from './expedition.js'
 import { DELVES } from './delve.js'
 import { THEMES } from './themes.js'
 import { building } from './kit.js'
-import { heroRig, gearOf, creature, Sparks, weaponMesh, ghost } from './voxel.js'
+import { heroRig, gearOf, creature, Sparks, weaponMesh, ghost, dropHead } from './voxel.js'
 import { appear } from './looks.js'
 import * as PK from './perks.js'
 import { DROPS } from './uniques.js'
@@ -160,9 +160,9 @@ export function showPreview(race, cls, look, weapon, wear) { // стартовы
 }
 export const starCount = h => starsLeft(h)
 export function showSaved(h) { if (preview?.id === h.id) return; showPreview(h.race, h.cls, h.look, h.eq.weapon?.icon); scene.remove(heroM.g); heroM = heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)); scene.add(heroM.g); heroM.g.position.copy(G.pos); heroM.yaw = heroM.yawT = preview.turn; heroM.play('cheer'); preview.id = h.id }
-let pzoom = 0
-// редактор внешности: камера подъезжает к лицу
-export const closePreview = on => { if (preview) preview.close = !!on }
+let pzoom = 0, pfar = 0
+// редактор внешности: 1 — камера у лица, 2 — отъезжает, чтобы было видно всю одежду, 0 — как обычно
+export const closePreview = m => { if (preview) preview.close = +m }
 export const turnPreview = d => { if (preview) heroM.yawT = preview.turn += d }
 const STAND = [-1.2, 6.6]
 const SPOT_OK = l => IS.onIsle(l) && l !== 'isle_abyss' || l === 'town' || l === 'port' || l === 'garden' || l === 'forest' || l === 'field' || (typeof l === 'string' && l.startsWith('in_'))
@@ -292,7 +292,7 @@ export function tick(dt) {
   if (!preview) { const n = look?.near && look.k > .5 ? Math.max(1, dist - look.near) : 1; if (cam.near !== n) { ghost(n === 1); cam.near = n; cam.updateProjectionMatrix() } }
   cam.position.set(target.x + (Math.random() - .5) * shake * .5, .9 + liftC + Math.sin(tilt) * D + (Math.random() - .5) * shake * .4, target.z + Math.cos(tilt) * D)
   // стартовый экран: низкая камера прямо перед героем; сдвигаем кадр, чтобы он стоял слева (на телефоне сверху)
-  if (preview) { const w = root.clientWidth, h = root.clientHeight, p = w / h < .8; target.copy(G.pos); cam.rotation.x = -.1; pzoom += ((preview.close ? 1 : 0) - pzoom) * Math.min(1, dt * 5); const D = (p ? 21 : w / h < 1.4 ? 13 : 9.4) * (1 - pzoom * (p ? .5 : .45)); cam.near = Math.max(.3, D - 2.4); cam.position.set(G.pos.x, (p ? 2.9 : 2.2) - pzoom * (p ? .6 : .2), G.pos.z + D); cam.setViewOffset(w, h, p ? 0 : w * (w > 1000 ? .3 : .26), p ? h * .11 : w / h < 1.4 ? -h * .07 : -h * .02, w, h); shot = true; for (const f of W.folk?.all || []) if (f.pos.z > G.pos.z - .8 || Math.abs(f.pos.x - G.pos.x) < 1.6 && f.pos.z > 3.5) f.g.visible = false } else if (shot) { shot = false; cam.near = 1; cam.clearViewOffset(); cam.rotation.x = -PITCH }
+  if (preview) { const w = root.clientWidth, h = root.clientHeight, p = w / h < .8; target.copy(G.pos); cam.rotation.x = -.1; pzoom += ((preview.close === 1 ? 1 : 0) - pzoom) * Math.min(1, dt * 5); pfar += ((preview.close === 2 ? 1 : 0) - pfar) * Math.min(1, dt * 5); const D = (p ? 21 : w / h < 1.4 ? 13 : 9.4) * (1 - pzoom * (p ? .5 : .45)) * (1 + pfar * (p ? .1 : .12)); cam.near = Math.max(.3, D - 2.4); cam.position.set(G.pos.x, (p ? 2.9 : 2.2) - pzoom * (p ? .6 : .2), G.pos.z + D); cam.setViewOffset(w, h, p ? 0 : w * (w > 1000 ? .3 : .26), p ? h * (.11 + pfar * .085) : w / h < 1.4 ? -h * .07 : -h * .02, w, h); shot = true; for (const f of W.folk?.all || []) if (f.pos.z > G.pos.z - .8 || Math.abs(f.pos.x - G.pos.x) < 1.6 && f.pos.z > 3.5) f.g.visible = false } else if (shot) { shot = false; cam.near = 1; cam.clearViewOffset(); cam.rotation.x = -PITCH }
   { // тень привязана к сетке своих пикселей: при ходьбе края теней не дрожат
     const q = W.sunPos || [-9, 22, 8], ts = 40 / sun.shadow.mapSize.x, Z = sv1.set(q[0], q[1], q[2]).normalize(), X = sv2.set(0, 1, 0).cross(Z).normalize(), Y = sv3.copy(Z).cross(X), tx = target.x, tz = target.z - 2, a = tx * X.x + tz * X.z, b = tx * Y.x + tz * Y.z, da = Math.round(a / ts) * ts - a, db = Math.round(b / ts) * ts - b, ox = X.x * da + Y.x * db, oy = X.y * da + Y.y * db, oz = X.z * da + Y.z * db
     sun.target.position.set(tx + ox, oy, tz + oz); sun.position.set(target.x + q[0] + ox, q[1] + oy, target.z + q[2] + oz) }
@@ -667,7 +667,7 @@ function drawMini() {
 // снимок модели для плашек и листовок: close — крупно лицо
 function shoot3d(q, n, close, z = 1, min = 1.3) {
   const rt = new THREE.WebGLRenderTarget(n, n), sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(22, 1, .1, 60), L = new THREE.DirectionalLight('#fff', 2.4); L.position.set(-3, 5, 6); sc.add(q.g, L, new THREE.HemisphereLight('#dfe0ff', '#5a4a5a', 1.8)); q.blob.visible = false; q.yaw = q.yawT = .45; for (let i = 0; i < 6; i++) q.update(.05)
-  const h = Math.max(z, min); if (close) { c2.position.set(0, 2.15 * q.size, 4.1); c2.lookAt(0, 1.62 * q.size, 0) } else { c2.position.set(0, h * .95 + (q.hover || 0) * .6, h * 4.1); c2.lookAt(0, h * .5 + (q.hover || 0) * .35, 0) } ren.setRenderTarget(rt); ren.setClearColor(0, 0); ren.clear(); ren.render(sc, c2); const d = new Uint8Array(n * n * 4); ren.readRenderTargetPixels(rt, 0, 0, n, n, d); ren.setRenderTarget(null); rt.dispose()
+  const h = Math.max(z, min); if (close === 2) { q.yaw = q.yawT = .12; q.update(.001); const s = q.size; c2.fov = 9.5; c2.updateProjectionMatrix(); c2.position.set(0, 1.78 * s, 4.1 * s); c2.lookAt(0, 1.7 * s, 0) } else if (close) { c2.position.set(0, 2.15 * q.size, 4.1); c2.lookAt(0, 1.62 * q.size, 0) } else { c2.position.set(0, h * .95 + (q.hover || 0) * .6, h * 4.1); c2.lookAt(0, h * .5 + (q.hover || 0) * .35, 0) } ren.setRenderTarget(rt); ren.setClearColor(0, 0); ren.clear(); ren.render(sc, c2); const d = new Uint8Array(n * n * 4); ren.readRenderTargetPixels(rt, 0, 0, n, n, d); ren.setRenderTarget(null); rt.dispose()
   const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), im = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = (y * n + x) * 4, b = ((n - 1 - y) * n + x) * 4; for (let k = 0; k < 3; k++) im.data[a + k] = Math.round(255 * Math.pow(d[b + k] / 255, 1 / 2.2)); im.data[a + 3] = d[b + 3] } g.putImageData(im, 0, 0)
   return cv.toDataURL()
 }
@@ -679,7 +679,16 @@ export function thumb(kind) {
 }
 // снимок постройки для каталога
 export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m = building(id), g = new THREE.Group(), s = m.geometry.boundingSphere; m.castShadow = false; g.add(m); m.position.y = 0; return (thumbs['#' + id] = shoot3d({ g, blob: {}, update() { m.rotation.y = -.45 }, size: 1 }, 128, 0, (s.center.y + s.radius) * .64)) }
-const busts = {}
+const busts = {}, snaps = new Map(), snapQ = []; let snapOn = false
+// снимок головы для кнопок редактора: по одному за кадр, чтобы телефон не подвисал. Модель сразу выбрасываем, остаётся картинка
+export function snap(race, look, tight) {
+  const k = race + tight + JSON.stringify(look); if (snaps.has(k)) return Promise.resolve(snaps.get(k)); return new Promise(done => { snapQ.push([k, race, look, tight, done]); if (!snapOn) { snapOn = true; requestAnimationFrame(snapStep) } })
+}
+function snapStep() {
+  const q = snapQ.pop(); if (!q) { snapOn = false; return } const [k, race, look, tight, done] = q
+  if (!snaps.has(k) && ren) { const r = heroRig(race, 'warrior', { ...appear(race, look), nowep: 1 }, { w: null, a: null, m: null }); if (snaps.size > 500) snaps.delete(snaps.keys().next().value); snaps.set(k, shoot3d(r, 96, tight ? 2 : 1)); dropHead(r) }
+  done(snaps.get(k)); requestAnimationFrame(snapStep)
+}
 export function bust(h) { const k = wornKey(h); return (busts[k] ||= shoot3d(heroRig(h.race, h.cls, appear(h.race, h.look), gearOf(h)), 64, 1)) }
 // то, чем пользуются арена и манекен
 export const E = { gfx: () => gfx, disarm: () => { armed = false }, mood: on => { if (post && !on) post.m.uniforms.mood.value = 1 }, drop: m => { m.gone = 1; m.dead = 1e9; scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }, look: o => lookAt(o), place: (...a) => { place(...a); armed = false }, travel: (...a) => travel(...a), warp: t => warp(t), commit: () => commit(), roll: o => roll(o), note: (...a) => note(...a), scene: () => scene, hero: () => heroM, fx: () => fx, strike: o => strike(o), selfAct: (...a) => selfAct(...a), pop: (...a) => pop(...a), wait: ms => wait(ms), shake: v => { shake = v }, spawn: (...a) => spawn(...a), battle: (...a) => battle(...a), end: () => end(), bset: p => bset(p), foe: m => foeTurn(m), dot: () => dot(), win: (...a) => win(...a), lose: m => lose(m), kick: () => { sendT = Math.min(sendT, .04) },

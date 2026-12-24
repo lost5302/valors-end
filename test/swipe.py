@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 ctx = B.new_context(viewport={'width': 390, 'height': 640}, device_scale_factor=2, is_mobile=True, has_touch=True); q = ctx.new_page()
-q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
+q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .skip'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
 cdp = ctx.new_cdp_session(q)
 def swipe(x,y0,y1):
     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y0}]})

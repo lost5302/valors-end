@@ -8,7 +8,7 @@ with sync_playwright() as p:
     js("()=>{const c=PL.state.ctx,a=c.createAnalyser();a.fftSize=8192;PL.state.out.connect(a);window.rms=()=>{const b=new Float32Array(8192);a.getFloatTimeDomainData(b);let s=0;for(const x of b)s+=x*x;return Math.sqrt(s/8192)}}")
     LOUD="async()=>{let m=0,bad=0;for(let i=0;i<14;i++){const r=rms();if(!isFinite(r))bad=1;m=Math.max(m,r);await new Promise(r=>setTimeout(r,120))}return [MU.probe().cur,+m.toFixed(4),bad,MU.probe().notes,MU.probe().missed]}"
     r=js(LOUD); print('заставка',r); assert r[0]=='title' and r[1]>.004 and not r[2]
-    q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000); q.wait_for_timeout(2500); r=js(LOUD); print('начало',r); assert r[0] in ('story','town','town_n') and r[1]>.002
+    q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000); q.wait_for_timeout(2500); r=js(LOUD); print('начало',r); assert r[0] in ('story','town','town_n') and r[1]>.002
     js("()=>{const g=__game,h=g.G.hero;h.lvl=14;h.intro=9;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1};h.seen=['port'];for(const k in h.st)h.st[k]+=6}")
     for l,ks in [('town',('town','town_n')),('in_tavern',('tavern',)),('forest',('forest','forest_n')),('garden',('garden','garden_n','nest')),('port',('port','port_n')),('in_p_tavern',('inn',))]:
         js("async l=>{const g=__game;g.set({panel:null,cine:null});g.G.fast=true;await g.travel(l);g.G.fast=false;for(const m of g.G.mobs)m.calm=1e9}",l); q.wait_for_timeout(4200); r=js(LOUD); print(l,r); assert r[0] in ks,(l,r); assert r[1]>.002 and not r[2],r

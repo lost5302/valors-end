@@ -1,3 +1,5 @@
+import { padKind, setPad, touch } from './Hud.jsx'
+import { known as knownSkills } from '../game/skills.js'
 import { spotNow } from '../game/fun.js'
 import { Quests } from './Quests.jsx'
 import { SeaPier } from './Sea.jsx'
@@ -12,8 +14,10 @@ import { G, E, commit, event, punch, gfx, setGfx, soft } from '../game/engine.js
 import * as QB from '../game/quests.js'
 import * as PK from '../game/perks.js'
 import { defLook } from '../game/looks.js'
-import Looks, { Sex } from './Looks.jsx'
-import Auth from './Login.jsx'
+import Looks, { Sex, swapSex } from './Looks.jsx'
+import { STORY, originOf } from '../game/origins.js'
+import { Skill } from './Skill.jsx'
+import Auth, { ChangePassword } from './Login.jsx'
 import Stars from './Stars.jsx'
 import { Post, Hall, Army, Dummy } from './Village.jsx'
 import { Craft, Beasts, Mats, Lvl, bag } from './Craft.jsx'
@@ -27,7 +31,7 @@ import { titleOf } from '../game/journal.js'
 import { publish } from '../game/steward.js'
 import { canUse, ARMS } from '../game/skills.js'
 import { WEAR, pickWear } from '../game/wear.js'
-import { left as starsLeft } from '../game/stars.js'
+import { left as starsLeft, starSkill } from '../game/stars.js'
 import * as TL from '../game/tales.js'
 import * as R from '../game/rules.js'
 import { cloud, cleanName } from '../net/cloud.js'
@@ -91,7 +95,9 @@ function Hero({ h }) {
   const up = k => { const q = H(); if (q.pts < 1) return; q.pts--; q.st[k]++; sfx('level'); punch(); commit() }
   return <Panel title={h.name} skin="sheet" onClose={close}><div className="who"><Figure><span className="rank">{h.lvl}</span></Figure><div><h3>{R.RACES[h.race].name}, {R.CLASSES[h.cls].name.toLowerCase()}</h3>{h.title && <p className="nick">{titleOf(h.title)}</p>}{h.clan && <p>Клан «{h.clan.name}» [{h.clan.tag}]</p>}<Bar v={h.hp} max={d.hp} kind="hp" label="Здоровье" /><Bar v={h.mp} max={d.mp} kind="mp" label="Мана" /><Bar v={h.xp} max={R.xpNeed(h.lvl)} kind="xp" label="Опыт" /><small>До уровня {h.lvl + 1}: {R.xpNeed(h.lvl) - h.xp} опыта</small><p><Gold n={h.gold} /></p>
       <Stat>{[['Броня', d.ac], ['Попадание', '+' + d.hit], ['Урон', `${d.die[0]}к${d.die[1]}+${d.flat}`], ['Побед', h.kills], ['Боссов', h.bosses], ['Смертей', h.deaths], ...(h.duels ? [['На арене', `${h.duels.w} : ${h.duels.l}`]] : [])]}</Stat><button onClick={() => setMirror(!mirror)} aria-expanded={mirror}>{mirror ? 'Готово' : 'Изменить внешность'}</button></div></div>
-    {mirror && <div className="mirror"><Sex look={look} on={g => wear({ ...defLook(h.race, g), hc: look.hc, ey: look.ey, sk: look.sk, cc: look.cc })} /><Looks race={h.race} look={look} set={wear} /></div>}
+    {mirror && <div className="mirror"><Sex look={look} on={g => wear(swapSex(h.race, look, g))} /><Looks race={h.race} look={look} set={wear} /></div>}
+    <details className="past"><summary>Кто я: {originOf(h)?.name || STORY[h.race].title}</summary>{originOf(h) && <p>{originOf(h).text}</p>}<h4>{STORY[h.race].title}</h4>{STORY[h.race].text.map(t => <p key={t}>{t}</p>)}</details>
+    <details className="past"><summary>Мои приёмы: как они работают</summary><div className="skl">{knownSkills(h, starSkill).map(a => <Skill key={a.id} a={a} />)}</div></details>
     <button className="skybtn" onClick={() => set({ panel: { id: 'stars' } })}><Ico id="sky" size={40} /><span><b>Звёздное небо</b><small>Приёмы, чары и пассивные звёзды</small></span>{starsLeft(h) > 0 && <i className="dot">{starsLeft(h)}</i>}</button>
     <button className="skybtn" onClick={() => set({ panel: { id: 'dicecraft' } })}><Ico id="d20" size={40} /><span><b>Мастерская кубика</b><small>Форма, материал, цвета, бросок и эффекты вашего d20</small></span></button>
     <div className="shards"><b>Последняя Доблесть: {(h.shards || []).length} из 6</b><div className="row">{Object.entries(TL.SHARDS).map(([k, w]) => <span key={k} className={(h.shards || []).includes(k) ? 'got' : ''} title={w}><Ico id="sword" size={22} />{(h.shards || []).includes(k) ? w : '?'}</span>)}</div><small>{(h.shards || []).length ? 'Меч слушается только храбрости. Осколки лежат у тех, кому Царь их доверил.' : 'Старик говорит, меч расколот на шесть частей. Где они, знают те, кто помнит.'}</small></div>
@@ -101,7 +107,9 @@ function Hero({ h }) {
     <h3>Аккаунт</h3><p className="hint">{mode === 'claude' ? 'Прогресс хранится в облаке этой страницы: откройте её под тем же аккаунтом на другом устройстве.' : mode === 'supabase' && cs !== 'guest' ? 'Прогресс хранится в облаке и общий для сайта и Telegram.' : 'Облако не подключено. Прогресс хранится в этом браузере.'}</p>
     <h3>Звук</h3><div className="seg gfx"><button aria-pressed={!muted} onClick={() => MU.setMute(!muted)}>{muted ? 'Всё выключено' : 'Всё включено'}</button></div><p className="hint">Музыка{MU.now() && !muted && MU.vol() > 0 ? `. Сейчас играет «${MU.now()}»` : ''}</p><div className="seg gfx" role="group" aria-label="Громкость музыки">{MU.LEVELS.map(([n, v]) => <button key={n} disabled={muted} aria-pressed={!muted && MU.vol() === v} onClick={() => MU.setVol(v)}>{n}</button>)}</div>
     <h3>Графика</h3><div className="seg gfx">{[['auto', 'Авто'], ['high', 'Красиво'], ['low', 'Быстро']].map(([k, n]) => <button key={k} aria-pressed={gq === k} onClick={() => { setGfx(k); setGq(k) }}>{n}</button>)}</div><p className="hint">«Быстро» отключает тени и снижает чёткость: включите, если игра тормозит.{soft && ' Сейчас браузер рисует без видеокарты: включите аппаратное ускорение в его настройках, и всё станет плавнее.'}</p>
-    {auth && <Auth way={auth} onClose={() => setAuth(null)} />}<div className="row">{mode === 'local' && cloud.auth && <><button onClick={() => setAuth('tg')}>Войти через Telegram</button><button onClick={() => setAuth('new')}>Регистрация по почте</button></>}{mode === 'supabase' && A.user && !window.Telegram?.WebApp?.initData && A.bot && (link ? <a className="btn" href={link} target="_blank" rel="noreferrer">Открыть Telegram и привязать</a> : <button onClick={() => A.linkUrl().then(setLink).catch(() => toast('Не удалось получить ссылку', 'warn'))}>Привязать Telegram</button>)}      <button onClick={() => cloud.leave()}>Сменить героя</button>{ask ? <><button className="danger" onClick={() => cloud.wipe()}>Да, удалить навсегда</button><button onClick={() => setAsk(false)}>Оставить</button></> : <button onClick={() => setAsk(true)}>Удалить героя</button>}</div></Panel>
+    {touch() && <><h3>Управление</h3><div className="seg gfx">{[['stick', 'Джойстик'], ['arrows', 'Стрелки']].map(([k, n]) => <button key={k} aria-pressed={padKind() === k} onClick={() => { setPad(k); setGq(gq); commit() }}>{n}</button>)}</div><p className="hint">Джойстик появляется там, где палец коснётся экрана слева внизу.</p></>}
+    {mode === 'supabase' && <div className="row"><ChangePassword /></div>}
+    {auth && <Auth way={auth} onClose={() => setAuth(null)} />}<div className="row">{mode === 'local' && cloud.auth && <><button onClick={() => setAuth('tg')}>Войти через Telegram</button><button onClick={() => setAuth('in')}>Войти по почте</button></>}{mode === 'supabase' && A.user && !window.Telegram?.WebApp?.initData && A.bot && (link ? <a className="btn" href={link} target="_blank" rel="noreferrer">Открыть Telegram и привязать</a> : <button onClick={() => A.linkUrl().then(setLink).catch(() => toast('Не удалось получить ссылку', 'warn'))}>Привязать Telegram</button>)}      <button onClick={() => cloud.leave()}>Сменить героя</button>{ask ? <><button className="danger" onClick={() => cloud.wipe()}>Да, удалить навсегда</button><button onClick={() => setAsk(false)}>Оставить</button></> : <button onClick={() => setAsk(true)}>Удалить героя</button>}</div></Panel>
 }
 let stock = null
 const getStock = h => { if (!stock || stock.lvl !== h.lvl || stock.land !== h.land || Date.now() - stock.t > 6e5) { const own = R.CLASSES[h.cls].weapon, bases = [own, own, own, ...ARMS[h.cls], ...ARMS[h.cls], ...['armor', 'armor', 'armor', 'armor', 'armor', 'amulet', 'amulet'].map(b => pickWear(b, h.cls, 1, Math.random)), ...(h.lvl > 6 ? [0, 0].map(() => pickWear('armor', h.cls, 1, Math.random, 2)) : [])]; const rs = R.shopRars(h.lvl, bases.length); stock = { lvl: h.lvl, land: h.land, t: Date.now(), items: bases.map((b, i) => R.tune(R.makeItem(h.lvl + (Math.random() < .25 ? 1 : 0), rs[i], b), h.land || 1)).sort((a, b) => a.price - b.price) } } return stock.items }

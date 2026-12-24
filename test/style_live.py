@@ -7,4 +7,4 @@ JS='''async()=>{const {G,S,dbg,set,travel}=__game,ST=await import('/src/style/in
  for(let i=0;i<80;i++){dbg.tick(.05);await sl()}return {n,bad,left:dbg.scene().children.length-base,quiet,calls,ch}}'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':420,'height':420}); err=[]; pg.on('pageerror',lambda e:err.append((e.stack or str(e))[:500])); pg.set_default_timeout(600000)
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create'); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); r=pg.evaluate(JS); print(r,err[:3]); assert not r['bad'] and not err and r['left']<=2; print('Все повадки в порядке')
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create'); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); r=pg.evaluate(JS); print(r,err[:3]); assert not r['bad'] and not err and r['left']<=2; print('Все повадки в порядке')

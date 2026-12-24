@@ -4,7 +4,7 @@ import sys
 shots = 'shots' in sys.argv
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 q = B.new_page(viewport={'width': 1100, 'height': 680}); err = []; q.on('pageerror', lambda e: err.append(e.stack[:400] if e.stack else str(e)))
-q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
+q.goto('http://localhost:5173/'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .skip'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
 r = q.evaluate("""async () => { const g = __game, G = g.G, S = g.S, sl = n => new Promise(r => setTimeout(r, n || 60)), out = {}, FUN = await import('/src/game/fun.js'); G.hero.intro = 9; G.hero.gold = 500
  // взлом проверяет test/lock.py; здесь только лес
  G.fast = true; await g.travel('forest'); G.fast = false; for (const m of G.mobs) m.calm = 1e9

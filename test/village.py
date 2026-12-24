@@ -6,7 +6,7 @@ H='''window.T={sl:ms=>new Promise(r=>setTimeout(r,ms||1)),async until(f,n=4000){
 def page(b,name,cls,vp,url='http://localhost:5173/'):
     c=b.new_context(viewport=dict(zip(('width','height'),vp)),has_touch=vp[0]<600,is_mobile=vp[0]<600,device_scale_factor=1) if not hasattr(b,'pages') else None
     pg=(c or b).new_page(); pg.on('pageerror',lambda e:print('ERR',name,e.stack[:700])); pg.on('console',lambda m:m.type in('error','warning') and 'GL' not in m.text and 'Canvas2D' not in m.text and print('CON',name,m.text[:300]))
-    pg.goto(url); pg.evaluate("()=>localStorage.removeItem('ashbones:hero')"); pg.reload(); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name',name); pg.click(f'.classes button:has-text("{cls}")'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.evaluate(H); return pg
+    pg.goto(url); pg.evaluate("()=>localStorage.removeItem('ashbones:hero')"); pg.reload(); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name',name); pg.click(f'.classes button:has-text("{cls}")'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.evaluate(H); return pg
 def snap(pg,n):
     if D: pg.evaluate("()=>{for(let i=0;i<6;i++)__game.dbg.tick(.04);__game.dbg.draw()}"); pg.wait_for_timeout(150); pg.screenshot(path=f'{D}/{n}.png')
 with sync_playwright() as p:

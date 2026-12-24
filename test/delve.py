@@ -3,7 +3,7 @@ import sys
 from playwright.sync_api import sync_playwright
 D=sys.argv[1] if len(sys.argv)>1 else None
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=b.new_context(viewport={'width':375,'height':740},has_touch=True,is_mobile=True); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(e.stack[:500])); pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .cta'); pg.wait_for_selector('.plate')
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=b.new_context(viewport={'width':375,'height':740},has_touch=True,is_mobile=True); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(e.stack[:500])); pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Павло'); pg.click('.go .skip'); pg.wait_for_selector('.plate')
     ev=pg.evaluate; shots=0
     def snap(n):
         if D: pg.screenshot(path=f'{D}/{n}.png')

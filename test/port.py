@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':420,'height':760}); err=[]; q.on('pageerror',lambda e:err.append(e.stack[:600])); q.on('console',lambda m:m.type=='error' and 'Failed to load' not in m.text and err.append(m.text[:300]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000)
     js=lambda c,*a:q.evaluate(c,*a)
     js("""async()=>{const g=__game,h=g.G.hero;g.dbg.stop();h.lvl=14;for(const k in h.st)h.st[k]+=6;h.gold=20000;h.intro=9;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1};h.seen=['port'];g.G.fast=true;
       window.W=ms=>new Promise(r=>setTimeout(r,ms));window.sim=async(t,d=.05)=>{for(let i=0;i<t/d;i++){g.dbg.tick(d);if(i%4==0)await W(0)}for(const m of g.G.mobs)m.calm=1e9};

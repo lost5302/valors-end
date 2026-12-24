@@ -1,3 +1,5 @@
+import { About } from './Skill.jsx'
+import { explain } from '../game/skillbook.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { G, commit } from '../game/engine.js'
 import { set, toast } from '../store.js'
@@ -107,7 +109,7 @@ export default function Stars({ h }) {
     const need = no && (hy ? `Нужны оба созвездия: ${hy.pair.map(c => CLASSES[c].name).join(' и ')}. Зажгите врата того, что ещё закрыто.` : `Зажгите врата созвездия «${CLASSES[n.cls].name}», и этот приём станет вашим.`)
     const gateText = gate && (on ? <>{T.canReborn(h, n.cls) ? <><p>В созвездии горит {T.inSign(h, n.cls)} звёзд. Можно переродиться: класс сменится, все звёзды и приёмы останутся.</p><button className="cta" onClick={() => reborn(n.cls)}>Стать: {CLASSES[n.cls].name}</button></> : <p className="lit">Врата открыты: приёмы класса «{CLASSES[n.cls].name}» доступны, его оружие тоже. Зажгите в созвездии {T.REBIRTH} звёзд, и можно будет переродиться в этот класс (сейчас {T.inSign(h, n.cls)}).</p>}</> : h.lvl < T.GATE_LVL ? <p>Врата открываются с {T.GATE_LVL} уровня. Тогда приёмы и оружие этого класса станут доступны вам, и вы станете гибридом.</p> : null)
     card = <section className="starcard" aria-live="polite" style={{ '--sc': colOf(n) }}><button className="x" aria-label="Закрыть описание" onClick={() => setSel(null)}>×</button><small>{what}{n.cls && `, ${clsName(n.cls).toLowerCase()}`}</small><h3>{a && <Ico id={a.ico} size={34} />}{n.name}</h3>
-      {a && <p>{a.note[0].toUpperCase() + a.note.slice(1)}.{a.mult ? ` Сила ${Math.round(a.mult * a.n * 100)}%` : ''}{a.mp ? `, ${a.mp} маны` : ''}{a.cd ? `, отдых ${a.cd} ${a.cd > 1 ? 'хода' : 'ход'}` : ''}{a.mult ? `, DC ${a.dc >= 0 ? '+' : '−'}${Math.abs(a.dc)} к броне врага` : ''}.</p>}
+      {a && <><p className="cost">{explain(a).cost}</p><About a={a} /></>}
       {Object.keys(n.mods || {}).length > 0 && <ul>{T.modText(n.mods).map(x => <li key={x} className={/−|легче/.test(x) ? 'minus' : ''}>{x}</li>)}</ul>}{n.text && <p className="lore2">{n.text}</p>}{gate && <p className="lore2">{CLASSES[n.cls].text}</p>}{hy && n.kind !== 'art' && <p className="lore2">{hy.text}</p>}
       {n.kind === 'start' && !gate ? <p>Отсюда начинает {CLASSES[n.cls].name.toLowerCase()}. Это ваше созвездие.</p> : gateText ? gateText : on ? <p className="lit">Звезда горит</p> : no ? <p className="minus">{need}</p> : p.length <= free && p.length ? <button className="cta" onClick={() => go(p)}>{p.length > 1 ? `Проложить путь: ${p.length} ★` : 'Зажечь звезду'}</button> : <p>{p.length > 1 ? `До неё ${p.length} ★, у вас ${free}.` : 'Не хватает свободных звёзд.'} Звёзды дают за уровни и первые победы над боссами.</p>}</section>
   }

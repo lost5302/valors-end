@@ -7,7 +7,7 @@ def snap(q,n):
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=br.new_context(viewport={'width':900,'height':700})
     def page(n):
-        q=c.new_page(); q.on('pageerror',lambda e:print('ERR',n,e.stack[:600])); q.goto(U); q.evaluate("()=>localStorage.removeItem('ashbones:hero')"); q.reload(); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name',n); q.click('.go .cta'); q.wait_for_selector('.plate'); q.evaluate("()=>{const g=__game;g.dbg.stop();g.G.fast=true;window.__t=setInterval(()=>{for(let i=0;i<3;i++)g.dbg.tick(.04)},15)}"); return q
+        q=c.new_page(); q.on('pageerror',lambda e:print('ERR',n,e.stack[:600])); q.goto(U); q.evaluate("()=>localStorage.removeItem('ashbones:hero')"); q.reload(); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name',n); q.click('.go .skip'); q.wait_for_selector('.plate'); q.evaluate("()=>{const g=__game;g.dbg.stop();g.G.fast=true;window.__t=setInterval(()=>{for(let i=0;i<3;i++)g.dbg.tick(.04)},15)}"); return q
     a=page('Павло'); b=page('Друг')
     # мастерская
     a.evaluate("async()=>{const L=await import('/src/game/loot.js'),h=__game.G.hero;h.lvl=6;h.gold=5000;L.add(h,'wolfhide',20);L.add(h,'wolffang',3);L.add(h,'tusk',4);__game.dbg.commit();__game.G.pos.set(6.8,0,25);__game.G.pad.z=-1}"); a.wait_for_function("()=>__game.S.loc==='in_craft'&&!__game.S.fade",timeout=20000); a.evaluate("()=>{const G=__game.G;G.pad.z=0;G.pos.set(-.6,0,0)}"); a.wait_for_timeout(300); snap(a,'t1'); a.evaluate("()=>{__game.G.pad.z=-1}"); a.wait_for_selector('.recipes',timeout=9000); a.evaluate("()=>{__game.G.pad.z=0}"); a.click('.recipes button:has-text("Волчий плащ")'); 

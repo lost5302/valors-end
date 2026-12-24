@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import json, sys
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':900,'height':650}); err=[]; q.on('pageerror',lambda e:err.append(e.stack[:500]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000)
     r=q.evaluate("""async()=>{const g=__game,h=g.G.hero;g.dbg.stop();h.lvl=16;h.gold=5000;h.intro=9;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1,launched:1,v1:1,sunk:1,isles:{}};h.seen=['port'];
       const X=await import('/src/game/expedition.js'),D=await import('/src/sea/isledata.js'),W=ms=>new Promise(r=>setTimeout(r,ms));
       const todo=['town','forest','field','garden','port',...Object.keys(D.ISLES).map(k=>'isle_'+k)],seen=new Set(),bad=[],ok=[];

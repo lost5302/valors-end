@@ -28,5 +28,5 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for i in range(int(__import__("sys").argv[1]) if len(__import__("sys").argv)>1 else 3):
         c=b.new_context(viewport={'width':700,'height':500}); pg=c.new_page(); pg.on('pageerror',lambda e:print('ERR',e.stack[:500]))
-        pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
+        pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
         print(pg.evaluate(JS,None)); c.close()

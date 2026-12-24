@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':1000,'height':700}); errs=[]; q.on('pageerror',lambda e:errs.append(e.stack[:400]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate'); q.wait_for_timeout(800)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate'); q.wait_for_timeout(800)
     r=q.evaluate("""async()=>{const {G,S,dbg,act}=__game,T=await import('/src/game/stars.js'),R=await import('/src/game/rules.js'),SK=await import('/src/game/skills.js'),h=G.hero,o={};h.cls='warrior';h.lvl=3;h.tree=[];h.st.con=60
       o.рано=T.path(h,'ma0,0').length;h.lvl=12;const p=T.path(h,'ma0,0');o.путь=p.length;for(const id of p)T.light(h,id);o.врата=T.lit(h,'ma0,0');o.гибрид=SK.attuned(h).join('+')
       for(const id of [...T.path(h,'a:mage:arc')])T.light(h,id);for(const id of [...T.path(h,'a:hy4:hy_rune')])T.light(h,id)

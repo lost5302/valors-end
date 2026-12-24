@@ -7,4 +7,4 @@ JS='''async()=>{const {G,S,dbg,act,travel}=__game,K=(await import('/src/game/ski
  return [n+' приёмов',out]}'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':500,'height':400}); pg.on('pageerror',lambda e:print('ERR',e.stack[:600]))
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); print(pg.evaluate(JS))
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); print(pg.evaluate(JS))

@@ -1,7 +1,7 @@
 # Дорога в Сад пешком: от начала Поля до тоннеля, внутрь, обратно к закрытому выходу, а после концовки снова на Поле. Нужен npx vite --port 5173
 from playwright.sync_api import sync_playwright
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-q = B.new_page(viewport={'width': 390, 'height': 844}); err = []; q.on('pageerror', lambda e: err.append(str(e))); q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000)
+q = B.new_page(viewport={'width': 390, 'height': 844}); err = []; q.on('pageerror', lambda e: err.append(str(e))); q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .skip'); q.wait_for_selector('.plate', timeout=60000)
 WALK = """async () => { const g = __game, G = g.G, S = .4, W = G.W, k = (x, z) => x + ',' + z, a = [Math.round(G.pos.x / S), Math.round(G.pos.z / S)], t = W.triggers.find(t => t.garden), from = new Map([[k(...a), null]]); let Q = [a], end = null
   while (Q.length && !end) { const N = []; for (const c of Q) { if (Math.hypot(c[0] * S - t.x, c[1] * S - t.z) < t.r - .3) { end = c; break } for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [c[0] + i, c[1] + j]; if (!from.has(k(...n)) && !W.blocked(n[0] * S, n[1] * S, .5)) { from.set(k(...n), c); N.push(n) } } } Q = N }
   if (!end) return 'нет дороги'; const path = []; for (let c = end; c; c = from.get(k(...c))) path.unshift(c); let t2 = 0

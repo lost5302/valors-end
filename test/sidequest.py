@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':900,'height':640}); q.on('pageerror',lambda e:print('ERR',e.stack[:600]))
-    q.goto('http://localhost:5173/'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate'); q.wait_for_timeout(1000)
+    q.goto('http://localhost:5173/'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate'); q.wait_for_timeout(1000)
     q.evaluate("()=>{const g=__game;g.G.hero.lvl=9;g.G.hero.field=1;g.G.fast=true;return g.travel('field')}"); q.wait_for_function("()=>__game.S.loc==='field'&&!__game.S.fade",timeout=90000)
     q.evaluate("()=>{const g=__game;g.dbg.stop();window.__t=setInterval(()=>{for(let i=0;i<3;i++)g.dbg.tick(.04);g.G.hero.hp=Math.max(g.G.hero.hp,200)},40)}")
     r=q.evaluate("""async()=>{const {G,S,set}=__game,TL=await import('/src/game/tales.js'),w=ms=>new Promise(r=>setTimeout(r,ms)),o={}

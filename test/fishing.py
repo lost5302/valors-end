@@ -13,7 +13,7 @@ GO='''async(w)=>{const g=__game,{G,S}=g,sl=ms=>new Promise(r=>setTimeout(r,ms||2
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for nm,vp in (('м',(390,800)),('к',(1200,740))):
-        pg=b.new_page(viewport={'width':vp[0],'height':vp[1]}); pg.on('pageerror',lambda e:print('ERR',e.stack[:700])); pg.on('console',lambda m:m.type=='error' and print('CON',m.text[:300])); pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Рыбак'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.evaluate("()=>{const g=__game;g.dbg.stop();g.G.hero.lvl=6;g.G.hero.hp=10;g.G.hero.rod=1}")
+        pg=b.new_page(viewport={'width':vp[0],'height':vp[1]}); pg.on('pageerror',lambda e:print('ERR',e.stack[:700])); pg.on('console',lambda m:m.type=='error' and print('CON',m.text[:300])); pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=60000); pg.fill('#hero-name','Рыбак'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.evaluate("()=>{const g=__game;g.dbg.stop();g.G.hero.lvl=6;g.G.hero.hp=10;g.G.hero.rod=1}")
         for w in (('river','lake','bog','town','pond','lava','ice','temple','glow') if nm=='м' else ('lake','lava')):
             r=pg.evaluate(GO,w); pg.evaluate("()=>{clearInterval(window.__t);window.__t=setInterval(()=>__game.dbg.tick(.03),30)}")
             if r[1]!=w: print(nm,w,'НЕ НАШЁЛ ВОДУ',r); continue

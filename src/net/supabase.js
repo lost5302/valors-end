@@ -13,12 +13,13 @@ export async function makeSupabase({ seen, emitPeers, member }) {
   const A = {
     mode: 'supabase', rate: .22, bot: BOT, // реже шлём положение: у бесплатного Supabase 100 сообщений в секунду на всех
     user: null, sb, recovery: RECOVERY,
-    async signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); await A.me() },
-    async signUp(email, password) { const d = must(await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } })); if (!d.session) return 'confirm'; await A.me() },
+    async signIn(email, password) { email = email.trim().toLowerCase(); must(await sb.auth.signInWithPassword({ email, password })); await A.me() },
+    async signUp(email, password) { email = email.trim().toLowerCase(); const d = must(await sb.auth.signUp({ email, password, options: { emailRedirectTo: back() } })); if (!d.session) return 'confirm'; await A.me() },
     async forgot(email) { must(await sb.auth.resetPasswordForEmail(email, { redirectTo: back() })) },
     async newPassword(password) { must(await sb.auth.updateUser({ password })); A.recovery = false; history.replaceState(null, '', back()); await A.me() },
     async telegramWidget(user) { await viaTelegram({ widget: user }); await A.me() },
-    async signOut() { await sb.auth.signOut() },
+    async changePassword(password) { must(await sb.auth.updateUser({ password })) },
+    async signOut() { await sb.auth.signOut({ scope: 'local' }) },
     get acct() { return A.user?.id?.slice(0, 12) || '' },
     async linkUrl() { const code = must(await sb.rpc('create_link_code')); return `https://t.me/${BOT}?startapp=link_${code}` },
     async me() { A.user = (await sb.auth.getSession()).data.session?.user || null },

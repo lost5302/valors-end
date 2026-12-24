@@ -6,7 +6,7 @@ class Game:
     def __init__(s,w=1280,h=760,q='?shot',**k):
         s.p=sync_playwright().start(); s.b=s.p.chromium.launch(executable_path='/usr/bin/google-chrome' if __import__('os').path.exists('/usr/bin/google-chrome') else None,args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         s.c=s.b.new_context(viewport={'width':w,'height':h},**k); s.q=s.c.new_page(); s.err=[]; s.q.on('pageerror',lambda e:s.err.append(str(e)[:600])); s.q.on('console',lambda m:m.type=='error' and s.err.append(m.text[:300]))
-        s.q.goto('http://localhost:5173/'+q); s.q.wait_for_selector('#hero-name',timeout=60000); s.q.fill('#hero-name','Павло'); s.q.click('.go .cta'); s.q.wait_for_selector('.plate',timeout=60000)
+        s.q.goto('http://localhost:5173/'+q); s.q.wait_for_selector('#hero-name',timeout=60000); s.q.fill('#hero-name','Павло'); s.q.click('.go .skip'); s.q.wait_for_selector('.plate',timeout=60000)
         s.js("()=>{__game.dbg.stop();window.sim=(t,d=.05)=>{for(let i=0;i<t/d;i++)__game.dbg.tick(d)}}")
     def js(s,c,*a): return s.q.evaluate(c,*a)
     def garden(s,lvl=12):

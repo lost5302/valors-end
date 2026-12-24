@@ -26,7 +26,7 @@ with sync_playwright() as p:
             if r: print(nm,'|',n,'|',r[:7],len(r))
             if D: pg.screenshot(path=f'{D}/{nm[-5:].strip()}-{n}.png')
         for t in range(pg.locator('.steps button').count()): pg.locator('.steps button').nth(t).click(); look(f'создание {t}')
-        pg.fill('#hero-name','Константин Вели'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.evaluate(SETUP,'mage'); look('город')
+        pg.click('.steps >> text=Герой'); pg.fill('#hero-name','Константин Вели'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.evaluate(SETUP,'mage'); look('город')
         for pn in ('bag','hero','smith','alchemy','tavern','hearth','guild','clan','map','stars','post','craft','beasts','dummy','tackle','journal'):
             pg.evaluate("id=>__game.set({panel:{id}})",pn); look(pn)
             if pn=='bag': pg.locator('.mats button').first.click(); look('bag-материал'); pg.locator('.grid .slot').first.click(); look('bag-вещь')
@@ -34,10 +34,10 @@ with sync_playwright() as p:
                 for t in range(5): pg.locator('.tabs button').nth(t).click(); look(f'craft{t}'); pg.locator('.recipes button').last.click(); look(f'craft{t}-рецепт'); pg.click('.row >> text=Назад')
             if pn=='journal':
                 for t in range(5): pg.locator('.marks button').nth(t).click(); look(f'летопись{t}')
-                pg.locator('.marks button').nth(0).click(); pg.select_option('#grp','done'); look('летопись-совершённые'); pg.select_option('#grp','war'); look('летопись-бои')
-                pg.locator('.marks button').nth(1).click()
+                pg.locator('.marks button').nth(1).click(); pg.select_option('#grp','done'); look('летопись-совершённые'); pg.select_option('#grp','war'); look('летопись-бои')
+                pg.locator('.marks button').nth(2).click()
                 for w in ('lake','town','lava','glow','junk'): pg.select_option('#wtr',w); pg.locator('.shelf button').nth(1).click(); look('рыба '+w)
-                pg.locator('.marks button').nth(3).click()
+                pg.locator('.marks button').nth(4).click()
                 for t in range(7): pg.locator('.tabs.four button').nth(t).click(); pg.locator('.rack button').first.click(); look(f'снаряжение{t}')
             if pn=='beasts':
                 for t in range(7): pg.select_option('#reg',str(t)); look(f'beasts{t}')

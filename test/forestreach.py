@@ -2,7 +2,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':900,'height':600}); q.on('pageerror',lambda e:print('ERR',e.stack[:500]))
-    q.goto('http://localhost:5173/'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate'); q.wait_for_timeout(1000)
+    q.goto('http://localhost:5173/'); q.wait_for_selector('form.create',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate'); q.wait_for_timeout(1000)
     q.evaluate("()=>{__game.G.hero.lvl=8;__game.G.hero.field=1;return __game.travel('forest')}"); q.wait_for_function("()=>__game.S.loc==='forest'&&!__game.S.fade",timeout=90000)
     r=q.evaluate("""()=>{const W=__game.G.W,S=.5,X0=-76,Z0=-100,NX=306,NZ=420,seen=new Uint8Array(NX*NZ),Q=[],k=(x,z)=>Math.round((z-Z0)/S)*NX+Math.round((x-X0)/S)
       const go=(x,z)=>{const i=k(x,z);if(seen[i])return;seen[i]=1;Q.push(i)};go(0,100)

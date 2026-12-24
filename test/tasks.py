@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 OUT=sys.argv[1] if len(sys.argv)>1 else None
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); q=br.new_page(viewport={'width':390,'height':844}); err=[]; q.on('pageerror',lambda e:err.append(e.stack[:600]))
-    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .cta'); q.wait_for_selector('.plate',timeout=60000)
+    q.goto('http://localhost:5173/?shot'); q.wait_for_selector('#hero-name',timeout=60000); q.fill('#hero-name','Павло'); q.click('.go .skip'); q.wait_for_selector('.plate',timeout=60000)
     q.evaluate("""async()=>{const g=__game;g.dbg.stop();const h=g.G.hero;Object.assign(h,{lvl:16,intro:9,field:1,garden:{at:1,end:'spare'},sea:{port:1},seen:['port']});window.GU=await import('/src/game/guide.js');window.TL=await import('/src/game/tales.js');const s=()=>({i:0,k:0,seen:[]});h.tales={day:s(),mill:s(),relics:s(),g_door:s(),p_nail:s()};g.G.fast=true;window.sim=t=>{for(let i=0;i<t/.05;i++){for(const m of g.G.mobs||[])m.calm=99;g.dbg.tick(.05)}}}""")
     for loc in ['town','in_guild','forest','field','garden','port']:
         q.evaluate("async loc=>{const g=__game;if(g.S.loc!==loc)await g.travel(loc);g.set({tip:null,toasts:[],news:null,hero:{...g.G.hero}});sim(4)}",loc); assert q.evaluate("()=>__game.S.loc")==loc

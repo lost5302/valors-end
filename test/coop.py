@@ -6,7 +6,7 @@ PLAY="""async stop=>{const {G,S,act}=__game,w=ms=>new Promise(r=>setTimeout(r,ms
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=br.new_context(viewport={'width':390,'height':760})
     def page(n,cls):
-        q=c.new_page(); q.on('pageerror',lambda e:print('ERR',n,e.stack[:700])); q.on('console',lambda m:'coop' in m.text and print('C',n,m.text[:400])); q.goto(U); q.evaluate("()=>{localStorage.removeItem('ashbones:hero');localStorage.removeItem('ashbones:alts')}"); q.reload(); q.wait_for_selector('form.create',timeout=T); q.fill('#hero-name',n); q.click(f'.classes button:has-text("{cls}")'); q.click('.go .cta'); q.wait_for_selector('.plate')
+        q=c.new_page(); q.on('pageerror',lambda e:print('ERR',n,e.stack[:700])); q.on('console',lambda m:'coop' in m.text and print('C',n,m.text[:400])); q.goto(U); q.evaluate("()=>{localStorage.removeItem('ashbones:hero');localStorage.removeItem('ashbones:alts')}"); q.reload(); q.wait_for_selector('form.create',timeout=T); q.fill('#hero-name',n); q.click(f'.classes button:has-text("{cls}")'); q.click('.go .skip'); q.wait_for_selector('.plate')
         q.evaluate("()=>{const g=__game;g.dbg.stop();g.G.fast=true;g.G.hero.lvl=8;g.G.hero.field=1;g.G.hero.hp=300;g.G.hero.seen=['in:castle','in:mine','in:clock','in:dragon'];window.__calm=1;window.__t=setInterval(()=>{for(let i=0;i<3;i++)g.dbg.tick(.04);if(window.__calm)g.G.mobs.forEach(m=>m.calm=9)},40)}"); return q
     P=[page('Павло','Воин'),page('Друг','Жрец'),page('Третий','Следопыт')]; a,b,t3=P
     pid=a.evaluate("async()=>(await import('/src/game/party.js')).create()")

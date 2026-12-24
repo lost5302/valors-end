@@ -4,7 +4,7 @@ import sys
 phone = 'phone' in sys.argv; sfx = '_p' if phone else ''
 P = sync_playwright().start(); B = P.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 q = B.new_page(**({'viewport': {'width': 390, 'height': 760}, 'is_mobile': True, 'has_touch': True} if phone else {'viewport': {'width': 1100, 'height': 680}})); err = []; q.on('pageerror', lambda e: err.append((e.stack or str(e))[:400])); q.on('console', lambda m: m.type == 'error' and err.append(m.text[:300]))
-q.goto('http://localhost:5173/?lock&shot'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .cta'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
+q.goto('http://localhost:5173/?lock&shot'); q.wait_for_selector('#hero-name', timeout=60000); q.fill('#hero-name', 'Павло'); q.click('.go .skip'); q.wait_for_selector('.plate', timeout=60000); q.wait_for_timeout(500)
 q.evaluate("()=>{const g=__game,h=g.G.hero;h.intro=9;h.lvl=12;h.hp=300;h.field=1;h.garden={at:1,end:'spare'};h.sea={port:1};h.seen=['port'];g.dbg.stop();window.nap=n=>new Promise(r=>setTimeout(r,n||0));window.sim=async(t,d=.03)=>{for(let i=0;i<t/d;i++){g.dbg.tick(d);if(i%6==0)await nap()}};document.head.insertAdjacentHTML('beforeend','<style>.toasts,.coach{display:none!important}</style>')}")
 def snap(n): q.evaluate("()=>{__game.dbg.draw();__game.dbg.draw()}"); q.wait_for_timeout(120); q.screenshot(path=f'/tmp/lock_{n}{sfx}.jpg', type='jpeg', quality=85)
 def open_at(loc, i=0):

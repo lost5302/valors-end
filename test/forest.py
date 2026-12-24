@@ -22,7 +22,7 @@ QUEST='''async()=>{ const {G,S,dbg,act,set}=__game, TL=await import('/src/game/t
 SHOT='''async([x,z])=>{const {G,S,dbg,set}=__game; set({toasts:[]}); for(const m of G.mobs)m.calm=99; G.pos.set(x,0,z); for(let i=0;i<70;i++)dbg.tick(.05); if(S.battle)return 'бой'; dbg.draw(); return S.zone?.n+' '+dbg.ren().info.render.triangles+' тр, '+dbg.ren().info.render.calls+' вызовов'}'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); pg=b.new_page(viewport={'width':1100,'height':640}); pg.on('pageerror',lambda e:print('ERR',e.stack[:600])); pg.on('console',lambda m:m.type=='error' and print('CON',m.text[:300]))
-    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .cta'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
+    pg.goto('http://localhost:5173/'); pg.wait_for_selector('form.create',timeout=30000); pg.fill('#hero-name','Тест'); pg.click('.go .skip'); pg.wait_for_selector('.plate'); pg.wait_for_timeout(500)
     for k,v in pg.evaluate(JS).items(): print(k,v)
     if len(sys.argv)>1:
         for n,c in {'1gate':(0,100),'2bridge':(4,71),'3mill':(26,60),'4lake':(-49,76),'5meadow':(-50,30),'6oak':(3,19),'7wolf':(38,29),'8den':(68,9),'9spider':(-60,-45),'10swamp':(56,-30),'11campgate':(0,-34),'12camp':(0,-55),'13portal':(-35,-91)}.items():
