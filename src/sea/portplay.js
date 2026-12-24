@@ -17,6 +17,8 @@ export const look = h => ({ ...DEF, ...h?.sea?.ship, up: { ...h?.sea?.ship?.up }
 export const shipName = h => look(h).name || DEF.name
 // ─── Улучшения корабля ───
 export const UPS = { hull: ['Корпус', 'Крепче борта', '+20 прочности', { iron: 4, shell: 3 }], guns: ['Пушки', 'Тяжелее залп', '+15% урона', { iron: 5, oldcoin: 4 }], sails: ['Паруса', 'Быстрее ход', '+7% скорости', { silk: 5, oldcoin: 3 }] }
+// что появится на корабле с каждым уровнем
+export const UPLOOK = { hull: ['светлый пояс досок с нагелями', 'железные обручи с заклёпками', 'стальные листы и золочёный планширь'], guns: ['медные ободы портов и красные крышки', 'вертлюжные пушки на бортах и ядра в стойках', 'погонные пушки на носу и порох с фитилём'], sails: ['вымпелы на верхушках мачт', 'лисели на выстрелах по бокам', 'верхние паруса и большой флаг с золотым марсом'] }
 export const upCost = (k, lv) => ({ gold: 350 * (lv + 1) * (lv + 1) + 150, mats: Object.fromEntries(Object.entries(UPS[k][3]).map(([m, n]) => [m, n * (lv + 1)])) })
 export function upgrade(k) { const h = G.hero, q = look(h), lv = q.up[k] || 0; if (lv >= 3) return; const c = upCost(k, lv); if (h.gold < c.gold || Object.entries(c.mats).some(([m, n]) => L.count(h, m) < n)) return toast('Не хватает золота или материалов', 'warn'); h.gold -= c.gold; for (const [m, n] of Object.entries(c.mats)) L.add(h, m, -n); q.up[k] = lv + 1; paint(q); sfx('level'); toast(`${UPS[k][0]}: уровень ${lv + 1}`, 'good', 'star') }
 export function paint(o) { const h = G.hero; (h.sea ||= {}).ship = { ...look(h), ...o }; E.commit() }
