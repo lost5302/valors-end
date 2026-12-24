@@ -9,6 +9,7 @@ import { makeFolk } from './folk.js'
 import { TOWNSFOLK, STANDING, INSIDE } from './talk.js'
 import { icon } from './sprites.js'
 import { building } from './kit.js'
+import { soften, HDON } from './detail.js'
 
 export const T = 2 // размер клетки подземелья в метрах
 export const rng = s => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
@@ -39,6 +40,13 @@ export function paintStones(g, r, x0, y0, w, h, pal, gap, mask) {
     px(g, hx(gap, .78), x, y, 8, 6); px(g, hx(c, k, wr), x, y, W, H); px(g, hx(c, k * 1.24, wr + 5), x, y, W - 1, 1); px(g, hx(c, k * 1.1, wr), x, y + 1, 1, H - 2); px(g, hx(c, k * .68, wr - 6), x + 1, y + H - 1, W - 1, 1); px(g, hx(c, k * .8, wr - 4), x + W - 1, y + 1, 1, H - 1)
     if (r() < .5) px(g, hx(c, k * (r() < .5 ? .86 : 1.1), wr), x + 1 + r() * 3, y + 1 + r() * 2, 2 + r() * 2, 1); if (r() < .13) { px(g, hx(c, k * .5), x + 2, y + 1); px(g, hx(c, k * .5), x + 3, y + 2); px(g, hx(c, k * .5), x + 3, y + 3) } if (r() < .12) px(g, hx(gap, .5), x + (r() < .5 ? 0 : W - 1), y + (r() < .5 ? 0 : H - 1)); if (big < .36 && r() < .5) { px(g, '#3f4c34', x + r() * 5, y + 5, 2 + r() * 3, 1); if (r() < .4) px(g, '#52603c', x + r() * 4, y + 4, 2, 1) }
   }
+}
+// под HD-фактуру: только цвет и крупные пятна, рисунок камней даёт шейдер
+function paintFlat(g, r, x0, y0, w, h, pal, gap, mask) {
+  const P = pal.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]), img = g.getImageData(x0, y0, w, h), D = img.data
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (mask && !mask(x0 + x, y0 + y)) continue; const big = SN((x0 + x) * .012, (y0 + y) * .016), m = SN((x0 + x) * .03 + 60, (y0 + y) * .03) * (P.length - 1), i0 = Math.floor(m), f = m - i0, A = P[i0], B = P[Math.min(P.length - 1, i0 + 1)], k = .86 + big * .28, o = (y * w + x) * 4
+    for (let c = 0; c < 3; c++) D[o + c] = Math.min(255, (A[c] + (B[c] - A[c]) * f) * k) }
+  g.putImageData(img, x0, y0)
 }
 function paintGrass(g, r, w, h, pal) {
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const b = SN(x * .035, y * .035), m = SN(x * .16 + 30, y * .2), k = Math.max(0, Math.min(3, ((b * .6 + m * .5 + r() * .12 - .2) * 4.6) | 0)); px(g, hx(pal[k], .86 + b * .34, (b - .5) * 22), x, y, 2, 2) }
@@ -106,7 +114,7 @@ export function base(name, title) {
   return W
 }
 export function ground(W, w, h, ppu, paint) {
-  const c = cv(w * ppu, h * ppu, paint), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ map: tex(c) })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; W.add(m); W.groundCanvas = c; return m
+  const c = soften(cv(w * ppu, h * ppu, paint), Math.max(1, Math.round(ppu / 9))), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ map: tex(c) })); if (W.inside) m.material.userData.hdKind = 'floor'; m.rotation.x = -Math.PI / 2; m.receiveShadow = true; W.add(m); W.groundCanvas = c; return m
 }
 export const boxM = (w, h, d, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.castShadow = m.receiveShadow = true; return m }
 export function wallMat(w, h, pal = P.stone) { return lam({ map: tex(brick(pal, '#2b2530'), [Math.max(1, w / 2), Math.max(1, h / 2)]) }) }
@@ -147,7 +155,7 @@ export function buildTown() {
     const w = Math.sin(x * 1.7) * .2 + Math.cos(z * 2.1) * .2
     return Math.hypot(x, z) < 7.6 + w || (Math.abs(x) < 1.9 + w && z < 0) || (Math.abs(z + 3.9) < 1.3 + w && Math.abs(x) < 13) || (Math.abs(z - 9.1) < 1.3 + w && Math.abs(x) < 14) || (Math.abs(Math.abs(x) - 4.5) < 1.2 + w && z > 4 && z < 9) ||
       (Math.abs(x) < 2.7 + w && z > 9 && z < 53) || [24.9, 35].some(q => Math.abs(z - q) < 1.4 + w && Math.abs(x) < 18) || (Math.abs(z - 47.4) < 2.1 + w && Math.abs(x) < 18) || Math.hypot(x, z - 35) < 4.4 + w || (Math.hypot(x - 11.5, (z - 41.6) * 1.15) < 4.2 + w * .5) }
-  const gr = ground(W, SX, SZ, 16, (g, w, h) => { paintGrass(g, r, w, h, P.grass); const toW = (x, y) => road(x / 16 - SX / 2, y / 16 - SZ / 2 + Z0); paintStones(g, r, 0, 0, w, h, P.stone, '#39323f', toW)
+  const gr = ground(W, SX, SZ, 16, (g, w, h) => { paintGrass(g, r, w, h, P.grass); const toW = (x, y) => road(x / 16 - SX / 2, y / 16 - SZ / 2 + Z0); paintStones(g, r, 0, 0, w, h, P.stone, '#39323f', toW); if (HDON()) paintFlat(g, r, 0, 0, w, h, P.stone, '#39323f', toW)
     g.save(); g.beginPath(); g.ellipse((11.5 + SX / 2) * 16, (41.6 + SZ / 2 - Z0) * 16, 58, 50, 0, 0, 7); g.clip(); paintGrass(g, r, w, h, ['#8a704e', '#947a56', '#7e6646', '#9c825e']); g.restore() }); gr.position.z = Z0
   // фонтан
   const st = lam({ map: tex(brick(P.stone, '#2b2530'), [8, 1]) }), top = lam({ color: '#7c7284' }), F = new THREE.Group()

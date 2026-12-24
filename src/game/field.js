@@ -2,6 +2,7 @@
 // Карта одинакова у всех. Собрана теми же кубиками, что и лес, и рисуется участками.
 import { kindle, sights, huts } from './kindle.js'
 import * as THREE from 'three'
+import { soften } from './detail.js'
 import { base, cv, tex, lam, px, rng, glow, flame, boxM, wallMat, lantern, leafTex, roam, skinTex } from './world.js'
 import { Chunks, TREE, UNDER, segD, crow } from './forest.js'
 import { land, dashes, noise, waterMesh, shore } from './foliage.js'
@@ -78,7 +79,7 @@ export function buildField(hero) {
     return [c, k]
   }, 63)
   const gc = cv(gw, gh, g => { g.putImageData(img, 0, 0); dashes(g, 46000, r, gw, gh, (x, y) => { const X = x / PX - HX, Y = y / PX - HZ; if (f.water(X, Y) < .6 || Math.hypot((X - PITC[0]) * .82, Y - PITC[1]) < PITC[2]) return null; const zn = f.zone(X, Y), q = r(); return q < .36 ? '#0000002e' : q < .54 ? '#ffffff14' : zn === 'heart' ? pick(['#8a7a5a', '#6a3a34', '#3a322a', '#9a8a60']) : zn === 'olkh' ? pick(['#1a1614', '#6a4a34', '#2a2420']) : zn === 'black' ? pick(['#4a4078', '#34345a']) : pick(['#7a7050', '#8a7c5c', '#544a3a', '#6a6a44']) }) })
-  const gm = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), lam({ map: tex(gc) })); gm.rotation.x = -Math.PI / 2; gm.receiveShadow = true; W.add(gm); const far = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), lam({ color: '#3a3230' })); far.rotation.x = -Math.PI / 2; W.add(far, 0, -.06, 0)
+  const gm = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), lam({ map: tex(soften(gc, 2)) })); gm.rotation.x = -Math.PI / 2; gm.receiveShadow = true; W.add(gm); const far = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), lam({ color: '#3a3230' })); far.rotation.x = -Math.PI / 2; W.add(far, 0, -.06, 0)
   { const w = waterMesh(f.water, [-HX, 12, 26, HZ], { deep: '#262c34', mid: '#4c555e', light: '#8f969c', foam: '#cfc6bc', glow: '#12100f', speed: .4 }); W.add(w); W.anim.push(t => w.userData.tick(t)); shore(f.water, [-HX + 2, 11, 27, HZ - 4], r, (x, z) => f.road(x, z) > .5 && !CROSS.some(c => Math.abs(x - c[0]) < c[2] + 1 && Math.abs(z - c[1]) < c[3] + 1), (x, z, yaw) => { const h = .35 + r() * .8, s = 1 + r() * .7, a = at(x, z, yaw + r() * .5, 1, false); a(r() < .5 ? 'slab' : 'slab2', 0, h * .34, 0, 1.2 * s, h, .9 * s, shade(pick(['#6c6460', '#7a6e62', '#5f5a60']), .85 + r() * .3), 0, 0, (r() - .5) * .12) }) }
   // ── строительные помощники ──
   const brick = ['#7a7482', '#6c6674', '#867f8e', '#5f5966'], black = ['#3a3236', '#443a3e', '#302a2e', '#4e4246']

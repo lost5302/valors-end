@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import * as IN from './intro.js'
-import { detailAll, DETAIL } from './detail.js'
+import { detailAll, DETAIL, loadHD, TEX_PX } from './detail.js'
 import { S, set, toast } from '../store.js'
 import { sfx, buzz } from '../sfx.js'
 import * as R from './rules.js'
@@ -78,6 +78,7 @@ export function mount(canvas, labels) {
   lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit, scene, hemi, sun }); ACT.init({ E, G, sparks }); ATM.init(scene); GUIDE.init(G, scene); fx = new Effects(scene); trails = new Trails(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = {}
   addEventListener('resize', resize); resize()
+  if (!TEX_PX) loadHD(`${import.meta.env.BASE_URL}tex/hd.png`, ren.capabilities.getMaxAnisotropy()).then(t => { if (t && !TEX_PX) DETAIL.uHD.value = DETAIL.uLit.value })
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
   // камера фиксирована: жесты и колесо ничего не вращают
   canvas.addEventListener('contextmenu', e => e.preventDefault())
@@ -219,12 +220,12 @@ let secT = 0, beat = 0, boardT = 5, slow = 0, frames = 0, quality = 1
 // видеокарта выключена в браузере: рисует процессор, поэтому сразу облегчаем картинку
 export let soft = false; let fast = false
 export let gfx = (() => { try { return localStorage.getItem('valor:gfx') || 'auto' } catch { return 'auto' } })()
-export function setGfx(v, quiet) { gfx = v; fast = false; if (!quiet) try { localStorage.setItem('valor:gfx', v) } catch { } quality = v === 'low' ? .75 : 1; DETAIL.uLit.value = DETAIL.uRel.value = v === 'low' || /nofx/.test(location.search) ? 0 : 1; slow = frames = 0; shadows(v !== 'low'); post?.level(v !== 'low'); if (root && cam) resize() }
+export function setGfx(v, quiet) { gfx = v; fast = false; if (!quiet) try { localStorage.setItem('valor:gfx', v) } catch { } quality = v === 'low' ? .75 : 1; DETAIL.uLit.value = DETAIL.uRel.value = v === 'low' || /nofx/.test(location.search) ? 0 : 1; DETAIL.uHD.value = DETAIL.uHT.value && !TEX_PX ? DETAIL.uLit.value : 0; slow = frames = 0; shadows(v !== 'low'); post?.level(v !== 'low'); if (root && cam) resize() }
 function shadows(on) { if (!ren || ren.shadowMap.enabled === on) return; ren.shadowMap.enabled = on; scene?.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true }) }
 function adapt(dt) {
   if (gfx !== 'auto' || fast || S.fade) return
   if (dt > .3) return; slow += dt; if (++frames < 90 && slow < 2.2) return; const avg = slow / frames; slow = frames = 0
-  if (avg > .026 && quality > .5) { quality -= .25; post.level(false); DETAIL.uLit.value = DETAIL.uRel.value = quality > .6 ? 1 : 0; if (quality <= .5) shadows(false); resize() }
+  if (avg > .026 && quality > .5) { quality -= .25; post.level(false); DETAIL.uLit.value = DETAIL.uRel.value = quality > .6 ? 1 : 0; DETAIL.uHD.value = DETAIL.uHT.value && !TEX_PX ? DETAIL.uLit.value : 0; if (quality <= .5) shadows(false); resize() }
 }
 // оружие живёт в руке: частицы поднимаются, капают или мерцают вокруг клинка
 const AURA_MODE = { rise: { v: .25, up: 1.3, g: -1.2, size: .055, life: .9 }, drip: { v: .1, up: 0, g: 5, size: .05, life: .7 }, twinkle: { v: .12, up: .2, g: .3, size: .045, life: .6 }, snow: { v: .2, up: .1, g: .8, size: .045, life: 1 }, orbit: { v: .6, up: .5, g: -.4, size: .05, life: .8 }, wisp: { v: .35, up: 1, g: -.8, size: .06, life: 1.1 }, rings: { v: .5, up: .6, g: -.2, size: .05, life: .9 }, zap: { v: 2.4, up: .8, g: 0, size: .035, life: .14 }, petal: { v: .3, up: .3, g: 1.4, size: .05, life: 1.3 } }

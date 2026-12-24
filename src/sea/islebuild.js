@@ -1,6 +1,7 @@
 // Остров, по которому ходят ногами. Берег, прибой, растения и мелочи общие для всех; у каждого острова своё сердце (функции SET).
 import { SMALL2, WONDERS } from './wonders.js'
 import * as THREE from 'three'
+import { soften } from '../game/detail.js'
 import { base, cv, tex, lam, px, rng, glow, boxM, flame } from '../game/world.js'
 import { Chunks, TREE, UNDER } from '../game/forest.js'
 import { noise } from '../game/foliage.js'
@@ -92,7 +93,7 @@ export function* isleSteps(name, hero) {
         for (let i = 0; i < gw * gh * 1.5; i++) { const wx = (r() - .5) * gw, wz = (r() - .5) * gh, d = edge(wx, wz); if (d < .6) continue; const L = d < 3.4 ? T.beach : d < 9 ? T.mid : T.high, q = r(); px(g, q < .4 ? '#00000022' : q < .55 ? '#ffffff28' : shade(pick(L), q < .8 ? .86 : 1.12), X(wx), Z(wz), 2 + r() * 5, 1 + r() * 2) }
       }
       SET[id]?.paint?.({ ...ctx, g, X, Z, PP }) })
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), lam({ map: tex(c), transparent: true })); m.rotation.x = -PI / 2; m.receiveShadow = true; m.renderOrder = 0; W.add(m); W.groundCanvas = c; W.gsize = [gw, gh] }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), lam({ map: tex(soften(c)), transparent: true })); m.material.userData.ground = 1; if (T.plank) m.material.userData.hdKind = 'floor'; m.rotation.x = -PI / 2; m.receiveShadow = true; m.renderOrder = 0; W.add(m); W.groundCanvas = c; W.gsize = [gw, gh] }
   if (abyss) { const f = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), lam({ color: '#143040' })); f.rotation.x = -PI / 2; f.receiveShadow = true; W.add(f, 0, -.06, 0) }
   yield
   // ─── Море вокруг ───

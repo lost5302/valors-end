@@ -5,6 +5,7 @@ import { seaPier } from '../sea/pier.js'
 import { kindle, sights, huts } from './kindle.js'
 import { foliage, land, dashes, noise, waterMesh, shore } from './foliage.js'
 import * as THREE from 'three'
+import { soften } from './detail.js'
 import { base, cv, tex, lam, px, rng, glow, flame, portal, boxM, wallMat, lantern, leafTex, roam, TREES } from './world.js'
 import { shade, prop } from './voxel.js'
 import { makeFolk } from './folk.js'
@@ -122,7 +123,7 @@ export function buildForest(hero) {
     return [c, k]
   }, 41)
   const gc = cv(gw, gh, g => { g.putImageData(img, 0, 0); dashes(g, 42000, r, gw, gh, (x, y) => { const X = x / PX - HX, Z = y / PX - HZ; if (f.water(X, Z) < .6) return null; const zn = f.zone(X, Z), rd = f.road(X, Z) < 0, q = r(); if (rd) return q < .5 ? '#83705a' : '#43372d'; return q < .34 ? '#0000002e' : q < .5 ? '#ffffff12' : zn === 'burnt' ? pick(['#7a3a2c', '#4a3a40']) : zn === 'spider' ? pick(['#5f5570', '#4c4358']) : zn === 'wolf' ? pick(['#4a5a44', '#3c5a50', '#5a4630']) : pick(['#7a6a34', '#56703c', '#8a5a34', '#6f7f48', '#4a6a44']) }) })
-  const gm = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), lam({ map: tex(gc) })); gm.rotation.x = -Math.PI / 2; gm.receiveShadow = true; W.add(gm); const far = new THREE.Mesh(new THREE.PlaneGeometry(420, 460), lam({ color: '#1c2c28' })); far.rotation.x = -Math.PI / 2; W.add(far, 0, -.06, 0)
+  const gm = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), lam({ map: tex(soften(gc, 2)) })); gm.rotation.x = -Math.PI / 2; gm.receiveShadow = true; W.add(gm); const far = new THREE.Mesh(new THREE.PlaneGeometry(420, 460), lam({ color: '#1c2c28' })); far.rotation.x = -Math.PI / 2; W.add(far, 0, -.06, 0)
   // ── вода ──
   { const riv = waterMesh(f.water, [-HX, HX, 40, 84], { deep: '#16323e', mid: '#2f5f6c', light: '#7fa8b4', foam: '#d4e2e0', glow: '#0a171c', speed: .62 }), bog = waterMesh(f.water, [0, HX, -92, -12], { deep: '#1c2a1a', mid: '#3c4c2a', light: '#73804a', foam: '#8f9a5c', glow: '#0a1208', speed: .1, foamy: .55 }); W.add(riv); W.add(bog); W.anim.push(t => { riv.userData.tick(t); bog.userData.tick(t) }) }
 

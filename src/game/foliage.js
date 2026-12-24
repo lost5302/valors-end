@@ -1,7 +1,7 @@
 // Живопись природы: кроны подушками, ели ярусами, гранёные скалы, папоротники, пучки травы, вода и земля мазками.
 // Каждая форма единичного размера, участок растягивает и красит её. Форма и мазки — со скриншота автора, тона — наши, приглушённые.
 import * as THREE from 'three'
-import { DETAIL, markWater, CAUSTIC } from './detail.js'
+import { DETAIL, markWater, CAUSTIC, HDON } from './detail.js'
 const rnd = s => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 // гладкий шум с периодом 256: по нему ложатся пятна травы, мох, глубина
 export const noise = seed => { const r = rnd(seed), t = Float32Array.from({ length: 65536 }, r), s = k => k * k * (3 - 2 * k); return (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = s(x - i), b = s(y - j), q = (p, o) => t[((o & 255) << 8) | (p & 255)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b } }
@@ -51,6 +51,8 @@ export function foliage() {
   const block = pic(32, 32, px => { const q = rnd(21); px(gray(.8), 0, 0, 32, 32); for (let i = 0; i < 90; i++) px(gray(.66 + q() * .3), q() * 32, q() * 32, 3 + q() * 8, 1 + (q() * 2 | 0)); for (let i = 0; i < 7; i++) px(gray(.64), q() * 28, q() * 30, 3 + q() * 5, 1); px(gray(1), 0, 0, 32, 2); px(gray(.92), 0, 0, 2, 32); px(gray(.56), 0, 30, 32, 2); px(gray(.62), 30, 0, 2, 32); for (const [x, y] of [[0, 0], [29, 1], [1, 28], [28, 29]]) px(gray(.6 + q() * .2), x, y, 3, 2) })
   const solid = pic(16, 16, px => { const q = rnd(3); px(gray(.95), 0, 0, 16, 16); for (let i = 0; i < 26; i++) px(gray(.84 + q() * .16), q() * 16, q() * 16, 2 + q() * 4, 1); px(gray(1), 0, 0, 16, 1); px(gray(.74), 0, 15, 16, 1); px(gray(.82), 15, 0, 1, 16) })
   const pm = M(dabs), rm = M(stone), gm = M(blades, A), sway = (m, k) => (m.userData.sway = k, m); sway(pm, .035); sway(gm, .09)
+  // при HD-фактурах кроны, кора и камни сглажены: без пиксельной лесенки, рельеф и мелочь даёт шейдер
+  if (HDON()) for (const t of [dabs, edge, scale, bark, stone, frond, blades, block, solid]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true }
   return (kit = { tex: { block, solid, stone, dabs }, geo: { pad: pad(3), pad2: pad(17), fringe: fringe(5), skirt: skirt(2), skirt2: skirt(12), trunk: trunk(), rock: rock(4), rock2: rock(15), slab: rock(7, 1), slab2: rock(23, 1), fern: fern(6), tuft: tuft() },
     mat: { pad: pm, pad2: pm, fringe: sway(M(edge, A), .04), skirt: sway(M(scale, A), .025), skirt2: sway(M(scale, A), .025), trunk: M(bark), rock: rm, rock2: rm, slab: rm, slab2: rm, fern: sway(M(frond, A), .07), tuft: gm }, noShadow: new Set(['tuft', 'glow', 'grass', 'fringe']) })
 }
@@ -63,7 +65,8 @@ export function land(w, h, PX, HX, HZ, at, seed = 5) {
   return img
 }
 // короткие мазки поверх: стебли, листья, камешки
-export function dashes(g, n, r, W, H, cols) { for (let i = 0; i < n; i++) { const x = r() * W | 0, y = r() * H | 0, c = cols(x, y); if (!c) continue; g.fillStyle = c; const d = r(); if (d < .4) { g.fillRect(x, y, 2, 1); g.fillRect(x + 1, y - 1, 1, 1) } else if (d < .75) { g.fillRect(x, y, 1, 3); g.fillRect(x + 1, y - 1, 1, 2) } else g.fillRect(x, y, 3, 1) } }
+// при HD-фактурах мазки не рисуем, но случайные числа тратим так же: мир у всех игроков расставлен одинаково
+export function dashes(g0, n, r, W, H, cols) { const g = HDON() ? { fillRect() { } } : g0; for (let i = 0; i < n; i++) { const x = r() * W | 0, y = r() * H | 0, c = cols(x, y); if (!c) continue; g.fillStyle = c; const d = r(); if (d < .4) { g.fillRect(x, y, 2, 1); g.fillRect(x + 1, y - 1, 1, 1) } else if (d < .75) { g.fillRect(x, y, 1, 3); g.fillRect(x + 1, y - 1, 1, 2) } else g.fillRect(x, y, 3, 1) } }
 
 // ─── Вода ───  сетка по берегу; глубина в вершинах, рисунок и пена считаются в шейдере по пикселям 11 см
 export function waterMesh(f, box, o) {
@@ -71,13 +74,13 @@ export function waterMesh(f, box, o) {
   for (let i = 0; x0 + (i + 1) * S <= x1; i++) for (let j = 0; z0 + (j + 1) * S <= z1; j++) { const x = x0 + (i + .5) * S, z = z0 + (j + .5) * S; if (f(x, z) > .5 || o.skip?.(x, z)) continue; const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1); idx.push(a, c, b, a, d, c) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aDep', new THREE.Float32BufferAttribute(dep, 1)); g.setIndex(idx)
   const m = new THREE.MeshLambertMaterial({ transparent: true, emissive: o.glow || '#0a1a20' }), u = { uT: { value: 0 }, uA: { value: new THREE.Color(o.deep) }, uB: { value: new THREE.Color(o.mid) }, uC: { value: new THREE.Color(o.light) }, uF: { value: new THREE.Color(o.foam) }, uS: { value: o.speed ?? .6 }, uW: { value: o.foamy ?? 1 }, uO: { value: 1 } }
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uLit = DETAIL.uLit; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aDep;varying float vDep;varying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDep=aDep;vP=position.xz;')
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uLit = DETAIL.uLit; s.uniforms.uHD = DETAIL.uHD; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aDep;varying float vDep;varying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDep=aDep;vP=position.xz;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vDep;varying vec2 vP;uniform float uT,uS,uW,uO,uLit;uniform vec3 uA,uB,uC,uF;
+varying float vDep;varying vec2 vP;uniform float uT,uS,uW,uO,uLit,uHD;uniform vec3 uA,uB,uC,uF;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 ${CAUSTIC}`).replace('#include <map_fragment>', `
- vec2 q=(floor(vP*9.)+.5)/9.;float T=floor(uT*8.)/8.*uS,wob=(vn(q*1.7)-.5)*.34,d=vDep+wob*.6;if(d>.02)discard;
+ vec2 q=mix((floor(vP*9.)+.5)/9.,vP,uHD);float T=mix(floor(uT*8.)/8.,uT,uHD)*uS,wob=(vn(q*1.7)-.5)*.34,d=vDep+wob*.6;if(d>.02)discard;
  vec2 fl=vec2(q.x-T*1.5,q.y+sin(q.x*.35)*.5);float a=vn(fl*vec2(.5,.95)),b=vn(fl*vec2(1.6,3.1)+7.),c2=vn(vec2(q.x*.8-T*2.2,q.y*2.6)+21.);
  vec3 col=mix(uB,uA,smoothstep(-.2,-1.7,d+(b-.5)*.8));col*=.84+.3*floor(a*4.)/3.;
  float lt=smoothstep(.6,.64,a*.62+b*.4);col=mix(col,uC,lt*.5);col=mix(col,uC*1.25,step(.83,c2)*step(.5,b)*.55);

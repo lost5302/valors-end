@@ -2,20 +2,20 @@
 import * as THREE from 'three'
 import { voxMat } from './voxel.js'
 const C = new THREE.Color(), O = new THREE.Object3D(), V = new THREE.Vector3(), N = new THREE.Vector3(), NM = new THREE.Matrix3()
-export const buildMat = voxMat(.08)
+export const buildMat = voxMat(.08, true)
 const rnd = s => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-const CUBE = (() => { const g = new THREE.BoxGeometry(1, 1, 1); return { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array } })()
+const CUBE = (() => { const g = new THREE.BoxGeometry(1, 1, 1); return { p: g.attributes.position.array, n: g.attributes.normal.array, uv: g.attributes.uv.array, i: g.index.array } })()
 // b(x, низ, z, ширина, высота, глубина, цвет, { rx, ry, rz, glow, n })
 function kit(seed = 1) {
-  const pos = [], nor = [], col = [], em = [], idx = [], r = rnd(seed)
+  const pos = [], nor = [], col = [], em = [], bev = [], idx = [], r = rnd(seed)
   const K = {
     r, pick: a => a[(r() * a.length) | 0],
     b(x, y, z, w, h, d, c, o = {}) {
       O.position.set(x, y + h / 2, z); O.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); O.scale.set(w, h, d); O.updateMatrix(); NM.getNormalMatrix(O.matrix); const s = pos.length / 3, k = o.glow ? 1 : 1 - (o.n ?? .12) / 2 + r() * (o.n ?? .12); C.set(c)
-      for (let i = 0; i < 24; i++) { V.fromArray(CUBE.p, i * 3).applyMatrix4(O.matrix); N.fromArray(CUBE.n, i * 3).applyMatrix3(NM).normalize(); pos.push(V.x, V.y, V.z); nor.push(N.x, N.y, N.z); const q = o.glow ? 1 : .86 + .14 * (N.y > .5 ? 1.15 : CUBE.p[i * 3 + 1] > 0 ? 1 : .1); col.push(C.r * k * q, C.g * k * q, C.b * k * q); em.push(o.glow ? 1 : 0) }
+      for (let i = 0; i < 24; i++) { V.fromArray(CUBE.p, i * 3).applyMatrix4(O.matrix); N.fromArray(CUBE.n, i * 3).applyMatrix3(NM).normalize(); pos.push(V.x, V.y, V.z); nor.push(N.x, N.y, N.z); const q = o.glow ? 1 : .86 + .14 * (N.y > .5 ? 1.15 : CUBE.p[i * 3 + 1] > 0 ? 1 : .1); col.push(C.r * k * q, C.g * k * q, C.b * k * q); em.push(o.glow ? 1 : 0); const f = i >> 2, U = f < 2 ? d : w, Vv = f < 2 ? h : f < 4 ? d : h; bev.push(CUBE.uv[i * 2] * U, CUBE.uv[i * 2 + 1] * Vv, U, Vv) }
       for (const i of CUBE.i) idx.push(s + i)
     },
-    geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(em, 1)); g.setIndex(idx); g.computeBoundingSphere(); g.userData.keep = true; return g },
+    geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(em, 1)); g.setAttribute('aBev', new THREE.Float32BufferAttribute(bev, 4)); g.setIndex(idx); g.computeBoundingSphere(); g.userData.keep = true; return g },
   }
   return K
 }

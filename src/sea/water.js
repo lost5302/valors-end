@@ -1,6 +1,6 @@
 // Живая вода. Высота волны считается одной и той же формулой в шейдере и здесь, поэтому корабль честно стоит на волне.
 import * as THREE from 'three'
-import { markWater } from '../game/detail.js'
+import { markWater, DETAIL, HDON } from '../game/detail.js'
 const { sin, cos, exp, sqrt, hypot, PI } = Math
 // направление, длина, высота: длинная зыбь, волны, рябь
 const SET = [[.35, 74, 1], [-.55, 43, .58], [1.25, 25, .34], [2.5, 15, .2], [-1.7, 9, .11], [.95, 5.6, .062]].map(([a, l, h]) => { const k = 2 * PI / l; return { x: sin(a) * k, z: -cos(a) * k, w: sqrt(9.8 * k) * .62, a: h } })
@@ -30,7 +30,7 @@ vec3 waves(vec2 p,float far){float a=uSw,b=sqrt(uSw)*.62;vec3 h=vec3(0.);${F.map
 const VS = `${WAVE}uniform float uY;varying vec3 vW;varying vec3 vH;varying float vD;void main(){vec3 p=position;p.x+=modelMatrix[3].x;p.z+=modelMatrix[3].z;vD=length(p.xz-cameraPosition.xz);float far=1.-smoothstep(70.,150.,vD);vec3 h=waves(p.xz,far);p.y=h.x+uY;vW=p;vH=vec3(h.y,h.x,h.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
 // два корабля вырезают воду под собой и гонят пену вдоль борта
 const FS = `
-precision highp float;uniform float uT,uSw,uGlow,uFlash,uRain,uCalm;uniform vec4 uRg;uniform vec2 uRh;uniform sampler2D uF;uniform vec3 uDeep,uShal,uHor,uZen,uFoam,uSunC,uSun,uFog;uniform vec2 uFd;uniform float uEdge;uniform vec4 uS[2];uniform vec4 uSd[2];varying vec3 vW;varying vec3 vH;varying float vD;
+precision highp float;uniform float uT,uSw,uGlow,uFlash,uRain,uCalm,uHD;uniform vec4 uRg;uniform vec2 uRh;uniform sampler2D uF;uniform vec3 uDeep,uShal,uHor,uZen,uFoam,uSunC,uSun,uFog;uniform vec2 uFd;uniform float uEdge;uniform vec4 uS[2];uniform vec4 uSd[2];varying vec3 vW;varying vec3 vH;varying float vD;
 float hull(vec2 p,vec4 s,vec4 d){vec2 q=p-s.xy;vec2 l=vec2(q.x*s.z+q.y*s.w,-q.x*s.w+q.y*s.z);float u=clamp((l.y+d.x)/(d.x+d.y),0.,1.);float w=d.z*min(1.,pow(u/.42,.62))*(1.-.24*smoothstep(.6,1.,u));float e=max(-d.x-l.y,l.y-d.y);return max(abs(l.x)-w,e);}
 void main(){
  if(vW.z>uEdge)discard;float n0=1.-smoothstep(25.,120.,vD);vec2 P=vW.xz;
@@ -44,7 +44,7 @@ void main(){
  float df=max(dot(N,uSun),0.);
  vec3 body=mix(uDeep,uShal,clamp(cr*.75+c.g*.28-.08+df*.22,0.,1.));
  body+=uShal*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),3.)*cr*.95; // свет сквозь гребень
- float lv=clamp(fr*.72,0.,.56);vec3 col=mix(body,sky,mix(floor(lv*9.+a.b*.9)/9.,lv,smoothstep(18.,90.,vD)));
+ float lv=clamp(fr*.72,0.,.56);vec3 col=mix(body,sky,mix(floor(lv*9.+a.b*.9)/9.,lv,max(uHD,smoothstep(18.,90.,vD))));
  // дорожка солнца рассыпается на пиксели
  float g=pow(max(dot(normalize(R),uSun),0.),46.);col+=uSunC*(mix(smoothstep(.42,.9,g+b.b*.42-.12)*1.25,g*.1,smoothstep(24.,100.,vD))+g*.16)*(1.-uRain*.8);
  float st=length(vH.xz);
@@ -68,6 +68,7 @@ export function makeWater(n = 116) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx)
   const C = c => ({ value: new THREE.Color(c) }), V4 = (...a) => new THREE.Vector4(...a)
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uEdge: { value: 1e9 }, uY: { value: 0 }, uT: { value: 0 }, uSw: { value: .3 }, uGlow: { value: 0 }, uFlash: { value: 0 }, uRain: { value: 0 }, uCalm: { value: 1 }, uRg: { value: V4(0, 0, 0, -1) }, uRh: { value: new THREE.Vector2(0, 15) }, uF: { value: foam() }, uDeep: C('#0a2a3a'), uShal: C('#2a8a8a'), uHor: C('#e8c8a0'), uZen: C('#4a7ab0'), uFoam: C('#f4f0e4'), uSunC: C('#ffe0a0'), uSun: { value: new THREE.Vector3(0, .3, -1).normalize() }, uFog: C('#e8c8a0'), uFd: { value: new THREE.Vector2(80, 300) }, uS: { value: [V4(0, 0, 1, 0), V4(0, 9999, 1, 0)] }, uSd: { value: [V4(14, 12, 3.6, 0), V4(14, 12, 3.6, 0)] } } })
+  m.uniforms.uHD = DETAIL.uHD; if (HDON()) { const f = m.uniforms.uF.value; f.magFilter = THREE.LinearFilter; f.minFilter = THREE.LinearMipmapLinearFilter; f.generateMipmaps = true; f.needsUpdate = true }
   markWater(m); const w = new THREE.Mesh(g, m); w.frustumCulled = false; w.renderOrder = -1
   w.sync = (cx, cz) => { w.position.set(Math.round(cx / 2) * 2, 0, Math.round(cz / 2) * 2); const u = m.uniforms, r = sea.rg; u.uT.value = sea.t; u.uSw.value = sea.sw; u.uRg.value.set(r.x, r.z, r.dx, r.dz); u.uRh.value.set(r.h, r.w) }
   return w

@@ -70,7 +70,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uOrg: { value: new THREE.Vector3() }, uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') }, uLit: { value: 1 }, uRel: { value: 1 }, uCau: { value: 0 }, uLeaf: { value: 0 } }
+const U = { uOrg: { value: new THREE.Vector3() }, uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') }, uLit: { value: 1 }, uRel: { value: 1 }, uCau: { value: 0 }, uLeaf: { value: 0 }, uHD: { value: 0 }, uHT: { value: null } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -103,6 +103,34 @@ const CF = `#include <color_fragment>
    vec4 tA = texture2D(uDT2, A), tS = texture2D(uDT2, S);
    float wG = smoothstep(.0, .07, bc.g - max(bc.r, bc.b) * .9), wR = smoothstep(.1, .28, bc.r - bc.g) * smoothstep(.15, .35, sat), wW = smoothstep(.04, .16, bc.r - bc.b) * (1. - wG) * (1. - wR), wS = (1. - smoothstep(.1, .3, sat)) * (1. - wG);
    dGl = clamp(.1 + wS * .22 + wR * .12 + wW * .06 - wG * .08, .02, .5);
+   // ─── HD-фактуры: трава, земля, песок, булыжник, скала, кирпич, доски, листва. Материал выбирается по цвету места,
+   // фактура ложится по мировым координатам (без растяжек), её рельеф наклоняет нормаль — грани ловят солнце ───
+   if (uHD > .01 && dd > .01) { float lb = dot(bc, vec3(.3, .59, .11)), sd = smoothstep(.34, .5, lb) * smoothstep(.03, .12, bc.r - bc.b) * (1. - wG), wB = 1. - wG - wR - wW;
+     float LT = 1., wt = -1., LS = 4., ws = -1.;
+     #if defined(HDG)
+     if (wG > wt) { wt = wG; LT = 0.; } if (wW * sd > wt) { wt = wW * sd + .01; LT = 2.; } if (wW * (1. - sd) + wR * .6 > wt) { wt = wW * (1. - sd) + wR * .6; LT = 1.; } if (wS * .9 > wt) { wt = wS * .9; LT = 3.; }
+     LS = 8.; ws = wt;
+     #elif defined(HDF)
+     if (wW > wt) { wt = wW; LT = 6.; } if (wS > wt) { wt = wS; LT = 8.; } if (wR > wt) { wt = wR; LT = 5.; } if (wG > wt) { wt = wG; LT = 7.; }
+     LS = LT; ws = wt;
+     #elif defined(USE_MAP)
+     if (wG > wt) { wt = wG; LT = 7.; } if (wW > wt) { wt = wW; LT = 1.; } if (wS > wt) { wt = wS; LT = 4.; } if (wR > wt) { wt = wR; LT = 4.; }
+     if (wG > ws) { ws = wG; LS = 7.; } if (wW > ws) { ws = wW; LS = 9.; } if (wS > ws) { ws = wS; LS = 4.; } if (wR > ws) { ws = wR; LS = 4.; }
+     #else
+     if (wG > wt) { wt = wG; LT = 7.; } if (wW > wt) { wt = wW; LT = 6.; } if (wS > wt) { wt = wS; LT = 8.; } if (wR > wt) { wt = wR; LT = 5.; }
+     if (wG > ws) { ws = wG; LS = 7.; } if (wW > ws) { ws = wW; LS = 6.; } if (wS > ws) { ws = wS; LS = 5.; } if (wR > ws) { ws = wR; LS = 5.; }
+     #endif
+     vec3 nS = normalize(vDN); const float e1 = 1. / 256.; vec3 tc = vec3(.5, .5, .5), gW = vec3(0.);
+     if (up > .01) { vec2 p = vDW.xz * .5; vec3 a = texture(uHT, vec3(p, LT)).rgb; float hx = texture(uHT, vec3(p + vec2(e1, 0.), LT)).g - a.g, hz = texture(uHT, vec3(p + vec2(0., e1), LT)).g - a.g; tc = a; gW = vec3(hx, 0., hz) * sign(nS.y); }
+     if (up < .99) { bool ax = n.x > n.z; vec2 p = (ax ? vDW.zy : vDW.xy) * .66; vec3 a = texture(uHT, vec3(p, LS)).rgb; float hu = texture(uHT, vec3(p + vec2(e1, 0.), LS)).g - a.g, hv = texture(uHT, vec3(p + vec2(0., e1), LS)).g - a.g;
+       tc = mix(a, tc, up); gW = mix(ax ? vec3(0., hv, hu) : vec3(hu, hv, 0.), gW, up); }
+     float kh = uHD * dd * clamp(max(wt, ws) * 1.4 + .3, 0., 1.);
+     #if (defined(HDG) || defined(HDF)) && defined(USE_MAP)
+     { vec2 ts = 1. / vec2(textureSize(map, 0)); vec3 lw = vec3(.3, .59, .11); float c0 = dot(texture2D(map, vMapUv).rgb, lw), cu = dot(texture2D(map, vMapUv + vec2(ts.x, 0.)).rgb, lw), cv = dot(texture2D(map, vMapUv + vec2(0., ts.y)).rgb, lw);
+       gW += vec3(cu - c0, 0., -(cv - c0)) * .45 * (1. - wG * .8); }
+     #endif
+     vec3 dm = vec3(tc.r * 2.) * (1. + (tc.b - .5) * vec3(-.22, .3, -.26));
+     float soft = LT == 0. || LT == 7. ? mix(.3, 1., 1. - up) : 1.; diffuseColor.rgb *= mix(vec3(1.), dm * 1.05, kh * .85); dRN = gW * kh * soft; dHt = tc.g; }
    float fl = step(.96, tA.g) * wG * up; float tv = (tA.r - .5) * wS * 1.2 + (min(tA.g, .8) - .5) * wG * 1.4 * (1. - fl);
    float sv = (tS.a - .5) * (wS * .75 + wR) + (tS.b - .5) * wW;
    float v2 = mix(sv, tv, up), k2 = uDK * dd * 1.25; dHt += v2 * k2 * .5;
@@ -128,7 +156,7 @@ const CF = `#include <color_fragment>
      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .78, .9), road * (1. - cov) * uSnow * .6);
      diffuseColor.rgb = mix(diffuseColor.rgb, sc, cov); dHt = mix(dHt, .5 + (fld - .5) * .7 - rim * .25, cov); dSnow = cov * step(.993, gl); dSnP = gl; }
    // солнечные пятна сквозь листву: большие мягкие круги света медленно плывут по земле
-   if (uLeaf > .01) { vec2 lq = floor(vDW.xz * 8.) / 8.; float lv = texture2D(uCL, lq * .085 + vec2(uT * .004, uT * .0025) * uWind).r * .6 + texture2D(uCL, lq * .19 - vec2(uT * .006, -uT * .004) * uWind).r * .4; lv = smoothstep(.55, .63, lv);
+   if (uLeaf > .01) { vec2 lq = mix(floor(vDW.xz * 8.) / 8., vDW.xz, uHD); float lv = texture2D(uCL, lq * .085 + vec2(uT * .004, uT * .0025) * uWind).r * .6 + texture2D(uCL, lq * .19 - vec2(uT * .006, -uT * .004) * uWind).r * .4; lv = smoothstep(.55, .63, lv);
      diffuseColor.rgb *= mix(1., mix(.86, 1.32, lv), uLeaf * up * (1. - wG * .3)); }
    // дождь: всё темнеет и становится насыщеннее, на земле собираются лужи
    if (uWet > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.25)) * .78, uWet * (.4 + up * .6)); dGl = mix(dGl, .55 + up * .4, uWet); }
@@ -163,32 +191,47 @@ export const TOON = `{ vec3 lt = outgoingLight - totalEmissiveRadiance; vec3 alb
     vec3 nl = lt * (lq / lf) * mix(vec3(1.), tS, sh * .85) * mix(vec3(1.), tH, hi * .5); outgoingLight = mix(outgoingLight, nl + totalEmissiveRadiance, uToon); } }
 #include <opaque_fragment>`
 const NM = `#include <normal_fragment_maps>
+ if (uHD > .01) { vec3 wn = normalize(inverseTransformDirection(normal, viewMatrix) - dRN * 9.); normal = normalize((viewMatrix * vec4(wn, 0.)).xyz); }
  { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dHt), hy = dFdy(dHt); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * uBump * .55); }`
 const FS = `#include <map_fragment>
- float dHt = .5, dSnow = 0., dSnP = 0., dGl = .1, dPud = 0.;
+ float dHt = .5, dSnow = 0., dSnP = 0., dGl = .1, dPud = 0.; vec3 dRN = vec3(0.);
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW + uOrg - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
    float a0 = texture2D(uDT, A).r, b0 = texture2D(uDT, B).g, c0 = texture2D(uDT, C).g;
    a0 += (a0 - texture2D(uDT, A - o).r) * .85; b0 += (b0 - texture2D(uDT, B + vec2(0., o.y)).g) * .7; c0 += (c0 - texture2D(uDT, C + vec2(0., o.y)).g) * .7;
-   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd * .6; dHt = v * k * .25;
+   float v = a0 * n.y + b0 * n.x + c0 * n.z, k = uDK * dd * .6 * (1. - uHD * .92); dHt = v * k * .25;
    diffuseColor.rgb *= 1. + (v - .5) * k * (2. + n.y * .9);
    // светлое на земле теплее, тёмное холоднее: земля играет цветом, а не только яркостью
    diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.9, .96, 1.1), vec3(1.08, 1.03, .88), clamp(v * 1.6 - .3, 0., 1.)), n.y * k * 1.2);
    // тени облаков плывут по земле ступенями, как в пиксельной картинке
-   if (uCO > 0. && vDW.z < uCZ) { vec2 cq = P.xz * .011 + vec2(uT * .006, uT * .0035); float cl = texture2D(uCL, cq).r * .7 + texture2D(uCL, cq * 2.3 + .37).r * .3; cl = floor(smoothstep(.38, .62, cl) * 4.) / 4.; diffuseColor.rgb *= mix(1.05, .7, cl * uCO); } }`
+   if (uCO > 0. && vDW.z < uCZ) { vec2 cq = mix(P.xz, vDW.xz, uHD) * .011 + vec2(uT * .006, uT * .0035); float cl = texture2D(uCL, cq).r * .7 + texture2D(uCL, cq * 2.3 + .37).r * .3; cl = mix(floor(smoothstep(.38, .62, cl) * 4.) / 4., smoothstep(.36, .66, cl), uHD); diffuseColor.rgb *= mix(1.05, .7, cl * uCO); } }`
 // навесить фактуру на материал мира (персонажей, стекло, свечение и воду не трогаем)
 export function detailize(m, k) {
   if (!m || !m.isMeshLambertMaterial || m.userData.dt || m.userData.flash || m.userData.noDetail) return
-  if (m.transparent && !m.alphaTest) return
+  if (m.transparent && !m.alphaTest && !m.userData.ground) return
+  const ground = m.map?.image?.width >= 512 || m.userData.ground; if (ground) { m.defines = { ...(m.defines || {}), [m.userData.hdKind === 'floor' ? 'HDF' : 'HDG']: 1 } }
+  if (m.map && HDON()) { m.map.magFilter = THREE.LinearFilter; m.map.minFilter = THREE.LinearMipmapLinearFilter; m.map.generateMipmaps = true; m.map.needsUpdate = true }
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uOrg = U.uOrg; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump; s.uniforms.uToon = U.uToon; s.uniforms.uShT = U.uShT; s.uniforms.uHiT = U.uHiT; s.uniforms.uLit = U.uLit; s.uniforms.uRel = U.uRel; s.uniforms.uCau = U.uCau; s.uniforms.uLeaf = U.uLeaf
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uOrg = U.uOrg; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump; s.uniforms.uToon = U.uToon; s.uniforms.uShT = U.uShT; s.uniforms.uHiT = U.uHiT; s.uniforms.uLit = U.uLit; s.uniforms.uRel = U.uRel; s.uniforms.uCau = U.uCau; s.uniforms.uLeaf = U.uLeaf; s.uniforms.uHD = U.uHD; s.uniforms.uHT = U.uHT
     s.vertexShader = 'uniform float uT, uSW, uWind; uniform vec3 uHP, uOrg; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
-    s.fragmentShader = TOON_HEAD + 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump, uRel, uCau, uLeaf, uWind; uniform vec2 uDF; uniform vec3 uOrg; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM).replace('#include <opaque_fragment>', LIT('dGl') + TOON + '\n if (dPud > .35 && uLit > .01) gl_FragColor.a = .5;') }
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|lit|dt' + K + '|sw' + (m.userData.sway || 0)
+    s.fragmentShader = TOON_HEAD + 'uniform sampler2D uDT, uCL, uDT2; uniform highp sampler2DArray uHT; uniform float uHD, uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump, uRel, uCau, uLeaf, uWind; uniform vec2 uDF; uniform vec3 uOrg; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM).replace('#include <opaque_fragment>', LIT('dGl') + TOON + '\n#ifdef OPAQUE\n if (dPud > .35 && uLit > .01) gl_FragColor.a = .5;\n#endif') }
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|hd' + (m.defines?.HDG ? 'g' : m.defines?.HDF ? 'f' : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true
 }
+// HD включены на обычной графике (и не выключены в адресе ?nohd)
+export const TEX_PX = (() => { try { return localStorage.getItem('valor:tex') === 'px' || /nohd/.test(location.search) } catch { return false } })()
+export const HDON = () => U.uLit.value > .5 && !TEX_PX
+// смягчить нарисованную землю под HD: пиксельная крупка уходит, цвет места и границы остаются (два прохода размытия рамкой)
+export function soften(c, r = 1) { if (!HDON() || !c?.getContext) return c; const w = c.width, h = c.height, g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, w, h), A = im.data, B = new Uint8ClampedArray(A.length), n = 2 * r + 1
+  for (let pass = 0; pass < 2; pass++) { const [S, D] = pass ? [B, A] : [A, B], hor = !pass
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let R = 0, G = 0, Bl = 0, Al = 0; for (let k = -r; k <= r; k++) { const xx = hor ? Math.min(w - 1, Math.max(0, x + k)) : x, yy = hor ? y : Math.min(h - 1, Math.max(0, y + k)), i = (yy * w + xx) * 4; R += S[i]; G += S[i + 1]; Bl += S[i + 2]; Al += S[i + 3] } const o = (y * w + x) * 4; D[o] = R / n; D[o + 1] = G / n; D[o + 2] = Bl / n; D[o + 3] = Al / n } }
+  g.putImageData(im, 0, 0); return c }
+// HD-фактуры грузятся один раз, пока игра уже идёт; до загрузки мир просто без них
+let hdLoad = null
+export function loadHD(url, aniso = 8) { if (hdLoad) return hdLoad; hdLoad = new Promise(ok => { const im = new Image(); im.onload = () => { try { const w = im.width, h = im.height, L = Math.round(h / w), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = new Uint8Array(g.getImageData(0, 0, w, h).data.buffer)
+  const t = new THREE.DataArrayTexture(d, w, w, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; U.uHT.value = t; ok(t) } catch (e) { console.warn('HD', e); ok(null) } }; im.onerror = () => ok(null); im.src = url }); return hdLoad }
 export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); U.uDT2.value = detailTex2(aniso); U.uCL.value = cloudTex(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }
 
 // Вода помечается в трафарете (бит 2): обработка кадра рисует в ней отражения того, что стоит на берегу

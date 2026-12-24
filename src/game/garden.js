@@ -3,6 +3,7 @@
 import { isNight } from './sky.js'
 import { pools } from './kindle.js'
 import * as THREE from 'three'
+import { soften } from './detail.js'
 import { base, cv, tex, lam, px, rng, glow, flame, boxM, wallMat, leafTex, roam, skinTex } from './world.js'
 import { Chunks, segD, crow } from './forest.js'
 import { building } from './kit.js'
@@ -90,7 +91,7 @@ export function buildGarden(hero, worldEnd) {
   }, 77)
   { const D = img.data; for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const X = x / PX - HX, Z = y / PX - HZ; if (f.deep(X, Z) < -.45) D[(y * gw + x) * 4 + 3] = 0 } }
   const gc = cv(gw, gh, g => { g.putImageData(img, 0, 0); dashes(g, 46000, r, gw, gh, (x, y) => { const X = x / PX - HX, Y = y / PX - HZ; if (f.water(X, Y) < .5) return null; const q = r(), zn = f.zone(X, Y); return q < .34 ? '#0000003a' : q < .5 ? '#ffffff12' : zn === 'grove' ? pick(['#5a4a8a', '#4a3c74', '#7a62b0']) : zn === 'bed' ? pick(['#b0a484', '#6a6048']) : pick(['#3f7a52', '#2f6448', '#58946a', '#4a7a3c', '#2a5a4a']) }) })
-  const gm = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), lam({ map: tex(gc), alphaTest: .5 })); gm.rotation.x = -PI / 2; gm.receiveShadow = true; W.add(gm); for (const [x, z, w, h] of [[0, -HZ - 90, 520, 180], [0, HZ + 90, 520, 180], [-HX - 90, 0, 180, SZ], [HX + 90, 0, 180, SZ]]) { const far = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ color: dim ? '#24382c' : '#10241f' })); far.rotation.x = -PI / 2; W.add(far, x, -.04, z) }
+  const gm = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), lam({ map: tex(soften(gc, 2)), alphaTest: .5 })); gm.rotation.x = -PI / 2; gm.receiveShadow = true; W.add(gm); for (const [x, z, w, h] of [[0, -HZ - 90, 520, 180], [0, HZ + 90, 520, 180], [-HX - 90, 0, 180, SZ], [HX + 90, 0, 180, SZ]]) { const far = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ color: dim ? '#24382c' : '#10241f' })); far.rotation.x = -PI / 2; W.add(far, x, -.04, z) }
   // дно: чаша с песком, руинами и светящимися водорослями
   const floorY = (x, z) => -min(3.3, max(0, (-f.deep(x, z) - .42) * .95)); W.floorY = floorY
   for (const [x0, x1, z0, z1] of [[-32, 21, 45, 79], [34, 72, -42, -12], [-24, 24, -100, -63]]) { const S2 = 1, pos = [], col = [], idx = [], nx = x1 - x0 + 1, c1 = new THREE.Color('#2a6a68'), c2 = new THREE.Color('#0c2e3c'), c3 = new THREE.Color(); for (let j = 0; j <= z1 - z0; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * S2, z = z0 + j * S2, y = floorY(x, z), n = N1(x * 1.3, z * 1.3); pos.push(x, y - (y < 0 ? n * .35 : .02), z); c3.copy(c1).lerp(c2, min(1, -y / 3)).multiplyScalar(.75 + n * .6); col.push(c3.r, c3.g, c3.b) } for (let j = 0; j < z1 - z0; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, lam({ vertexColors: true, emissive: '#06181c' })); W.group.add(m)
