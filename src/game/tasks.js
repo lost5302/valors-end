@@ -32,7 +32,6 @@ export function list(h, loc = 'town') {
   return all.map((x, i) => [w(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2])
 }
 export function pin(h, id) { const l = (h.pins || []).filter(x => x !== id && (x.startsWith('t:') ? h.tales?.[x.slice(2)] && !h.tales[x.slice(2)].done : QB.active(h).some(s => 'q:' + s.u === x))); h.pins = (h.pins || []).includes(id) ? l : [id, ...l].slice(0, 2) }
-export const first = (h, id) => { const l = (h.pins || []).filter(x => x !== id); h.pins = [id, ...l].slice(0, 2) }
 export const done = h => TL.TALES.filter(t => h.tales?.[t.id]?.done).map(t => { const c = h.tales[t.id].c, o = c && t.pick?.find(q => q.k === c); return { id: 't:' + t.id, t, name: t.name, home: home(t), face: person(t.who, home(t))?.p, pick: o?.t, after: [].concat(val(o?.after || t.after || t.pick?.[0]?.after, h) || [])[0] } })
 export const words = (h, t) => ({ ask: val(t.ask, h), yes: val(t.yes, h) })
 // ─── Куда идти ───
