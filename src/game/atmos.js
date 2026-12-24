@@ -50,7 +50,7 @@ export function init(sc) {
     fragmentShader: `varying vec3 w;uniform float time,k,lay;uniform vec3 col;uniform vec2 hp;
 float n(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(n(i),n(i+vec2(1,0)),f.x),mix(n(i+vec2(0,1)),n(i+1.),f.x),f.y);}
 void main(){vec2 p=w.xz*.07+vec2(time*.02+lay,time*.008);float f=sn(p)*.5+sn(p*2.1+lay)*.3+sn(p*4.3-time*.03)*.2;f=smoothstep(.38,.85,f);
-float hole=smoothstep(2.2,6.5,length(w.xz-hp));float edge=1.-smoothstep(26.,38.,length(w.xz-hp));float a=f*k*hole*edge;gl_FragColor=vec4(col,a*.5);}` })
+float hole=smoothstep(5.,13.,length(w.xz-hp));float edge=1.-smoothstep(26.,38.,length(w.xz-hp));float a=f*k*hole*edge;gl_FragColor=vec4(col,a*.3);}` })
     const q = new THREE.Mesh(fg, m); q.position.y = y; q.frustumCulled = false; q.renderOrder = 7; q.userData.k = k; mist.add(q) }
   // снег, пепел и светящиеся споры: одна туча точек, что падает или поднимается
   const fg2 = new THREE.BufferGeometry(), fp = new Float32Array(N_FLAKE * 3), fs = new Float32Array(N_FLAKE).map(() => .6 + Math.random() * .9)

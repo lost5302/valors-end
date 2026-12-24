@@ -89,6 +89,7 @@ export function base(name, title) {
   const group = new THREE.Group(), boxes = [], circ = new Map(), anim = [], triggers = [], labels = [], cell = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4)
   const W = {
     name, title, group, triggers, labels, anim, lights: [],
+    _col: () => ({ boxes, circ }),
     box(x, z, hx, hz) { boxes.push([x, z, hx, hz]) },
     circle(x, z, r) { const k = cell(x, z); circ.has(k) ? circ.get(k).push([x, z, r]) : circ.set(k, [[x, z, r]]) },
     blocked(x, z, r = .38) {

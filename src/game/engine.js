@@ -250,14 +250,17 @@ export function tick(dt) {
     u.gLo.value.lerp(gA.set(gb[0]).lerp(gB.set(gw ? gw[0] : gb[0]), gw ? .7 : 0), gt); u.gHi.value.lerp(gA.set(gb[1]).lerp(gB.set(gw ? gw[1] : gb[1]), gw ? .7 : 0), gt); u.gSat.value += ((gw ? gw[2] : gb[2]) - u.gSat.value) * gt; u.gk.value += (.14 - u.gk.value) * gt; DETAIL.uShT.value.copy(u.gLo.value); DETAIL.uHiT.value.copy(u.gHi.value) }
   const swim = S.screen === 'game' && SW.tick(dt, free && !S.fade, mx, mz); if (swim) mx = mz = 0
   if (S.screen === 'game' && ACT.tick(dt)) mx = mz = 0
-  if (free && !swim && W.blocked(G.pos.x, G.pos.z)) unstick()
+  if (free && !swim && W.blocked(G.pos.x, G.pos.z, .3)) unstick()
   if ((spotT -= dt) < 0 && G.hero && S.screen === 'game') { spotT = 1; const h = G.hero, o = h.spot; if (SPOT_OK(S.loc) && !S.battle && !S.dead && !S.fade && !busy && !S.cine && !swim && G.W && !(G.W.water?.(G.pos.x, G.pos.z) < .1 && S.loc === 'garden') && !G.W.blocked?.(G.pos.x, G.pos.z, .38)) { const moved = !o || o.loc !== S.loc || Math.hypot(o.x - G.pos.x, o.z - G.pos.z) > 1.5; h.spot = { loc: S.loc, x: +G.pos.x.toFixed(2), z: +G.pos.z.toFixed(2) }; if (moved && (h.spotN = (h.spotN || 0) + 1) % 4 === 0) cloud.saveLocal(h) } }
   DETAIL.uT.value = (DETAIL.uT.value + dt) % 10000
   IN.tick(dt)
   if (S.build) ST.update(dt); if ((secT -= dt) < 0) { secT = .5; if (S.screen === 'game') { AR.watch(); TR.watch(); PT.watch(); CO.watch(); if ((beat = (beat + 1) % 180) % 2 && !S.battle) ST.clock(); if (beat === 8 && cloud.api.mode !== 'local' && !S.battle) ST.invites(true); const q = AR.rival(); if (S.rival?.i !== q?.i) set({ rival: q }); const wt = free && !S.panel && !S.build ? AN.spot()?.w || null : null; if (S.water !== wt) set({ water: wt }); const lk = free && !S.panel ? X.lookNear() : null; if (S.look !== lk) set({ look: lk }); if (S.loc === 'dungeon') X.watch(); GP.watch(); void HB.watch(); void IS.watch(); FL.watch(); life(free && (G.keys.size || G.pad.x || G.pad.z)) } }
   if (mx || mz) {
     const sp = (PK.has(G.hero, 'swift') ? 6.1 : 5.4) * dt, nx = G.pos.x + mx * sp, nz = G.pos.z + mz * sp
-    if (!W.blocked(nx, G.pos.z)) G.pos.x = nx; if (!W.blocked(G.pos.x, nz)) G.pos.z = nz
+    // герой обходит деревья, камни и углы сам: если прямо нельзя, пробует чуть левее или правее, а не встаёт как вкопанный
+    const R0 = .3, go = (x, z) => { if (W.blocked(x, z, R0)) return false; G.pos.x = x; G.pos.z = z; return true }
+    if (!go(nx, nz)) { let ok = false; const s0 = side || 1; for (const a of [.45, .9, 1.3]) { for (const sg of [s0, -s0]) { const c = Math.cos(a * sg), sn = Math.sin(a * sg), k = sp * (1 - a * .28), dx = (mx * c - mz * sn) * k, dz = (mx * sn + mz * c) * k; if (go(G.pos.x + dx, G.pos.z + dz)) { side = sg; ok = true; break } } if (ok) break }
+      if (!ok) { if (!W.blocked(nx, G.pos.z, R0)) G.pos.x = nx; else if (!W.blocked(G.pos.x, nz, R0)) G.pos.z = nz } } else side = 0
     G.dir = Math.abs(mx) > Math.abs(mz) * 1.05 ? (mx > 0 ? 2 : 3) : mz > 0 ? 0 : 1; G.yaw = Math.atan2(mx, mz)
     if ((stepT -= dt) < 0) { stepT = .24; const Q = S.loc === 'dungeon' ? G.W.Q.floor[3] : W.wild ? '#6a5a4a' : '#8a7f8a'; sparks.emit(G.pos.x, .08, G.pos.z, [Q], 2, { v: .5, up: .7, g: 2, size: .09, life: .45 }) }
   } else if (!swim) { stepT = 0; G.yaw = YAW[G.dir] }
@@ -301,7 +304,7 @@ export function tick(dt) {
 const myState = o => { const h = G.hero; return { n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), di: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) , ...FL.extra(), ...o } }
 // цвет каждого места: [тени, свет, насыщенность]; погода подмешивает своё
 const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], isle: ['#143a68', '#fff2cc', 1.16], abyss: ['#02303a', '#a8fff0', 1.1], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
-  w_snow: ['#5878b8', '#f4f8ff', .82], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .78], w_rain: ['#2a3a58', '#d8e4f8', .88], w_fog: ['#506070', '#e8ecf0', .8], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
+  w_snow: ['#5878b8', '#f4f8ff', .82], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .9], w_rain: ['#2a3a58', '#d8e4f8', .96], w_fog: ['#506070', '#e8ecf0', .93], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
 const gA = new THREE.Color(), gB = new THREE.Color()
 let vk = 0, lampK = 1
 // ─── Море и берег без перехода ─── остров собирают заранее по частям, а потом море и ходьба просто меняются местами
@@ -320,7 +323,7 @@ export const seam = {
   lit(W, x, z) { const Z = W.zones[W.zoneAt(x, z)], n = W.wild ? SKY.night() : 0, C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k), v = W.vista?.at(x, z) || 0, F = W.vista?.fog || W.fog, q = W.sunPos || [-9, 22, 8]; return { hor: C(Z.sky, '#070b20', n * .72), hs: C(Z.hemi, '#6a88d8', n * .5), hg: new THREE.Color(W.hemi[1]), hI: W.hemi[2] * 1.62 * (1 - n * .36) * FUN.wxl.h, sunC: C(Z.sun[0], '#9ab4ff', n * .75), sI: Z.sun[1] * 1.6 * (1 - n * .66) * FUN.wxl.s, sun: new THREE.Vector3(...q).normalize(), pos: q, fd: new THREE.Vector2((W.fog[0] + 13) * FUN.wxl.fn * (1 - v) + F[0] * v, (W.fog[1] + 14) * FUN.wxl.ff * (1 - v) + F[1] * v) } },
 }
 const want0 = () => cam.aspect < .8 ? 33 : 30
-let look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
+let side = 0, look = null, tiltC = PITCH, liftC = 0, sweep = 0, noSweep = false
 function lookAt(o) { if (!o) { look = null; return } const a = look || { x: target.x, z: target.z }; look = { x: a.x, z: a.z, x0: a.x, z0: a.z, x1: o.x, z1: o.z, d0: dist, d1: o.d, t: o.t, p: o.p, h: o.h || 0, near: o.near, k: 0 }; if (!o.t) { liftC = o.h || 0; tiltC = (o.p || 47) * Math.PI / 180 } }
 export function draw() {
   drawStage()

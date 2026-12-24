@@ -151,14 +151,14 @@ let rain = null, wx = { st: 'clear', t: rnd(150, 260), k: 0, flash: 0, next: 9, 
 export const WX = {
   clear: { name: 'Ясно', rain: 0, snow: 0, mist: 0, light: 1, beams: 1, wind: 1, ash: 0, spores: 0 },
   cloudy: { name: 'Пасмурно', msg: 'Небо затянуло тучами', rain: 0, snow: 0, mist: .12, light: .78, beams: .15, wind: 1.4, ash: 0, spores: 0 },
-  rain: { name: 'Дождь', msg: 'Пошёл дождь. Камни заблестели', rain: 1, snow: 0, mist: .15, light: .72, beams: 0, wind: 1.6, ash: 0, spores: 0 },
-  storm: { name: 'Гроза', msg: 'Надвигается гроза', rain: 1.5, snow: 0, mist: .22, light: .5, beams: 0, wind: 2.8, ash: 0, spores: 0, thunder: 1 },
+  rain: { name: 'Дождь', msg: 'Пошёл дождь. Камни заблестели', rain: 1, snow: 0, mist: 0, light: .88, beams: 0, wind: 1.6, ash: 0, spores: 0 },
+  storm: { name: 'Гроза', msg: 'Надвигается гроза', rain: 1.5, snow: 0, mist: 0, light: .72, beams: 0, wind: 2.8, ash: 0, spores: 0, thunder: 1 },
   snow: { name: 'Снегопад', msg: 'Пошёл снег. Всё вокруг белеет', rain: 0, snow: 1, mist: .2, light: .92, beams: .25, wind: 1.2, ash: 0, spores: 0 },
-  fog: { name: 'Туман', msg: 'Опустился туман', rain: 0, snow: 0, mist: 1, light: .84, beams: .9, wind: .5, ash: 0, spores: 0 },
+  fog: { name: 'Туман', msg: 'Опустился туман', rain: 0, snow: 0, mist: .7, light: .94, beams: .9, wind: .5, ash: 0, spores: 0 },
   wind: { name: 'Ветер', msg: 'Поднялся ветер, летят листья', rain: 0, snow: 0, mist: 0, light: .95, beams: .6, wind: 3.4, ash: 0, spores: 0, leaves: 1 },
   ash: { name: 'Пепельная буря', msg: 'С Поля несёт пепел и искры', rain: 0, snow: 0, mist: .35, light: .7, beams: .4, wind: 2.2, ash: 1, spores: 0 },
   bloom: { name: 'Цветение', msg: 'Сад зацвёл: в воздухе светится пыльца', rain: 0, snow: 0, mist: .1, light: 1.05, beams: 1, wind: .8, ash: 0, spores: 1 },
-  seafog: { name: 'Морской туман', msg: 'С моря пришёл туман', rain: 0, snow: 0, mist: .85, light: .85, beams: .5, wind: 1, ash: 0, spores: 0 }
+  seafog: { name: 'Морской туман', msg: 'С моря пришёл туман', rain: 0, snow: 0, mist: .6, light: .92, beams: .5, wind: 1, ash: 0, spores: 0 }
 }
 const BY = { town: [['clear', 4], ['cloudy', 2], ['rain', 2], ['snow', 3], ['fog', 1], ['storm', 1]], forest: [['clear', 3], ['rain', 2], ['storm', 1], ['fog', 2], ['snow', 2], ['wind', 2]], field: [['clear', 2], ['ash', 3], ['storm', 2], ['fog', 1], ['wind', 1]], garden: [['clear', 3], ['rain', 2], ['bloom', 3], ['fog', 2]], port: [['clear', 3], ['seafog', 2], ['storm', 2], ['rain', 2]] }
 export const wxP = { ...WX.clear }
@@ -188,8 +188,8 @@ export function weather(dt, t) {
   if (thunder > 0 && wx.k > .3) { if ((wx.next -= dt) < 0) { wx.next = rnd(6, 26) / thunder; if (Math.random() < .5 + thunder * .4) { wx.flash = 1; setTimeout(() => sfx('thunder'), rnd(300, 1400)) } } }
   wx.flash = Math.max(0, wx.flash - dt * 3.2); const fl = wx.flash > .5 ? 2.4 : wx.flash > .2 ? .4 : wx.flash * 3
   wxl.h = .3 + .7 * wxP.light; wxl.s = Math.max(.25, wxP.light * 1.6 - .6) * (1 - wxP.mist * .25); if (fl > .05) { E.hemi.intensity += fl * .5; if (E.sun) E.sun.intensity += fl * .3 }
-  wxl.fn = Math.max(.2, 1 - wx.k * .35 - wxP.mist * .6 - wxP.snow * .25 - wxP.ash * .3); wxl.ff = Math.max(.35, 1 - wx.k * .25 - wxP.mist * .45 - wxP.snow * .2 - wxP.ash * .25)
-  if (wx.k > .02 && out) { if (!rain) rain = makeRain(); if (rain.im.parent !== E.scene) { E.scene.add(rain.im); for (const r of rain.rings) E.scene.add(r.m) } rain.im.visible = true; rain.im.material.opacity = .42 * Math.min(1, wx.k)
+  wxl.fn = Math.max(.6, 1 - wx.k * .1 - wxP.mist * .22 - wxP.snow * .1 - wxP.ash * .12); wxl.ff = Math.max(.72, 1 - wx.k * .08 - wxP.mist * .16 - wxP.snow * .08 - wxP.ash * .1)
+  if (wx.k > .02 && out) { if (!rain) rain = makeRain(); if (rain.im.parent !== E.scene) { E.scene.add(rain.im); for (const r of rain.rings) E.scene.add(r.m) } rain.im.visible = true; rain.im.material.opacity = .3 * Math.min(1, wx.k)
     const cx = G.pos.x, cz = G.pos.z, o = rain.o; let shown = Math.floor(rain.P.length * Math.min(1, wx.k / 1.5 + .2)); const slant = .08 + wxP.wind * .05
     for (let i = 0; i < rain.P.length; i++) { const p = rain.P[i]; p.y -= p.v * dt; if (p.y < 0) { if (i < shown && Math.random() < .25 && !W.inside) { const r = rain.rings[rain.ri = (rain.ri + 1) % rain.rings.length]; r.m.position.set(cx + p.x, .04, cz + p.z); r.k = 0; r.m.visible = true } p.y = 16 + Math.random() * 3; p.x = rnd(-20, 20); p.z = rnd(-20, 20) } o.position.set(cx + p.x, i < shown ? p.y : -50, cz + p.z); o.rotation.set(slant, 0, slant * .6); o.updateMatrix(); rain.im.setMatrixAt(i, o.matrix) } rain.im.instanceMatrix.needsUpdate = true
     for (const r of rain.rings) if (r.k < 1) { r.k += dt * 2.2; r.m.scale.setScalar(1 + r.k * 4); r.m.material.opacity = (1 - r.k) * .5 * wx.k; if (r.k >= 1) r.m.visible = false } }
