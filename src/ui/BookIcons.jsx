@@ -27,6 +27,7 @@ export function Seal({ g = 'star', ok, p = 0, size = 48 }) {
 }
 // закладки
 const TABI = {
+  life: <><path d="M4 20 C6 14 9 16 11 11 C13 6 17 7 20 3" stroke="#7a4a24" strokeWidth="2.2" fill="none" strokeDasharray="3 2" /><circle cx="4" cy="20" r="2.2" fill="#5ab06a" stroke="#1e4a2a" /><path d="M18 2 L22 2 L22 6 L20 4.6 L18 6Z" fill="#c8463a" stroke="#5a1a10" /><path d="M20 3 L20 9" stroke="#3a2618" strokeWidth="1.4" /></>,
   ach: <><path d="M8 3 L16 3 L15 10 L9 10Z" fill="#c8463a" /><circle cx="12" cy="15" r="6" fill="#e8b84a" stroke="#7a5010" /><path d="M12 11.5 L13.2 14 L15.8 14.2 L13.8 15.8 L14.5 18.4 L12 17 L9.5 18.4 L10.2 15.8 L8.2 14.2 L10.8 14Z" fill="#fff4c8" /></>,
   fish: <><path d="M2 12 C6 5 14 5 18 12 C14 19 6 19 2 12Z" fill="#5ab0e8" stroke="#14365a" /><path d="M17 12 L23 6 L22 12 L23 18Z" fill="#3a8ac8" stroke="#14365a" /><circle cx="6.5" cy="10.5" r="1.4" fill="#14101a" /><path d="M5 14 Q10 16 15 13" stroke="#e8f8ff" strokeWidth="1.2" fill="none" /></>,
   beasts: <><path d="M5 11 C5 5 19 5 19 11 L19 15 L16 16 L16 20 L8 20 L8 16 L5 15Z" fill="#f0e8d8" stroke="#3a2a20" /><circle cx="9" cy="12" r="2.2" fill="#2a1a14" /><circle cx="15" cy="12" r="2.2" fill="#2a1a14" /><path d="M11 15 L12 13.5 L13 15Z" fill="#2a1a14" /><path d="M9.5 18 L9.5 20 M12 18 L12 20 M14.5 18 L14.5 20" stroke="#3a2a20" /></>,

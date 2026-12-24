@@ -12,6 +12,8 @@ const L = h => { const l = (h.log ||= {}); l.fish ||= {}; l.items ||= {}; l.mats
 export const ev = (h, k) => h.log?.ev?.[k] || 0
 // счётчик событий
 export function stat(h, k, n = 1) { if (!h || k.startsWith('kill:') || k.startsWith('theme:')) return; const l = L(h); l.ev[k] = (l.ev[k] || 0) + n }
+// рекорд: запоминаем наибольшее (самый сильный удар, больше всего золота разом)
+export function top(h, k, v) { if (!h || !(v > 0)) return; const l = L(h); if (!(l.ev[k] >= v)) l.ev[k] = v }
 const news = h => { L(h).news = (h.log.news || 0) + 1 }
 // вещи: записываем каждое название один раз, дальше считаем
 export function scan(h) {

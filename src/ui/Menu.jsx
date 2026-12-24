@@ -17,6 +17,7 @@ export function Menu({ h }) {
     <nav className="gm-list" aria-label="Меню игры">
       <Item cta ico="fire2" title="Продолжить" sub="Вернуться в игру" onClick={close} />
       <Item ico="scroll" title="Что нового" sub={n > 0 ? `Новых обновлений: ${n}` : 'Все обновления со снимками'} dot={n} onClick={() => { sfx('page'); set({ panel: null, news: true }) }} />
+      <Item ico="book" title="Путь героя" sub="Сколько побед, золота, находок и историй за всё время" onClick={() => { sfx('page'); set({ panel: { id: 'journal', tab: 'life' } }) }} />
       <Item ico="gear" title="Настройки" sub="Звук, графика, аккаунт и Telegram" onClick={() => set({ panel: { id: 'hero' } })} />
       <Item ico="door" title="Главное меню" sub="Игра сохранится. Сменить героя или создать нового" onClick={() => { sfx('door'); cloud.leave() }} />
     </nav>

@@ -1,3 +1,4 @@
+import Life from './Life.jsx'
 import React, { useEffect, useState } from 'react'
 import { use, set } from '../store.js'
 import { G, commit } from '../game/engine.js'
@@ -12,7 +13,7 @@ import { RARITY_COLOR } from '../game/sprites.js'
 import { ARMS_LIST } from '../game/arms.js'
 import { Seal, TabIcon, Stat, Chest } from './BookIcons.jsx'
 const INK = ['#5a4a52', '#2f6a3a', '#22548f', '#73309a', '#a8480f'], SLOT = R.SLOTS
-const TABS = [['ach', 'Подвиги', 'star'], ['fish', 'Рыба', 'f_okun'], ['beasts', 'Чудовища', 'skull'], ['gear', 'Вещи', 'sword'], ['mats', 'Находки', 'wolfhide']]
+const TABS = [['life', 'Путь', 'boot'], ['ach', 'Подвиги', 'star'], ['fish', 'Рыба', 'f_okun'], ['beasts', 'Чудовища', 'skull'], ['gear', 'Вещи', 'sword'], ['mats', 'Находки', 'wolfhide']]
 const Meter = ({ v }) => <div className="meter2"><i style={{ width: v[0] / v[1] * 100 + '%' }} /><span>{v[0]} из {v[1]}</span></div>
 function Feats({ h }) {
   const [g, setG] = useState('near'), done = h.log?.ach || {}, rows = J.ACH.map(a => ({ a, v: Math.min(a.n, a.f(h)), ok: !!done[a.id] })), list = g === 'near' ? rows.filter(r => !r.ok).sort((x, y) => y.v / y.a.n - x.v / x.a.n).slice(0, 10) : g === 'done' ? rows.filter(r => r.ok) : rows.filter(r => r.a.g === g).sort((x, y) => x.ok - y.ok), titles = J.ACH.filter(a => a.title && done[a.id])
@@ -37,8 +38,8 @@ function Finds({ h }) {
   return <>{sel && <div className="note2"><b>{k[sel] ? L.MATS[sel].name : 'Ещё не найдено'}</b><p>Падает с: {L.sources(sel).map(([m, p]) => h.slain?.[m] ? `${R.MOBS[m].name.toLowerCase()} ${p}%` : '???').join(', ')}.</p></div>}<section className="rack"><div>{Object.keys(L.MATS).filter(id => !L.MATS[id].fish).map(id => <button key={id} className={(k[id] ? 'got' : '') + (sel === id ? ' on' : '')} style={{ '--rc': '#a88c66' }} aria-label={k[id] ? L.MATS[id].name : 'Не найдено'} onClick={() => setSel(sel === id ? null : id)}><Ico id={id} size={34} /></button>)}</div></section></>
 }
 export default function Journal({ h }) {
-  const [tab, setTab] = useState(use(s => s.panel.tab) || 'ach'), T = J.totals(h), C = { ach: Feats, fish: Fishes, beasts: Bestiary, gear: Gear, mats: Finds }[tab], all = [T.fish, T.beasts, T.gear, T.mats, T.ach], pc = Math.floor(all.reduce((a, v) => a + v[0] / v[1], 0) / all.length * 100)
+  const [tab, setTab] = useState(use(s => s.panel.tab) || 'life'), T = J.totals(h), C = { life: Life, ach: Feats, fish: Fishes, beasts: Bestiary, gear: Gear, mats: Finds }[tab], all = [T.fish, T.beasts, T.gear, T.mats, T.ach], pc = Math.floor(all.reduce((a, v) => a + v[0] / v[1], 0) / all.length * 100)
   useEffect(() => { if (G.hero.log?.news) { G.hero.log.news = 0; commit() } }, [])
   return <Panel title="Летопись" skin="tome book2" onClose={() => set({ panel: null })}><div className="bhead"><div className="bname"><small>Летопись героя</small><b>{h.name}</b><div className="bworld"><i style={{ width: pc + '%' }} /></div><small>Записано {pc}% мира</small></div><div className="bstats"><Stat k="kills" v={h.kills} n="врагов" /><Stat k="fish" v={J.ev(h, 'fish')} n="рыб" /><Stat k="walk" v={(J.ev(h, 'walk') / 1000).toFixed(1)} n="км" /></div></div>
-    <div className="marks" role="tablist">{TABS.map(([id, n, ico]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><TabIcon id={id} size={30} /><span>{n}</span></button>)}</div><Meter v={T[tab]} /><C h={h} /></Panel>
+    <div className="marks" role="tablist">{TABS.map(([id, n, ico]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><TabIcon id={id} size={30} /><span>{n}</span></button>)}</div>{T[tab] && <Meter v={T[tab]} />}<C h={h} /></Panel>
 }

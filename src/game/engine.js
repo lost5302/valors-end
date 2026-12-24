@@ -240,6 +240,8 @@ function clad(rig, e, dt) {
   const w = WEAR[l[(Math.random() * l.length) | 0]], [y, h, r] = CLAD[w.slot], a = Math.random() * 6.28, p = rig.g.position; sparks.emit(p.x + Math.sin(a) * r, y + Math.random() * h, p.z + Math.cos(a) * r, w.aura, 1, { v: .15, up: .7, g: -.5, size: .055, life: 1.1, spread: .05 })
 }
 export function tick(dt) {
+  // путь героя: сколько золота пришло и ушло за всё время и сколько времени в игре
+  { const h = G.hero; if (h && S.screen === 'game') { if (G._gh !== h) { G._gh = h; G._g = h.gold } else if (h.gold !== G._g) { const d = h.gold - G._g; if (Math.abs(d) < 5e6) { J.stat(h, d > 0 ? 'goldIn' : 'goldOut', Math.abs(d)); if (d > 0) J.top(h, 'goldMax', d) } J.top(h, 'goldTop', h.gold); G._g = h.gold } J.stat(h, 'time', Math.min(dt, .25)); (h.log ||= {}).born ||= Date.now() } }
   let fdt = G.fast ? dt * 6 : dt; if (stop3 > 0) { stop3 -= dt; fdt *= .07 } zoom = Math.max(0, zoom - dt * .9)
   const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish && !ACT.active()
   let mx = 0, mz = 0
@@ -373,6 +375,7 @@ const W_LAND = () => (G.W?.delve || S.loc === 'field' || /^field/.test(S.loc) ? 
 // чем закончился взлом: clean — без единой сломанной отмычки, ok — открыт, fail — отмычки кончились, roll — сбить замок, leave — отойти
 export function openChest(c, wild, res) {
   if (res === 'clean') J.stat(G.hero, 'lockclean')
+  if (res !== 'leave') J.stat(G.hero, 'chests')
   if (res === 'leave') { toast('Сундук подождёт. Отойдите и подойдите снова', ''); return } c.open = true
   if (res === 'roll') return void chest(c, wild); return void chest(c, wild, res)
 }
@@ -382,7 +385,7 @@ async function chest(c, wild, pick) {
   if (ok) give(R.makeItem(h.lvl + R.rnd(0, 1), R.rollRarity(r === 20 ? 40 : 12), R.lootBase(h.cls)), got); if (Math.random() < .6) { h.pots.hp++; got.pot = 'hp' }
   commit(); set({ loot: got })
 }
-function give(it, got) { R.where.have?.push(it.icon); if (G.hero.inv.length >= R.BAG) { G.hero.gold += R.sellPrice(it); got.full = true } else { G.hero.inv.push(it); got.items.push(it) } }
+function give(it, got) { R.where.have?.push(it.icon); J.stat(G.hero, 'found'); J.stat(G.hero, 'r' + (it.rar || 0)); if (G.hero.inv.length >= R.BAG) { G.hero.gold += R.sellPrice(it); got.full = true } else { G.hero.inv.push(it); got.items.push(it) } }
 
 // ─── Бросок d20 ───
 export async function roll({ who, title, bonus, dc, crit = 20, vs = 'Сложность', look }) {
@@ -493,6 +496,8 @@ export async function act(id) {
   const h = G.hero, m = b.ref, mob = m.st, a = R.actions(h, mob, G.bs).find(q => q.id === id); if (!a || a.off) return
   bset({ phase: 'roll' }); if (b.co && !(await CO.turn())) return
   const v = await roll({ who: 'me', title: a.name, bonus: a.bonus, dc: a.dc, crit: a.crit }), r = R.playerAct(h, mob, a, v, G.bs); G.hurt ||= false
+  // путь героя: броски, попадания, урон, рекорды
+  if (!mob.dummy) { J.stat(h, 'rolls'); if (v === 20) J.stat(h, 'nat20'); if (r.dmg > 0) { J.stat(h, 'hits'); J.stat(h, 'dmg', r.dmg); J.top(h, 'maxhit', r.dmg) } else if (a.mult) J.stat(h, 'miss'); if (r.crit) J.stat(h, 'crits'); if (r.heal) J.stat(h, 'healed', r.heal); if (id === 'potion') J.stat(h, 'potions'); if (r.fled) J.stat(h, 'fled'); if (a.cat === 'skill' || a.cat === 'power') J.stat(h, 'spells') }
   if (!mob.dummy) { const ev = []; if (v === 20) { ev.push('crit'); if (G.lastD === 20) J.stat(h, 'twins') } if (v === 1) { J.stat(h, 'fumble'); if (G.lastD === 1) J.stat(h, 'snake') } G.lastD = v; if (a.fish) J.stat(h, 'eat'); if (r.ok && ['guard', 'skill', 'power'].includes(a.cat)) ev.push(a.cat); if (id === 'potion') ev.push('potion'); if (r.fled) ev.push('run'); ev.forEach(e => note(QB.bump(h, e))) }
   if (a.mult) {
     // обычные удары на крите превращаются в коронный приём оружия, умения и чары просто становятся мощнее
@@ -531,7 +536,7 @@ export async function act(id) {
 async function foeTurn(m) {
   const h = G.hero, mob = m.st, co = !!S.battle?.co; bset({ phase: 'enemy' }); await SF.shed(m); const sp = SF.plan(m, G.bs, co); if (sp?.id === 'gaze') { await SF.gaze(m); return { ok: false, text: 'Взгляд Матери' } }
   G.guardUp = G.bs.guard; const ac = R.derive(h).ac + G.bs.guard, bonus = R.foeBonus(h, mob, G.bs)
-  const wasHeavy = G.bs.heavy, ev = await roll({ who: 'foe', title: sp ? `${mob.name}: ${sp.title}` : G.bs.heavy ? `${mob.name}: сокрушительный удар` : mob.name, bonus, dc: ac, vs: 'Ваша броня' }), er = R.enemyAct(h, mob, ev, G.bs); if (sp?.hit && er.ok && h.hp > 0) er.text += (/[!?.]$/.test(er.text) ? ' ' : '. ') + sp.hit(G.bs); if (er.ok) G.hurt = true; else note(QB.bump(h, 'dodge'))
+  const wasHeavy = G.bs.heavy, ev = await roll({ who: 'foe', title: sp ? `${mob.name}: ${sp.title}` : G.bs.heavy ? `${mob.name}: сокрушительный удар` : mob.name, bonus, dc: ac, vs: 'Ваша броня' }), er = R.enemyAct(h, mob, ev, G.bs); if (sp?.hit && er.ok && h.hp > 0) er.text += (/[!?.]$/.test(er.text) ? ' ' : '. ') + sp.hit(G.bs); if (er.ok) G.hurt = true; else note(QB.bump(h, 'dodge')); if (!mob.dummy) { if (er.ok) { J.stat(h, 'hurt'); J.stat(h, 'taken', er.dmg || 0); J.top(h, 'maxtaken', er.dmg || 0) } else J.stat(h, 'dodged') }
   const info = R.MOBS[m.kind], mv = MOVES[m.kind], mega = er.ok && (er.crit || wasHeavy), wasGuard = er.ok ? 0 : G.guardUp
   await strike({ who: 'foe', rig: m.rig, from: G.bm, frig: heroM, to: G.bh, move: sp?.mv || (mega ? mv.c : mv.a), dodges: HERO_DODGE[h.cls], fatal: h.hp <= 0, far: !!info.ranged, shots: mega && mv.c[0] === 'volley' ? 3 : 1, speed: mob.boss ? .85 : 1, ranged: info.ranged && (!mega || mv.c[0] === 'volley') && [info.ranged, '#ffffff'], outcome: er.ok ? (mega ? 'crit' : 'hit') : wasGuard ? 'block' : 'miss', onHit() { if (er.ok) { sfx('hurt'); shake = er.crit ? .8 : .35; buzz('heavy'); pop(G.bh, er.dmg ? '−' + er.dmg : 'щит', er.dmg ? (er.crit ? 'crit' : 'hurt') : 'miss'); if (er.leech) pop(G.bm, '+' + er.leech, 'heal') } else { sfx('miss'); pop(G.bh, er.fumble ? 'споткнулся' : wasGuard ? 'блок' : 'уклонение', 'miss') } } })
   if (G.bs.heavy) { m.rig.play('roar'); shake = .4 }
@@ -550,6 +555,7 @@ async function tickHero(h, mob) {
 function end() { if (S.battle && !S.battle.dm && !S.battle.duel && !S.battle.mob?.dummy && !S.battle.mob?.pit) GP.oilUsed(); CO.closed(); G.W.clearView?.(); const [x, z] = G.back; if (!G.W.blocked(x, z)) place0(x, z); else place0(...G.bh); G.mobs.forEach(m => (m.calm = Math.max(m.calm, 1.6))); fx.clear(); trails.clear(); set({ battle: null }); commit() }
 const place0 = (x, z) => { G.pos.set(x, 0, z); G.runH = G.runM = 0; G.yaw = YAW[G.dir] }
 async function win(m, shared) {
+  { const q = G.hero, mb = S.battle?.mob; if (q && mb && !mb.dummy && !S.battle?.duel) { J.stat(q, 'wins'); if (mb.boss) J.stat(q, 'bossWins'); else if (mb.elite) J.stat(q, 'eliteWins'); if (!G.hurt) J.stat(q, 'clean') } }
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
   PT.won(m, shared); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
   if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100) * BS.goldMul(h)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
@@ -572,6 +578,7 @@ async function win(m, shared) {
   end(); if (mob.boss) commit(true); set({ loot: got })
 }
 async function lose(mob) {
+  if (G.hero && !S.battle?.duel) J.stat(G.hero, 'deaths')
   if (!mob.dummy && !mob.pit) GP.oilUsed();  CO.closed()
   const h = G.hero, atSea = S.loc === 'sea_deck' ? 1 : 0, rope = G.run?.kit === 'rope' && G.W.delve ? G.run.id : 0, lost = rope || atSea || mob.pit ? 0 : Math.floor(h.gold * .1); h.gold -= lost; h.deaths++; h.hp = Math.ceil(R.derive(h).hp / 2); sfx('fumble'); await heroM.play('kneel', .9).done; await wait(350); heroM.act = null; if (mob.pit && G.W) G.W.hot = 0; set({ battle: null, dead: { by: mob.name, sea: atSea, lost, rope, room: GP.locked(h) && S.loc === 'garden' ? 1 : 0, pit: mob.pit, port: S.loc === 'port' ? 1 : 0, isle: IS.onIsle(S.loc) ? 1 : 0 } }); commit(true)
 }
