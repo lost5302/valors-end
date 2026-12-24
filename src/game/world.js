@@ -923,6 +923,9 @@ export function buildInterior(name, hero) {
     zoo('dog', -4, 1.2, 1); zoo('dog', -3.4, 3.2, .8, 2.4)
     // ВОЛК за решёткой: сено, кость, рычит, если подойти
     { const x = 4.6, z = 3.1; bars(x, z, 3, 2.2, 1.4); for (let i = 0; i < 10; i++) bx(.5, .08, .4, i % 2 ? '#c8a858' : '#b89848', x - 1 + (i % 4) * .6, .04, z - .8 + ((i / 4) | 0) * .6, i); bx(.5, .06, .08, '#efe6d2', x + .6, .05, z + .5, .4); const wf = zoo('wolf', x, z, .7, -2); W.anim.push((t, dt, hh) => { if (hh && Math.hypot(hh.x - x, hh.z - z) < 2.4 && Math.random() < dt * .25) wf.play?.('roar') }); W.labels.push({ x, y: 2, z, text: 'Волк. Пальцы не совать', kind: 'npc', far: 1 }) }
+    // новые жильцы: мирные гуляют по залу, сова и ворон сидят на жёрдочках
+    zoo('hedgehog', -2.9, -.9, .7, .6); zoo('raccoon', 2.6, -1.3, .7, 2); zoo('turtle', -1.6, .3, .6, -1); zoo('goat', 1.9, 1, .9, 1.4); zoo('fox', 2.2, 3.6, .7, -2.2)
+    for (const [k, x, z] of [['owl', -6.1, -1.7], ['raven', 6.2, -2.3]]) { bx(.08, 1.5, .08, '#6a4a30', x, .75, z); bx(.8, .07, .07, '#8a5a3a', x, 1.5, z); const q = creature(k); q.hover = 0; W.add(q.g, x, 1.52, z); q.g.scale.setScalar(.8); q.yaw = q.yawT = 0; W.circle(x, z, .2); W.anim.push((t, dt) => q.update(dt, 0)) }
     // мешки корма, ведро воды, плакат «Возьми друга домой»
     for (const [x, z] of [[2.4, -4.6], [2.9, -4.4]]) { bx(.5, .6, .4, '#d8c8a0', x, .3, z, x); W.circle(x, z, .3) } cyl(.22, .2, .4, '#6a6a72', -2.6, .2, -4.4, 10); W.circle(-2.6, -4.4, .25)
     frame(-1.8, 2.1, -5.08, 1.1, .8, (g, w, h) => { px(g, '#e8d2a8', 0, 0, w, h); for (const [x, y] of [[9, 8], [12, 6], [15, 8], [8, 11], [16, 11]]) px(g, '#7a3a2a', x, y, 2, 2); px(g, '#7a3a2a', 10, 10, 5, 4); px(g, '#5a3a24', 3, 2, 18, 1); px(g, '#5a3a24', 3, 15, 18, 1) })

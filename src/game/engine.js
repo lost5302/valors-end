@@ -33,6 +33,7 @@ import { cloud } from '../net/cloud.js'
 import { buildVillage } from './village3d.js'
 import * as ST from './steward.js'
 import * as AR from './arena.js'
+import * as WB from './wantedboard.js'
 import * as TR from './trade.js'
 import * as PT from './party.js'
 import * as CO from './coop.js'
@@ -109,7 +110,7 @@ export function load(name) {
   R.where.land = HB.inPort(name) || name === 'sea_deck' || IS.onIsle(name) ? 4 : GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   if (G.hero && R.where.land > (G.hero.land || 1)) G.hero.land = R.where.land // самая дальняя земля: по ней лавки подбирают силу вещей
   const pre = given?.name === name ? given : null, W = (G.W = pre || construct(name)); given = null; scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; { const hi = DETAIL.uLit.value > .5; DETAIL.uCau.value = hi && !W.inside && name !== 'dungeon' ? 1 : 0; DETAIL.uLeaf.value = hi ? (name === 'forest' ? .9 : name === 'garden' ? .6 : IS.onIsle(name) ? .45 : 0) : 0 } scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
+  WB.place(W, name); if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; { const hi = DETAIL.uLit.value > .5; DETAIL.uCau.value = hi && !W.inside && name !== 'dungeon' ? 1 : 0; DETAIL.uLeaf.value = hi ? (name === 'forest' ? .9 : name === 'garden' ? .6 : IS.onIsle(name) ? .45 : 0) : 0 } scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
   if (W.delve) {
@@ -305,7 +306,7 @@ export function tick(dt) {
   if (S.screen === 'game' && (sendT -= dt) < 0) { sendT = cloud.api?.rate || .16; cloud.sendState?.(myState()) }
 }
 // всё, что другие игроки должны знать обо мне
-const myState = o => { const h = G.hero; return { n: h.name, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), di: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) , ...FL.extra(), ...o } }
+const myState = o => { const h = G.hero; return { n: h.name, hid: h.id, r: h.race, c: h.cls, v: h.lvl, g: h.clan?.tag || '', tt: h.title || '', l: S.loc, x: +(CO.pos()?.[0] ?? G.pos.x).toFixed(2), z: +(CO.pos()?.[1] ?? G.pos.z).toFixed(2), d: G.dir, b: S.battle ? 1 : 0, f: S.fish ? 1 : 0, e: gearOf(h), pe: PET.mine(h), pb: BS.cur(h), di: DL.pack(DL.look(h)), a: h.look || 0, i: AR.ME, ...(G.lb && { lb: G.lb }), ...(X.runKey() && { rn: X.runKey(), dk: S.dungeon?.key ? 1 : 0 }), du: G.du || null, tr: G.tr || null, ...PT.state(), ...CO.state(), ...(G.vil?.own && S.loc.startsWith('vil_') && { vr: G.vr || 0 }) , ...FL.extra(), ...o } }
 // цвет каждого места: [тени, свет, насыщенность]; погода подмешивает своё
 const GRADE = { town: ['#3a2a60', '#ffd9a0', 1.12], forest: ['#1a4a38', '#fff0a8', 1.18], field: ['#5a1a28', '#ffb878', 1.08], garden: ['#104858', '#ffc8ec', 1.25], port: ['#1a3060', '#fff0d0', 1.08], isle: ['#143a68', '#fff2cc', 1.16], abyss: ['#02303a', '#a8fff0', 1.1], inside: ['#4a2814', '#ffd090', 1.06], dungeon: ['#102040', '#ffa860', 1.02],
   w_snow: ['#4a5a88', '#e0e8f4', .95], w_ash: ['#4a0a0a', '#ff8848', 1.05], w_storm: ['#182848', '#c8d8ff', .9], w_rain: ['#2a3a58', '#d8e4f8', .96], w_fog: ['#506070', '#e8ecf0', .93], w_bloom: ['#3a1858', '#ffb0f0', 1.4] }
@@ -519,11 +520,7 @@ export async function act(id) {
   if (r.fled) { toast('Вы сбежали'); m.calm = 4.5; return end() }
   const hot = G.bs.burn, red = G.bs.bleed, tick3 = hot ? ['#ff7a2e', '#ff8a2e', '#ffd65a', 'Огонь жжёт врага'] : red ? ['#e2304a', '#c8203a', '#ff6a8a', 'Враг истекает кровью'] : ['#8be05a', '#8be05a', '#c8ff9a', 'Яд точит врага']; const burn = mob.hp > 0 ? R.burnTick(h, mob, G.bs) : 0; if (burn) { pop(G.bm, '−' + burn, 'burn'); m.rig.flash(tick3[0]); sparks.emit(G.bm[0], .8, G.bm[1], [tick3[1], tick3[2]], 12, { v: .8, up: 2.2, g: -1 }); bset({ mob: { ...mob }, say: `${tick3[3]}: ${burn} урона` }); await wait(420) }
   const pet = a.mult && mob.hp > 0 && !b.duel && !b.dm ? PET.bite(h, R.avgHit(h), G.bs) : null; let bitten = 0
-  const pal = v === 20 && !b.duel && !b.dm && !mob.dummy && (mob.hp > 0 || BS.cur(h) === 'cat') ? BS.on20(h, R.avgHit(h), R.derive(h).hp) : null
-  if (pal) { const B = BS.BEASTS[pal.k], rig = PET.rigOf('beast'); if (rig) { const q = rig.play(pal.heal ? 'roar' : 'bite'); await Promise.race([q.hit, wait(420)]) }
-    if (pal.heal) { const n = Math.min(R.derive(h).hp - h.hp, pal.heal); h.hp += n; sfx('heal'); pop(G.bh, '+' + n, 'heal'); sparks.emit(G.bh[0], .8, G.bh[1], [B.c, '#ffffff'], 22, { v: .8, up: 1.8, g: -1, size: .09, life: 1 }); bset({ say: `${B.says}: +${n} здоровья` }) }
-    else { const n = Math.min(mob.hp, pal.dmg); bitten += n; mob.hp -= n; sfx('hit'); shake = pal.k === 'wolf' ? .7 : .4; pop([G.bm[0] + .4, G.bm[1]], '−' + n, 'crit'); m.rig.flash(B.c); sparks.emit(G.bm[0], 1, G.bm[1], [B.c, '#ffffff', '#ffe08a'], pal.k === 'wolf' ? 40 : 22, { v: 2.2, up: 2.4, size: .11, life: .7 }); bset({ mob: { ...mob }, say: `${B.says}: ${n} урона, критический укус` }) }
-    await wait(380) }
+  if ((await palTurn(v, b, h, mob, m, n => { bitten += n }))?.stun) r.stun = 1
   if (pet) { const rig = PET.rigOf('me'), p0 = rig && [rig.g.position.x, rig.g.position.z]; if (rig) { const q = rig.play(pet.far ? 'zap' : 'bite'); await Promise.race([q.hit, wait(420)]) } for (let i = 0; i < pet.hits; i++) { const n = Math.min(mob.hp, pet.n); bitten += n; mob.hp -= n; sfx('hit'); pop([G.bm[0] + (i ? .5 : -.4), G.bm[1]], '−' + n, 'ally'); m.rig.flash(pet.c); if (p0) sparks.emit(G.bm[0], 1, G.bm[1], [pet.c, '#ffffff'], 12, { v: 1.6, up: 2, size: .09, life: .6 }); await wait(170) } bset({ mob: { ...mob }, st: { ...G.bs }, say: `${h.pet.n || PET.BREED[h.pet.k].name} ${pet.say}: ${bitten} урона` }); await wait(260) }
   const mt = a.mult && mob.hp > 0 && !b.duel && !b.dm && !mob.dummy && !mob.pit && (IS.onIsle(S.loc) || S.loc === 'sea_deck' || S.loc === 'port') ? IS.mateTurn(h, R.avgHit(h), G.bs) : null
   if (mt) { const rig = PET.rigOf('mate'), D = R.derive(h); if (rig) { const q = rig.play(mt.mv); await Promise.race([q.hit, wait(480)]) } if (mt.heal) { const n = Math.min(D.hp - h.hp, mt.heal); h.hp += n; if (mt.mp) h.mp = Math.min(D.mp, h.mp + mt.mp); if (n) pop(G.bh, '+' + n, 'heal'); sfx('heal'); sparks.emit(G.bh[0], .8, G.bh[1], [mt.c, '#ffffff'], 20, { v: .8, up: 1.8, g: -1, size: .09, life: 1 }) }
@@ -533,6 +530,18 @@ export async function act(id) {
   if (mob.hp <= 0) return win(m)
   if (R.skipTurn(G.bs)) { bset({ phase: 'enemy', say: `${mob.name} оглушён и пропускает ход` }); for (let i = 0; i < 3; i++) { sparks.emit(G.bm[0], 1.9 * m.rig.size, G.bm[1], ['#ffe27a', '#ffffff'], 5, { v: .9, up: .5, g: 0, size: .12, life: .6 }); await wait(230) } return tickHero(h, mob) }
   await foeTurn(m); if (mob.hp <= 0) return win(m); if (stone && h.hp > 0) { await dot(); if (h.hp > 0) { heroM.flash('#c8d4cc'); bset({ say: 'Вы каменный и пропускаете ход' }); await wait(450); await foeTurn(m); if (mob.hp <= 0) return win(m) } } return tickHero(h, mob)
+}
+// ход питомца из Приюта: сам решает, когда броситься, а на двадцатке показывает коронный номер
+async function palTurn(v, b, h, mob, m, took) {
+  if (b.duel || b.dm || mob.dummy || (mob.hp <= 0 && !(v === 20 && BS.cur(h) === 'cat'))) return
+  const D = R.derive(h), p = BS.turn(h, v, R.avgHit(h), D.hp, G.bs, mob); if (!p) return
+  const rig = PET.rigOf('beast'), at = p.dmg ? G.bm : G.bh
+  if (rig) { if (p.dmg) PET.lunge('beast', G.bh, G.bm, m.rig.size, p.far); const q = rig.play(p.dmg ? 'bite' : 'roar'); await Promise.race([q.hit, wait(420)]) }
+  if (p.dmg) { const n = Math.min(mob.hp, p.dmg); took(n); mob.hp -= n; sfx('hit'); shake = Math.max(shake, p.big ? .5 : .15); pop([at[0] + .4, at[1]], '−' + n, p.big ? 'crit' : 'ally'); m.rig.flash(p.c); m.rig.play('hit'); if (p.stun) pop(at, 'оглушён', 'crit') }
+  if (p.heal) { const n = Math.min(D.hp - h.hp, p.heal); h.hp += n; sfx('heal'); pop(G.bh, '+' + n, 'heal') }
+  if (p.ward) { sfx('warp'); pop(G.bh, 'щит ' + p.ward, 'heal') } if (p.gold) { h.gold += p.gold; sfx('coin'); pop([G.bh[0], G.bh[1] - .4], `+${p.gold} золота`, 'heal') }
+  sparks.emit(at[0], 1, at[1], [p.c, '#ffffff'], p.big ? 34 : 14, { v: p.dmg ? 2.2 : .8, up: 2.2, g: p.dmg ? 5 : -1, size: .1, life: .8 })
+  bset({ mob: { ...mob }, st: { ...G.bs }, say: `${p.dmg ? p.say : BS.BEASTS[p.k].name}${p.dmg ? `: ${p.dmg} урона` : ''}${p.heal ? ` мурлычет: +${p.heal} здоровья` : ''}${p.ward ? `${p.dmg ? ', ' : ' поднимает '}щит ${p.ward}` : ''}${p.gold ? `, стащил ${p.gold} золота` : ''}` }); await wait(p.big ? 480 : 320); return p
 }
 // честный ход врага: его d20 против вашей брони
 async function foeTurn(m) {
@@ -544,7 +553,7 @@ async function foeTurn(m) {
   if (G.bs.heavy) { m.rig.play('roar'); shake = .4 }
   bset({ mob: { ...mob }, st: { ...G.bs }, say: er.text }); await wait(260)
   if (er.saved) { heroM.flash('#ffd24a'); sparks.emit(G.bh[0], 1, G.bh[1], ['#ffd65a', '#ffffff'], 26, { v: 1.6, up: 3, g: 1, size: .12, life: .9 }); pop(G.bh, 'второе дыхание', 'heal'); await wait(400) }
-  if (er.rip) { heroM.play('slash', 1.5); m.rig.play('hit'); m.rig.flash(); pop(G.bm, '−' + er.rip, 'dmg'); sfx('hit'); await wait(380) }
+  if (er.rip) { if (er.thorn) PET.rigOf('beast')?.play('bite'); else heroM.play('slash', 1.5); m.rig.play('hit'); m.rig.flash(); pop(G.bm, '−' + er.rip, 'dmg'); sfx('hit'); await wait(380) }
   return { ...er, mega, guard: wasGuard }
 }
 async function dot() { // яд и огонь действуют в начале вашего хода
@@ -570,6 +579,7 @@ async function win(m, shared) {
   const D = L.drop(m.kind, h.cls); got.mats = D.mats; for (const [id, n] of D.mats) L.add(h, id, n); (h.slain ||= {})[m.kind] = (h.slain[m.kind] || 0) + 1
   if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(dg ? 10 : 0), R.garbFor(D.gear, h, L.LOOT[m.kind]?.gb)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
   const wl = BS.wolfLoot(h); if (wl) { const E = L.drop(m.kind, h.cls, 1.5); for (const [id, n] of E.mats) { L.add(h, id, n); got.mats.push([id, n]) } if (wl.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(6), R.lootBase(h.cls)), got); got.wolf = 1 }
+  if (BS.findPot(h) && !got.pot) { h.pots.hp++; got.pot = 'hp' }
   const dr = DROPS[m.kind]; if (dr && Math.random() < dr[1]) { give(R.makeUnique(dr[0], h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   const rl = relicDrop(m.kind, R.where.land); if (rl) { give(R.makeUnique(rl, h.lvl + 1, h.cls), got); got.rare = 1; sfx('crit'); buzz('good') }
   if ((mob.boss || mob.elite) && !mob.pit && !h.felled?.includes(m.kind)) { (h.felled ||= []).push(m.kind); got.star = 1 }
@@ -676,7 +686,7 @@ function shoot3d(q, n, close, z = 1, min = 1.3) {
 const thumbs = {}
 export function thumb(kind) {
   if (thumbs[kind]) return thumbs[kind]
-  const pz = { hamster: .34, cat: .5, dog: .6, hen: .5 }[kind]; return (thumbs[kind] = shoot3d(creature(kind), 96, 0, R.MOBS[kind]?.size || pz || 1, R.MOBS[kind] ? 1.3 : pz || 1.3)) // питомцы мелкие: камера ближе
+  const pz = { hamster: .38, cat: .62, dog: .76, hen: .5, hedgehog: .5, owl: .62, raccoon: .68, turtle: .62, goat: .85, raven: .56, fox: .76, boar: .92, bear: 1.12, griffon: 1.4 }[kind], cr = creature(kind); if (pz) cr.hover = 0; return (thumbs[kind] = shoot3d(cr, 96, 0, R.MOBS[kind]?.size || pz || 1, R.MOBS[kind] ? 1.3 : pz || 1.3)) // питомцы мелкие: камера ближе
 }
 // снимок постройки для каталога
 export function pic(id) { if (thumbs['#' + id]) return thumbs['#' + id]; const m = building(id), g = new THREE.Group(), s = m.geometry.boundingSphere; m.castShadow = false; g.add(m); m.position.y = 0; return (thumbs['#' + id] = shoot3d({ g, blob: {}, update() { m.rotation.y = -.45 }, size: 1 }, 128, 0, (s.center.y + s.radius) * .64)) }

@@ -1,4 +1,5 @@
 import { mods } from './stars.js'
+import { shell } from './beasts.js'
 // Перки: у каждого класса свои четыре. Один берут при создании, ещё по одному на 4-м и 8-м уровне.
 const P = (id, name, ico, text) => ({ id, name, ico, text })
 export const PERKS = {
@@ -14,6 +15,6 @@ export const has = (h, id) => !!h.perks?.includes(id)
 export const slots = lvl => 1 + (lvl >= 4) + (lvl >= 8)
 export const free = h => Math.max(0, Math.min(4, slots(h.lvl)) - (h.perks?.length || 0))
 export function learn(h, id) { if (!free(h) || has(h, id) || !PERKS[h.cls].some(p => p.id === id)) return false; (h.perks ||= []).push(id); return true }
-export const opening = (h, mob) => { if (mob && has(h, 'trap') && mob.hp === mob.max) mob.hp -= Math.round(mob.max * .2); const w = (has(h, 'ward') ? 6 + h.lvl * 3 : 0) + (mods(h).ward || 0); return { guard: 0, cd: {}, ...(w && { ward: w }), ...(has(h, 'trap') && { weak: 1 }) } }
+export const opening = (h, mob) => { if (mob && has(h, 'trap') && mob.hp === mob.max) mob.hp -= Math.round(mob.max * .2); const w = (has(h, 'ward') ? 6 + h.lvl * 3 : 0) + (mods(h).ward || 0) + (mob && !mob.dummy && !mob.soft ? shell(h, h.hp) : 0); return { guard: 0, cd: {}, ...(w && { ward: w }), ...(has(h, 'trap') && { weak: 1 }) } }
 // во сколько раз сильнее удар
 export function boost(h, mob, st, maxHp) { let k = 1; if (has(h, 'fury') && h.hp < maxHp / 2) k += .35; if (has(h, 'shadow') && !st.struck) k += .6; if (has(h, 'smite') && (mob.boss || mob.elite)) k += .25; if (has(h, 'beast') && BEASTS.has(mob.kind)) k += .35; if (h.race === 'orc' && mob.hp === mob.max) k += .25; return k }

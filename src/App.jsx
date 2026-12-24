@@ -18,6 +18,7 @@ import Panels, { equip } from './ui/Panels.jsx'
 import { Trade, Mats } from './ui/Craft.jsx'
 import Fishing from './ui/Fishing.jsx'
 import { Build, Duel } from './ui/Village.jsx'
+import { Hunted, BountyUp } from './ui/Hunt.jsx'
 import { Cine } from './ui/Prep.jsx'
 import Dive from './ui/Dive.jsx'
 import Sea from './ui/Sea.jsx'
@@ -65,7 +66,7 @@ export default function App() {
     <Upd /><News />
     {screen === 'create' && <><Create /><Tune /></>}
     {screen === 'kicked' && <div className="splash kicked"><h1><img className="px" src={logo()} alt="Valor's End" /></h1><p>Ваш аккаунт открыли на другом устройстве. Здесь игра остановлена, чтобы прогресс не раздвоился.</p><button className="cta" onClick={() => location.reload()}>Играть на этом устройстве</button></div>}
-    {screen === 'game' && !battle && !dead && !cine && !sailing && <Hud />}<Sea /><Dive /><Cine /><Swim />{screen === 'game' && !dead && !sailing && <Coach />}{screen === 'game' && battle && <Battle />}
+    {screen === 'game' && !battle && !dead && !cine && !sailing && <Hud />}<Sea /><Dive /><Cine /><Swim />{screen === 'game' && !dead && !sailing && <Coach />}{screen === 'game' && battle && <><Battle /><Hunted /></>}{screen === 'game' && !battle && <BountyUp />}
     <Roll />{screen === 'game' && <Panels />}<Loot /><Conflict />{screen === 'game' && !battle && !dead && <><Fishing /><Build /><Duel /><Trade /></>}
     {dead && <div className="dead"><h1>{dead.pit ? 'Вы на песке' : 'Вы пали'}</h1><p>{dead.pit ? `${dead.by} поднимает руки, толпа ревёт. На арене не грабят: лекари уже несут воду.` : `Последним вы видели врага: ${dead.by}.`}{dead.pit ? '' : dead.rope ? ' Верёвка с узлами натянулась и вытащила вас наверх.' : dead.lost ? ` Мародёры унесли ${dead.lost} золота.` : ''} Вещи и опыт остались с вами.</p><button className="cta" onClick={revive}>{dead.sea ? 'Подняться на свой корабль' : dead.room ? 'Проснуться в своей комнате' : dead.rope ? 'Очнуться у входа' : dead.pit ? 'Встать с песка' : 'Очнуться в таверне'}</button></div>}
     {screen === 'game' && <EventBar />}{screen === 'game' && <Act />}<div className="toasts" role="status">{toasts.map(t => <p key={t.id} className={t.kind}>{t.icon && <Ico id={t.icon} size={22} />}{t.text}</p>)}</div>

@@ -1,5 +1,5 @@
 // Насколько тяжелы враги второй земли: node test/balance_field.mjs
-import { mk, fight } from './balance.mjs'
+import { kit as mk, fight } from './balance_all.mjs'
 import * as R from '../src/game/rules.js'
 const G = { 'поле 6': [6, 6, ['bandit', 'crossbow']], 'поле 7': [7, 7, ['darkelf', 'witch', 'vampire', 'vampiress']], 'рыцари 8': [8, 8, ['knight', 'herald']], 'штольни 9': [9, 9, ['miner', 'kobold', 'stonerat', 'mimic']], 'часы 10': [10, 10, ['automat', 'cogspider', 'golem']], 'колыбель 10': [10, 10, ['drakeling', 'chanter', 'ashguard']] }, B = { ataman: [7, 8], elflord: [8, 9], countess: [8, 9], captain: [9, 10], foreman: [9, 10], overseer: [10, 11], confessor: [10, 11], 'baron 8': [8, 9], 'baron 10': [10, 11], 'dragon 10': [10, 11], 'dragon 12': [12, 13], 'старый босс 8': [8, 9], 'старый босс 10': [10, 11] }, C = Object.keys(R.CLASSES)
 const run = (L, m, k, pots, n = 260) => C.map(c => { let w = 0; for (let i = 0; i < n; i++) { const h = mk(c, L); h.pots.hp = pots; if (fight(h, typeof k === 'string' ? k : R.pick(k), m)) w++ } return Math.round(w / n * 100) })
