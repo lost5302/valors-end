@@ -42,6 +42,7 @@ import * as J from './journal.js'
 import { kindOf } from './arms.js'
 import { Post } from './post.js'
 import * as FUN from './fun.js'
+import * as GUIDE from './guide.js'
 import './snakerig.js'
 import { WEAR } from './wear.js'
 import { buildGardenHouse } from './gardenhouses.js'
@@ -74,7 +75,7 @@ export function mount(canvas, labels) {
   ren = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: 'high-performance' }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false; post = new Post(); soft = (() => { try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render|software/i.test(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') } catch { return false } })(); const g0 = gfx; setGfx(soft && gfx === 'auto' && !/shot/.test(location.search) ? 'low' : gfx, true); gfx = g0; if (soft && g0 === 'auto' && !/shot/.test(location.search)) fast = true
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 1, 120); cam.rotation.set(-PITCH, 0, 0)
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(innerWidth > 900 ? 2048 : 1536, innerWidth > 900 ? 2048 : 1536); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 }); sun.shadow.bias = -.002; sun.shadow.radius = 2.6; if ('intensity' in sun.shadow) sun.shadow.intensity = .8; sun.shadow.normalBias = .05
-  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit, scene, hemi, sun }); ACT.init({ E, G, sparks }); ATM.init(scene); fx = new Effects(scene); trails = new Trails(scene)
+  lightPool = Array.from({ length: 5 }, () => { const l = new THREE.PointLight('#fff', 0, 10, 1.7); scene.add(l); return l }); scene.add(hemi, sun, sun.target); sparks = new Sparks(scene, 420); FUN.init({ G, sparks, travel, commit, scene, hemi, sun }); ACT.init({ E, G, sparks }); ATM.init(scene); GUIDE.init(G, scene); fx = new Effects(scene); trails = new Trails(scene)
   dScene = new THREE.Scene(); dCam = new THREE.PerspectiveCamera(30, 1, .1, 50); dCam.position.z = 12; const a = new THREE.DirectionalLight('#fff4e0', 2.6); a.position.set(-2, 4, 6); dScene.add(a, new THREE.AmbientLight('#cbbfe0', 1.1)); d20 = {}
   addEventListener('resize', resize); resize()
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => G.keys.clear())
@@ -246,7 +247,7 @@ export function tick(dt) {
   const W = G.W, eye = look || G.pos, free = S.screen === 'game' && !S.cine && !S.battle && !busy && !S.dead && !S.loot && !S.roll && !S.swim && !(S.trade && (S.trade.st === 'on' || S.trade.st === 'lock')) && !S.fish && !ACT.active()
   let mx = 0, mz = 0
   if (free) { const k = G.keys; mx = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0) + G.pad.x; mz = (k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0) + G.pad.z; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l } [mx, mz] = FUN.steer(G.hero, mx, mz, dt, T) }
-  if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5); FUN.weather(dt, T) }
+  if (G.hero && S.screen === 'game') { FUN.sober(G.hero, dt); FUN.events(dt, T, free && !S.swim && !S.fade && !busy); post.m.uniforms.dr.value += (FUN.blur(G.hero) - post.m.uniforms.dr.value) * Math.min(1, dt * 1.5); FUN.weather(dt, T); GUIDE.tick(dt, T) } else GUIDE.tick(0, T)
   if (G.W) { const out = !G.W.inside && S.loc !== 'dungeon' && S.loc !== 'sea', n = G.W.dusk || 0, wet = FUN.wet(), u = post.m.uniforms; ATM.tick(dt, T, G.pos.x, G.pos.z, n, FUN.wxP, ren.getPixelRatio() * post.k, scene.fog?.color); DETAIL.uHP.value.set(G.pos.x, G.pos.y, G.pos.z); DETAIL.uWet.value = out ? wet : 0; DETAIL.uSnow.value = out ? FUN.snowy() : 0; DETAIL.uWind.value = out ? FUN.wxP.wind : 1; u.dof.value += ((quality > .45 && !S.build && S.act?.kind !== 'beam' ? .9 : 0) - u.dof.value) * Math.min(1, dt * 2); u.focus.value = dist
     const gb = GRADE[S.loc] || (IS.onIsle(S.loc) ? S.loc === 'isle_abyss' ? GRADE.abyss : GRADE.isle : G.W.inside ? GRADE.inside : S.loc === 'dungeon' ? GRADE.dungeon : GRADE.town), wk = FUN.wxP, gw = out ? (wk.snow > .4 ? GRADE.w_snow : wk.ash > .4 ? GRADE.w_ash : wk.rain > 1.1 ? GRADE.w_storm : wk.rain > .4 ? GRADE.w_rain : wk.mist > .5 ? GRADE.w_fog : wk.spores > .4 ? GRADE.w_bloom : null) : null, gt = Math.min(1, dt * .6)
     u.gLo.value.lerp(gA.set(gb[0]).lerp(gB.set(gw ? gw[0] : gb[0]), gw ? .7 : 0), gt); u.gHi.value.lerp(gA.set(gb[1]).lerp(gB.set(gw ? gw[1] : gb[1]), gw ? .7 : 0), gt); u.gSat.value += ((gw ? gw[2] : gb[2]) - u.gSat.value) * gt; u.gk.value += (.14 - u.gk.value) * gt; DETAIL.uShT.value.copy(u.gLo.value); DETAIL.uHiT.value.copy(u.gHi.value) }
