@@ -1,6 +1,6 @@
 // Наёмная команда: пятьдесят человек по всем островам вольного моря. Каждый даёт свой бонус,
 // пятеро из одного ремесла дают ещё и общий. Мест на борту столько, сколько позволяет корабль.
-import { sea, tier, ISLES } from './isledata.js'
+import { extra, sea, tier, ISLES } from './isledata.js'
 const F = { nowep: 1 }
 // ремёсла: у каждого общий бонус за двоих, троих и пятерых
 export const CLANS = {
@@ -78,7 +78,7 @@ export const HIRES = Object.fromEntries([
 export const HIRE_IDS = Object.keys(HIRES)
 
 // ─── Места и подсчёт ───
-export const SLOTS = { 'Шхуна': 3, 'Бриг': 5, 'Корвет': 7, 'Фрегат': 9 }
+export const SLOTS = { 'Шхуна': 3, 'Бриг': 5, 'Корвет': 7, 'Фрегат': 9, 'Линкор': 11, 'Легенда морей': 13 }
 export const slots = h => (SLOTS[tier(h)] || 3) + (sea(h).kit?.hold ? 1 : 0)
 export const LEGEND_MAX = 2
 export const hired = h => HIRE_IDS.filter(k => sea(h).hire?.[k])
@@ -106,7 +106,7 @@ export function bonus(h) {
   for (const k in CAP) if (b[k] > CAP[k]) b[k] = CAP[k]
   cacheK = key; cacheB = b; if (h.sea) h.sea._bb = b.bounty || 0; return b
 }
-export const B = (h, k) => (h?.sea?.hire ? bonus(h)[k] || 0 : 0)
+export const B = (h, k) => Math.min((h?.sea?.hire ? bonus(h)[k] || 0 : 0) + extra(h, k), k === 'armor' ? .6 : 9)
 export function fresh() { cacheK = '\u0000' }
 // на берегу островов и на чужой палубе — бой на кулаках и саблях
 let shore = false

@@ -16,7 +16,7 @@ export function makeShore(V, A, far = {}, harb = null) {
   const mask = (id, on) => { if (id === 'port') { if (harb) harb.g.visible = !on } else if (far[id]) far[id].real = on }
   const free = W => { W.group.removeFromParent(); W.dispose() }
   function drop() { if (!cur) return; const c = cur; cur = null; if (c.W) free(c.W); mask(c.id, false) }
-  function attach(c) { if (c.on || cur !== c) return; c.on = 1; const W = c.W; W.atSea = 1; W.emit = null; W.onSupply = null; W.dusk = SKY.night(); scene.add(W.group); mask(c.id, true); DETAIL.uCO.value = 1; c.rot = c.id === 'port' ? 0 : far[c.id].yaw || 0; sit(c, 0) }
+  function attach(c) { if (c.on || cur !== c) return; c.on = 1; const W = c.W; W.atSea = 1; if (W.wat) W.wat.visible = false; W.emit = null; W.onSupply = null; W.dusk = SKY.night(); scene.add(W.group); mask(c.id, true); DETAIL.uCO.value = 1; c.rot = c.id === 'port' ? 0 : far[c.id].yaw || 0; sit(c, 0) }
   function begin(id) { const c = (cur = { id, gen: seam.gen(NAME(id)) }); return c }
   function build(c, ms) { const t0 = performance.now(); while (c.gen) { const q = c.gen.next(); if (q.done) { c.gen = null; c.W = q.value; seam.polish(c.W); const go = () => attach(c); if (ms > 1e3) go(); else { c.W.dusk = SKY.night(); void Promise.all([seam.warm(c.W.group, scene), seam.warm(c.W.group)]).then(go) } } else if (performance.now() - t0 > ms) break } }
   // остров качается вместе с приливом и стоит на своём месте в море
