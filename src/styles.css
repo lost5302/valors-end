@@ -594,3 +594,11 @@ body.acting .plate,body.acting .eventbar,body.acting .quick{display:none!importa
 .gm-out{flex-direction:row;gap:8px;background:transparent;box-shadow:none;color:#c8b090;min-height:36px;font:500 16px var(--pf);text-decoration:underline;text-underline-offset:3px}
 .gm-out .px{width:22px;height:22px}
 @media (max-width:640px){.gm-head img{width:min(180px,55%)}.mbtn{min-height:62px;grid-template-columns:52px 1fr auto}.mico{width:52px;height:52px}.mico .px{width:38px;height:38px}.mtxt b{font-size:20px}}
+/* меню под мини-картой и кнопкой карты, в одной колонке */
+.mini .menubtn.in{position:absolute;right:-5px;top:calc(100% + 10px)}.mini .menubtn.in.map{top:calc(100% + 7px + 36px + 10px)}
+/* задачи справа сдвинуты ниже кнопки «Меню»; на узких телефонах крестовина меньше, чтобы не залезать на кнопки */
+.track:not(.top),.track.low:not(.top){top:calc(140px + min(168px,32vw) + var(--sat))}
+@media(max-width:380px){.pad{width:148px;height:148px}.pad .ar{width:49px;height:49px}.pad .u,.pad .d{left:49.5px}.pad .l,.pad .r{top:49.5px}}
+@media(max-height:520px){.track:not(.top),.track.low:not(.top){top:calc(250px + var(--sat))}}
+@media(max-width:640px){.track.top{top:calc(132px + var(--sat))}}
+body.acting .menubtn,body.acting .mini,body.acting .track{display:none!important}
