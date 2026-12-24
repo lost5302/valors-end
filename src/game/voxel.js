@@ -584,6 +584,62 @@ function hamster() {
   const lg = G('hml', () => vox(b => b(0, -2, 0, 1, 2, 1, p))), ls = [[-2, 1], [1, 1], [-2, -3], [1, -3]].map(([x, z], i) => r.part('g' + i, lg, null, x * U, 1.6 * U, z * U))
   r.jaw = (p_, t, q) => { const v = clamp(q.speed, 0, 1); ls.forEach((x, i) => (x.rotation.x = sin(q.ph * 4 + (i % 3 ? PI : 0)) * .9 * v)); r.j.head.rotation.x = v < .1 ? sin(t * 7) * .06 : 0; r.j.head.rotation.y = v < .1 ? sin(t * 1.3) * .3 : 0 }; return r
 }
+// ─── Звери из Приюта ─── четыре лапы, голова и хвост собираются по описанию, повадки у каждого свои
+const EYE = '#17111a'
+function paws(k, size, shadow, o) {
+  const r = beast(size, shadow), y = o.y
+  r.part('torso', G('zt' + k, () => vox(o.torso)), null, 0, y * U, 0); r.part('head', G('zh' + k, () => vox(o.head)), 'torso', 0, o.at[0] * U, o.at[1] * U)
+  const lg = G('zl' + k, () => vox(o.leg)), [lx, z1, z2] = o.feet, w = o.lw || 2, ls = [[-lx, z1], [lx - w, z1], [-lx, z2], [lx - w, z2]].map(([x, z], i) => r.part('g' + i, lg, null, x * U, y * U, z * U))
+  const tail = o.tail && r.part('tail', G('za' + k, () => vox(o.tail)), 'torso', 0, o.tat[0] * U, o.tat[1] * U), wings = o.wing && [1, -1].map(s => { const m = r.part(s > 0 ? 'wl' : 'wr', G('zw' + k, () => vox(o.wing)), 'torso', s * o.wat[0] * U, o.wat[1] * U, o.wat[2] * U); m.scale.x = s; return m })
+  r.jaw = (p, t, q) => {
+    const v = clamp(q.speed / (o.slow || 1.4), 0, 1), hit = q.act?.strike ? bump(q.act.t / q.act.dur, .1, .7) : 0
+    ls.forEach((x, i) => (x.rotation.x = sin(q.ph * (o.gait || 1.4) + (i === 0 || i === 3 ? 0 : PI)) * (o.step || .75) * v))
+    if (tail) { tail.rotation.x = (o.tilt || 0) + sin(t * 2) * .06 + v * .12; tail.rotation.y = sin(t * (v ? 7 : o.wag || 1.8)) * .3 }
+    if (wings) { const f = sin(t * (1.5 + v * 5 + hit * 14)); wings[0].rotation.set(0, -.2, .5 + f * (.12 + v * .2 + hit * .8)); wings[1].rotation.set(0, .2, -.5 - f * (.12 + v * .2 + hit * .8)) }
+    r.j.head.rotation.x = (o.graze && v < .1 && sin(t * .5 + size) > .3 ? .55 : 0) + hit * (o.butt || .3); r.j.head.rotation.y = v < .1 ? sin(t * .8 + size * 9) * .35 : 0
+  }; return r
+}
+const hedgehog = () => paws('hog', .6, .5, { y: 2, at: [0, 4], feet: [3, 1, -4], step: .9, gait: 3, lw: 1,
+  torso: b => { b(-3, 0, -5, 6, 5, 9, '#6a5040'); b(-4, 1, -4, 8, 3, 7, '#6a5040'); for (let i = 0; i < 60; i++) { const x = -4 + (i * 3) % 8, z = -5 + (i * 7) % 9, y = Math.abs(x + .5) > 3 ? 3 : 5; b(x, y, z, 1, 1 + (i & 1), 1, i % 3 ? '#4a362c' : '#e8d8b8') } for (let i = 0; i < 6; i++) b(-3 + i, 1 + (i * 2) % 4, -6, 1, 1, 1, i & 1 ? '#e8d8b8' : '#4a362c') },
+  head: b => { b(-2, 0, -1, 4, 4, 3, '#d8b890'); b(-1, 0, 2, 2, 2, 2, '#e8cca4'); b(0, 1, 4, 1, 1, 1, EYE); b(-2, 2, 2, 1, 1, 1, EYE); b(1, 2, 2, 1, 1, 1, EYE); b(-3, 3, -1, 1, 2, 1, '#b8926a'); b(2, 3, -1, 1, 2, 1, '#b8926a') }, leg: b => b(0, -2, 0, 1, 2, 1, '#b8926a') })
+const raccoon = () => paws('rac', .66, .7, { y: 3, at: [2, 5], feet: [3, 3, -4], tat: [2, -5], tilt: .5, wag: 2.4,
+  torso: b => { b(-3, 0, -5, 6, 5, 10, '#7a7a88'); b(-2, 5, -4, 4, 1, 8, '#5a5a68'); b(-2, 0, -4, 4, 1, 9, '#a8a8b4') },
+  head: b => { b(-3, 0, -1, 6, 5, 4, '#8a8a98'); b(-3, 2, 3, 6, 1, 1, '#2a2630'); b(-3, 1, 3, 2, 1, 1, '#2a2630'); b(1, 1, 3, 2, 1, 1, '#2a2630'); b(-3, 3, 3, 6, 1, 1, '#f0ecf4'); b(-1, 0, 3, 2, 2, 2, '#f0ecf4'); b(0, 1, 5, 1, 1, 1, EYE); b(-2, 2, 4, 1, 1, 1, '#ffffff'); b(1, 2, 4, 1, 1, 1, '#ffffff'); b(-3, 5, 0, 2, 2, 1, '#5a5a68'); b(1, 5, 0, 2, 2, 1, '#5a5a68') },
+  leg: b => { b(0, -3, 0, 2, 3, 2, '#5a5a68'); b(0, -3, 0, 2, 1, 3, '#2a2630') }, tail: b => { for (let i = 0; i < 5; i++) b(-1, -1, -2 * i - 2, 3, 3, 2, i & 1 ? '#2a2630' : '#a8a8b4') } })
+const turtle = () => paws('tur', .7, .9, { y: 2, at: [0, 6], feet: [4, 3, -5], slow: 1, step: .6, gait: 1.1, lw: 2, tat: [0, -6],
+  torso: b => { b(-4, 0, -6, 8, 1, 12, '#c8b878'); b(-5, 1, -6, 10, 2, 12, '#3f7a4a'); b(-4, 3, -5, 8, 1, 10, '#4f9a5a'); b(-3, 4, -4, 6, 1, 8, '#62b06a'); b(-2, 5, -2, 4, 1, 4, '#7ac87a'); for (const [x, z] of [[-3, -3], [2, -3], [-3, 2], [2, 2]]) b(x, 4, z, 1, 1, 1, '#2f5a3a'); b(-5, 3, -1, 1, 1, 2, '#2f5a3a'); b(4, 3, -1, 1, 1, 2, '#2f5a3a'); b(-1, 6, -1, 2, 1, 2, '#a8e08a') },
+  head: b => { b(-1, -1, -2, 2, 2, 3, '#a8b868'); b(-2, 0, 1, 4, 3, 4, '#b8c878'); b(-2, 2, 3, 1, 1, 1, EYE); b(1, 2, 3, 1, 1, 1, EYE); b(-1, 0, 5, 2, 1, 1, '#d8d898') }, leg: b => { b(0, -2, 0, 2, 3, 3, '#a8b868'); b(0, -2, 2, 2, 1, 1, '#d8d898') }, tail: b => b(0, 0, -2, 1, 1, 2, '#a8b868') })
+const goat = () => paws('goa', .72, .9, { y: 5, at: [3, 6], feet: [3, 3, -5], tat: [4, -6], tilt: -.6, graze: 1, butt: .9,
+  torso: b => { b(-3, 0, -6, 6, 5, 11, '#f0ece0'); b(-3, 5, -5, 6, 1, 9, '#ffffff'); b(-3, -1, -4, 6, 1, 7, '#d8d0c0'); b(-3, 1, -2, 1, 3, 3, '#8a6a4a'); b(-2, 5, -3, 3, 1, 4, '#8a6a4a') },
+  head: b => { b(-1, -2, -2, 3, 4, 3, '#f0ece0'); b(-2, 0, 0, 4, 4, 5, '#ffffff'); b(-1, 0, 5, 2, 2, 2, '#e8b8a8'); b(-2, 2, 4, 1, 1, 1, '#e0a83c'); b(1, 2, 4, 1, 1, 1, '#e0a83c'); b(-4, 2, 0, 2, 1, 2, '#d8d0c0'); b(2, 2, 0, 2, 1, 2, '#d8d0c0'); b(-1, -3, 4, 1, 3, 1, '#d8d0c0'); b(0, -2, 4, 1, 2, 1, '#d8d0c0'); for (const x of [-2, 1]) { b(x, 4, 1, 1, 2, 1, '#6a5a48'); b(x, 6, 0, 1, 1, 1, '#6a5a48'); b(x, 7, -2, 1, 1, 2, '#4a3e32') } },
+  leg: b => { b(0, -5, 0, 2, 6, 2, '#e8e0d0'); b(0, -5, 0, 2, 1, 2, '#3a3028') }, tail: b => b(0, 0, -1, 1, 3, 1, '#ffffff') })
+const fox = () => paws('fox', .72, .8, { y: 4, at: [2, 5], feet: [2, 3, -4], tat: [2, -5], tilt: .15, wag: 2.2, gait: 1.7,
+  torso: b => { b(-2, 0, -5, 4, 4, 10, '#b04a18'); b(-1, 4, -4, 2, 1, 8, '#c86428'); b(-2, 0, 2, 4, 2, 3, '#e0cdb8') },
+  head: b => { b(-3, 0, -1, 6, 4, 4, '#b04a18'); b(-3, 0, 2, 2, 2, 2, '#e0cdb8'); b(1, 0, 2, 2, 2, 2, '#e0cdb8'); b(-1, 0, 3, 2, 2, 3, '#c86428'); b(0, 1, 6, 1, 1, 1, EYE); b(-2, 2, 3, 1, 1, 1, '#ffe24a', 1); b(1, 2, 3, 1, 1, 1, '#ffe24a', 1); for (const x of [-3, 1]) { b(x, 4, 0, 2, 2, 1, '#b04a18'); b(x === 1 ? 2 : x, 6, 0, 1, 1, 1, '#2a1a18') } },
+  leg: b => { b(0, -4, 0, 2, 5, 2, '#b04a18'); b(0, -4, 0, 2, 2, 2, '#2a1a18') }, tail: b => { b(-1, -1, -3, 2, 2, 3, '#b04a18'); b(-2, -1, -8, 4, 4, 5, '#c8541c'); b(-1, 0, -11, 2, 3, 3, '#ff9a3a', 1); b(-1, 3, -7, 2, 1, 3, '#d8702a'); b(0, 1, -12, 1, 1, 1, '#ffd65a', 1) } })
+const boar = () => paws('boa', .8, 1.15, { y: 4, at: [0, 6], feet: [4, 3, -5], tat: [3, -7], tilt: .3, butt: .5,
+  torso: b => { b(-4, -1, -6, 8, 7, 12, '#6a4a3a'); b(-5, 0, 0, 10, 6, 5, '#5a3e30'); b(-3, 6, -4, 6, 1, 9, '#5a3e30'); for (let z = -6; z < 6; z++) b(-1, 6 + (z & 1), z, 2, 2, 1, '#2f2018'); b(-3, -1, -5, 6, 1, 10, '#8a6a54') },
+  head: b => { b(-3, -1, 0, 6, 6, 4, '#6a4a3a'); b(-2, -1, 4, 4, 4, 3, '#7a5a48'); b(-2, 0, 7, 4, 3, 1, '#d89a8a'); b(-1, 1, 8, 1, 1, 1, '#5a2a2a'); b(1, 1, 8, 1, 1, 1, '#5a2a2a'); b(-3, 3, 4, 1, 1, 1, '#ff6a3a', 1); b(2, 3, 4, 1, 1, 1, '#ff6a3a', 1); for (const x of [-3, 2]) { b(x, 0, 5, 1, 1, 2, '#fff6e0'); b(x, 1, 6, 1, 2, 1, '#fff6e0'); b(x, 5, 0, 1, 2, 2, '#4a3226') } b(-1, 5, 0, 2, 2, 2, '#2f2018') },
+  leg: b => { b(0, -4, 0, 2, 4, 3, '#4a3226'); b(0, -4, 0, 2, 1, 3, '#1f1612') }, tail: b => { b(0, 0, -2, 1, 1, 2, '#6a4a3a'); b(0, -2, -3, 1, 3, 1, '#2f2018') } })
+const bear = () => paws('bea', .92, 1.4, { y: 5, at: [3, 6], feet: [5, 3, -6], lw: 3, tat: [4, -7], slow: 1.7, gait: 1.1,
+  torso: b => { b(-5, -1, -7, 10, 8, 13, '#7a5236'); b(-4, 7, -5, 8, 1, 10, '#8a6040'); b(-5, 0, 2, 10, 7, 5, '#84593c'); b(-3, -2, -5, 6, 1, 10, '#5a3c28') },
+  head: b => { b(-4, -2, 0, 8, 7, 5, '#7a5236'); b(-2, -2, 5, 4, 3, 3, '#c89a6a'); b(-1, 0, 8, 2, 1, 1, EYE); b(-3, 2, 5, 1, 1, 1, EYE); b(2, 2, 5, 1, 1, 1, EYE); for (const x of [-4, 2]) { b(x, 5, 1, 2, 2, 2, '#5a3c28'); b(x, 5, 3, 2, 1, 1, '#c89a6a') } },
+  leg: b => { b(0, -5, 0, 3, 6, 4, '#6a462e'); b(0, -5, 4, 1, 1, 1, '#f4ecdc'); b(2, -5, 4, 1, 1, 1, '#f4ecdc') }, tail: b => b(-1, 0, -1, 2, 2, 2, '#5a3c28') })
+const griffon = () => paws('gri', .9, 1.4, { y: 6, at: [4, 5], feet: [3, 3, -6], tat: [3, -7], tilt: .5, wag: 1.6, wat: [3, 5, 1],
+  torso: b => { b(-3, 0, -7, 6, 5, 8, '#a87430'); b(-4, 0, 0, 8, 7, 6, '#d0c4a8'); b(-3, 5, -5, 6, 1, 5, '#b88440'); for (let i = 0; i < 9; i++) b(-4 + (i * 5) % 8, 1 + (i * 2) % 5, 6, 1, 1, 1, i & 1 ? '#d8c49a' : '#e4dcc8'); b(-3, 7, 1, 6, 1, 4, '#e4dcc8') },
+  head: b => { b(-2, -2, -2, 4, 4, 4, '#d0c4a8'); b(-3, 1, -1, 6, 5, 5, '#e4dcc8'); b(-1, 2, 4, 2, 2, 3, '#d8902a'); b(-1, 1, 6, 2, 1, 1, '#d88a1a'); b(-3, 3, 3, 1, 1, 2, '#ff8a1a', 1); b(2, 3, 3, 1, 1, 2, '#ff8a1a', 1); b(-3, 4, 3, 2, 1, 2, '#8a6a3a'); b(1, 4, 3, 2, 1, 2, '#8a6a3a'); for (const x of [-3, 2]) { b(x, 6, -1, 1, 3, 1, '#d8c49a') } b(-1, 6, -2, 2, 1, 4, '#d8c49a') },
+  leg: b => { b(0, -6, 0, 2, 7, 2, '#a87430'); b(0, -6, 0, 2, 2, 3, '#d8902a'); b(0, -6, 3, 1, 1, 1, '#3a3028') }, tail: b => { b(0, 0, -6, 1, 1, 6, '#a87430'); b(-1, -1, -9, 3, 3, 3, '#8a5a2a') },
+  wing: b => { for (let i = 0; i < 13; i++) { const len = 10 - Math.abs(i - 4) * (i > 4 ? .8 : .5) | 0; b(i, 0, 1 - len, 1, 1, len, i & 1 ? '#b8a47a' : '#d0c4a8'); b(i, 0, -len, 1, 1, 1, '#8a6a3a'); b(i, 0, 1, 1, 2, 2, '#a87430') } } })
+// птицы держатся в воздухе у плеча
+function bird(k, size, C) {
+  const r = beast(size, .5); r.hover = .95
+  r.part('torso', G('bt' + k, () => vox(b => { b(-2, 0, -3, 4, 5, 5, C.c); b(-2, 0, 1, 4, 4, 2, C.l); if (C.dots) for (let i = 0; i < 5; i++) b(-2 + (i * 3) % 4, i % 4, 3, 1, 1, 1, C.dots); b(-1, 1, -7, 2, 1, 4, C.d); b(-2, -1, 0, 1, 1, 2, C.b); b(1, -1, 0, 1, 1, 2, C.b) })), null, 0, 2 * U, 0)
+  r.part('head', G('bh' + k, () => vox(C.head)), 'torso', 0, 5 * U, 0)
+  const wg = G('bw' + k, () => vox(b => { for (let i = 0; i < 8; i++) { const l = 6 - (i > 4 ? i - 4 : 0); b(i, 0, 2 - l, 1, 1, l, i & 1 ? C.c : C.d); b(i, 0, 1, 1, 1, 1, C.l) } })), a = r.part('wl', wg, 'torso', 2 * U, 4 * U, 0), z = r.part('wr', wg, 'torso', -2 * U, 4 * U, 0); z.scale.x = -1
+  r.jaw = (p, t, q) => { const hit = q.act?.strike ? 1 : 0, f = sin(t * (7 + hit * 9)); a.rotation.z = .1 + f * .75; z.rotation.z = -.1 - f * .75; r.j.head.rotation.y = q.speed < .3 ? sin(t * .7) * (C.turn || .5) : 0 }; return r
+}
+const owl = () => bird('owl', .62, { c: '#a8845a', d: '#7a5a3a', l: '#f0e4c8', b: '#e0a53c', dots: '#a8845a', turn: 1.3, head: b => { b(-3, 0, -2, 6, 5, 4, '#a8845a'); b(-3, 0, 2, 6, 4, 1, '#f0e4c8'); for (const x of [-2, 1]) { b(x, 2, 3, 1, 1, 1, '#1a1014'); b(x - 1 + (x > 0 ? 1 : 0), 3, 3, 2, 1, 1, '#ffc83a', 1); b(x, 1, 3, 1, 1, 1, '#ffc83a', 1) } b(-1, 1, 3, 2, 1, 1, '#e0a53c'); b(-1, 0, 3, 1, 1, 1, '#c88a2a'); b(-3, 5, 0, 1, 2, 1, '#7a5a3a'); b(2, 5, 0, 1, 2, 1, '#7a5a3a') } })
+const raven = () => bird('rav', .58, { c: '#2a2a3a', d: '#1a1a28', l: '#4a4a68', b: '#5a5a62', head: b => { b(-2, 0, -2, 4, 4, 4, '#2a2a3a'); b(-1, 4, -2, 2, 1, 3, '#4a4a68'); b(-1, 1, 2, 2, 2, 4, '#5a5a62'); b(-1, 0, 2, 2, 1, 2, '#3a3a42'); b(-2, 2, 1, 1, 1, 1, '#b06aff', 1); b(1, 2, 1, 1, 1, 1, '#b06aff', 1) } })
 // Тренировочный манекен: солома на шесте
 function dummy() {
   const r = beast(1.12, .8), S = '#c9a45c', R2 = '#7a4b33'
@@ -667,7 +723,7 @@ export const CREATURES = {
   automat: H({ skin: '#c98a4a', eye: '#8affd0', glowEyes: 1, bald: 1, helm: '#a8703a', plate: '#d8a054', trim: '#5a4a40', cloak: '#8a5a30', pants: '#6a4a30', glove: '#5a4a40', tint: '#8affd0', nocape: 1 }, 1.08, 'w_saw', { style: 'slash' }), cogspider: () => spider({ c: '#b5783c', l: '#8affd0', eye: '#8affd0' }, .95), golem: H({ skin: '#7a7486', eye: '#6ad0ff', glowEyes: 1, bald: 1, plate: '#8a8496', trim: '#6ad0ff', cloak: '#6a6474', pants: '#5f5a6a', glove: '#8a8496', tint: '#6ad0ff', gem: '#6ad0ff', nocape: 1 }, 1.36, null, { style: 'chop', headScale: .72 }), overseer: H({ skin: '#d8a054', eye: '#ff6a3a', glowEyes: 1, bald: 1, crown: '#ffe08a', plate: '#e0b060', trim: '#3a2f2a', cloak: '#a8703a', cape: '#4a3a30', pants: '#5a3f28', glove: '#3a2f2a', tint: '#ff6a3a', gem: '#ff6a3a' }, 1.6, 'w_flail', { style: 'chop' }),
   drakeling: () => drake({ c: '#c8502e', l: '#e8c08a', w: '#e8843c', s: '#f0d8a0', eye: '#ffe24a' }, .62), chanter: H({ skin: '#1a1014', eye: '#ffb04a', hood: '#c79a48', cloak: '#8a3a1e', tint: '#ffe08a', robe: '#a8502a', trim: '#ffe08a' }, 1.04, 'w_book', { rx: .4, style: 'cast' }), ashguard: H({ skin: '#3a3034', eye: '#ff7a2e', glowEyes: 1, helm: '#2c262c', plate: '#3f363c', trim: '#ff7a2e', cloak: '#2a2226', tint: '#ff7a2e', cape: '#5a1c14' }, 1.14, 'w_torch', { style: 'slash', left: 'shield' }), confessor: H({ skin: '#1a1014', eye: '#ffffff', hood: '#f0e4c8', cloak: '#f0e4c8', robe: '#e8d8b0', trim: '#c8502e', cape: '#c8502e', tint: '#c8502e', gem: '#ffb04a' }, 1.36, 'w_censer', { rx: .4, style: 'cast' }),
   dragon: () => drake({ c: '#5a2430', l: '#d8a868', w: '#a83a2a', s: '#e8d8b0', eye: '#ffd24a' }, 1.95, 1), dog: () => quad({ c: '#c9a26a', eye: '#2a1a14' }, .62), cow: () => cow(),
-  hen: () => pet('hen'), cat: () => pet('cat'), squirrel: () => squirrel(), hamster: () => hamster(),
+  hen: () => pet('hen'), cat: () => pet('cat'), squirrel: () => squirrel(), hamster: () => hamster(), hedgehog, owl, raccoon, turtle, goat, raven, fox, boar, bear, griffon,
 }
 export const creature = kind => CREATURES[kind]()
 // новые виды из других файлов (мини-боссы поля): облик по образцу человека, зверя или паука

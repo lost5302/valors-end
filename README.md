@@ -86,7 +86,8 @@ supabase functions deploy telegram-auth --no-verify-jwt
 | `src/game/skills.js` | приёмы и заклинания классов, какое оружие кому доступно |
 | `src/game/stars.js` | звёздное небо прокачки: созвездия, звёзды, очки |
 | `src/ui/Stars.jsx` | экран звёздного неба |
-| `test/balance.mjs` | симуляция боёв для настройки баланса |
+| `test/balance_all.mjs` | расчёт баланса: `node test/balance_all.mjs 5,10,20 wolf 1` (уровни, питомец, по классам). Числа врагов — `TOUGH` в `rules.js` |
+| `test/beasts_live.py` | каждый питомец бросается на врага в настоящем бою |
 | `src/game/kit.js` | строительный набор: дома, деревья, украшения |
 | `src/game/village.js` | правила деревни: условия, стройка, армия, вылазки |
 | `src/game/village3d.js` | деревня в 3D, жители и солдаты |

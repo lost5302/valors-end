@@ -4,6 +4,7 @@ import { SNAKE_MOBS, OILS } from './serpents.js'
 import { landMods } from '../sea/hires.js'
 import { RELICS, PROC_NAME } from './relics.js'
 import { has, boost } from './perks.js'
+import { thorns } from './beasts.js'
 import { WEAR, START, pickWear } from './wear.js'
 import { known, canUse, ARMS } from './skills.js'
 import { mods, starSkill } from './stars.js'
@@ -32,7 +33,7 @@ export const RACES = {
 export const CLASSES = {
   warrior: { name: 'Воин', main: 'str', base: { str: 15, dex: 11, con: 14, int: 8, wis: 10, cha: 10 }, hp: 30, hpl: 8, mp: 14, weapon: 'sword', text: 'Много здоровья, тяжёлая броня, оглушает.' },
   rogue: { name: 'Плут', main: 'dex', base: { str: 10, dex: 15, con: 12, int: 11, wis: 10, cha: 12 }, hp: 24, hpl: 7, mp: 16, weapon: 'dagger', text: 'Критует с 18, легко сбегает и вскрывает замки.' },
-  mage: { name: 'Маг', main: 'int', base: { str: 8, dex: 12, con: 12, int: 15, wis: 12, cha: 10 }, hp: 31, hpl: 8, mp: 28, weapon: 'staff', text: 'Мало здоровья, самый сильный огонь.' },
+  mage: { name: 'Маг', main: 'int', base: { str: 8, dex: 12, con: 12, int: 15, wis: 12, cha: 10 }, hp: 31, hpl: 10, ac: 2, mp: 28, weapon: 'staff', text: 'Тонкая броня, самый сильный огонь.' },
   priest: { name: 'Жрец', main: 'wis', base: { str: 11, dex: 10, con: 13, int: 10, wis: 15, cha: 11 }, hp: 28, hpl: 8, mp: 26, weapon: 'staff', text: 'Лечится собственными ударами.' },
   ranger: { name: 'Следопыт', main: 'dex', base: { str: 11, dex: 15, con: 12, int: 10, wis: 13, cha: 9 }, hp: 25, hpl: 7, mp: 20, weapon: 'bow', text: 'Бьёт точно: проверки атаки легче на 1.', aim: 1 },
 }
@@ -180,7 +181,7 @@ export function derive(h) {
     s, prof, M, crit: g('crit'),
     hp: Math.max(10, g('hp') + C.hp + (h.lvl - 1) * C.hpl + mod(s.con) * (1 + h.lvl) + sum('hp')),
     mp: C.mp + (h.lvl - 1) * 2 + Math.max(mod(s.int), mod(s.wis)) * 2 + sum('mp') + (has(h, 'spring') ? 10 : 0) + g('mp'),
-    ac: 10 + sum('ac') + Math.max(-1, Math.min(5, mod(s.dex))) + (has(h, 'wall') ? 2 : 0) + g('ac'),
+    ac: 10 + sum('ac') + Math.max(-1, Math.min(5, mod(s.dex))) + (has(h, 'wall') ? 2 : 0) + (C.ac || 0) + g('ac'),
     hit: prof + mod(s[C.main]) + sum('hit') + (C.aim || 0) + (has(h, 'bless') ? 2 : 0) + (h.race === 'elf' ? 1 : 0) + g('hit'),
     die: w?.die || [1, 4], flat: mod(s[C.main]) + (w?.dmg || 0) + Math.floor(h.lvl * .7),
     disc: Math.max(0, Math.min(.3, mod(s.cha) * .04)),
@@ -239,10 +240,22 @@ export const MOBS = {
 Object.assign(MOBS, SNAKE_MOBS)
 export const BOSSES = ['kingbone', 'broodqueen', 'ashlord', 'frostgiant', 'abyss', 'oldroot']
 export const FX = { poison: 'отравление', burn: 'вы горите', chill: 'холод, −3 к броску' }
+// Насколько враг крепче исходной формулы. Точки [уровень, здоровье, попадание, урон] подобраны расчётом test/balance_all.mjs:
+// обычный враг держится 3–4 хода и заметно ранит, вожак требует зелья, босса побеждают в четырёх боях из пяти
+export const TOUGH = {
+  mob: [[1, 1.12, 0, 1.2], [3, 1.15, 1, 1.2], [5, 1.5, 2, 1.55], [10, 1.48, 3, 1.6], [14, 1.42, 3, 1.4], [20, 1.28, 3, 1.4], [30, 1.2, 3, 1.25], [36, 1.2, 3, 1.15]],
+  elite: [[1, 1.12, 0, 1.25], [3, 1.05, 1, 1.15], [5, 1.45, 2, 1.55], [10, 1.4, 3, 1.45], [14, 1.3, 3, 1.4], [20, 1.12, 3, 1.43], [36, 1, 3, 1.45]],
+  boss: [[1, 1.02, 0, 1.15], [3, .85, 1, .85], [5, 1, 1, .95], [6, 1.12, 2, 1.18], [8, 1, 3, 1.1], [10, 1.12, 3, 1.12], [14, 1.23, 3, 1.26], [20, 1.11, 3, 1.25], [36, 1.06, 3, 1.1]],
+}
+export function tough(m, lvl) {
+  const L = TOUGH[m.boss ? 'boss' : m.elite ? 'elite' : 'mob']; let i = 1; while (i < L.length - 1 && L[i][0] < lvl) i++
+  const a = L[i - 1], b = L[i], q = Math.max(0, Math.min(1, (lvl - a[0]) / (b[0] - a[0]))), f = n => a[n] + (b[n] - a[n]) * q
+  return { hp: f(1), hit: Math.round(f(2)), dmg: f(3) }
+}
 export function makeMob(kind, lvl) {
-  const m = MOBS[kind], grow = Math.min(1, (lvl - 1) / 9), hp = Math.round((9 + lvl * 7.5 + lvl * lvl * .25) * m.hp * (1 + grow * (m.boss ? 1.15 : 1.3))) // звёзды делают героя сильнее, поэтому и враги крепчают
+  const m = MOBS[kind], grow = Math.min(1, (lvl - 1) / 9), T = tough(m, lvl), hp = Math.round((9 + lvl * 7.5 + lvl * lvl * .25) * m.hp * (1 + grow * (m.boss ? 1.15 : 1.3)) * T.hp) // звёзды делают героя сильнее, поэтому и враги крепчают
   const LP = landPower(), hpL = Math.round(hp * (1 + (LP - 1) * .9))
-  return { kind, as: m.as, name: m.name, lvl, boss: !!m.boss, hp: hpL, max: hpL, ac: 10 + m.ac + Math.floor(lvl * .55), hit: 2 + Math.floor(lvl * .68) + (m.boss ? 1 : 0), dmg: [1, 4 + Math.floor(lvl * .9)], flat: Math.round(lvl * 1.15 * m.dmg * (1 + grow * (lvl > 4 ? .95 : .2)) * (1 + (LP - 1) * .6)), k: m.dmg, xp: Math.round((10 + lvl * 7) * m.xp), gold: Math.round(rnd(3, 7) * (1 + lvl * .45) * (m.boss ? 7 : m.elite ? 4 : 1) * LP), elite: !!m.elite, run: 10 + Math.floor(lvl / 2) + (m.boss ? 6 : m.elite ? 3 : 0) }
+  return { kind, as: m.as, name: m.name, lvl, boss: !!m.boss, hp: hpL, max: hpL, ac: 10 + m.ac + Math.floor(lvl * .55), hit: 2 + Math.floor(lvl * .68) + (m.boss ? 1 : 0) + T.hit, dmg: [1, 4 + Math.floor(lvl * .9)], flat: Math.round(lvl * 1.15 * m.dmg * (1 + grow * (lvl > 4 ? .95 : .2)) * (1 + (LP - 1) * .6)), k: m.dmg * T.dmg, xp: Math.round((10 + lvl * 7) * m.xp), gold: Math.round(rnd(3, 7) * (1 + lvl * .45) * (m.boss ? 7 : m.elite ? 4 : 1) * LP), elite: !!m.elite, run: 10 + Math.floor(lvl / 2) + (m.boss ? 6 : m.elite ? 3 : 0) }
 }
 
 // ─── Действия в бою. У каждого своя сложность проверки (DC) ───
@@ -276,7 +289,10 @@ export function actions(h, mob, st = {}) {
   return list
 }
 export const passes = (roll, bonus, dc) => roll === 20 || (roll !== 1 && roll + bonus >= dc)
-export const potHeal = h => Math.round((Math.round(derive(h).hp * .45) + 4) * (has(h, 'mend') ? 1.5 : 1) * (1 + (derive(h).M.heal || 0) / 100))
+// каждое следующее зелье в одном бою действует слабее: запасом в сотню склянок босса не пересидеть
+export const SIP = [1, .75, .55, .4]
+export const sip = st => SIP[Math.min(st?.sips || 0, SIP.length - 1)]
+export const potHeal = (h, st) => Math.round((Math.round(derive(h).hp * .45) + 4) * sip(st) * (has(h, 'mend') ? 1.5 : 1) * (1 + (derive(h).M.heal || 0) / 100))
 export const fishHeal = (h, f) => Math.round(derive(h).hp * f.heal / 100 * (has(h, 'mend') ? 1.25 : 1)) + 3
 export const foeBonus = (h, mob, st) => mob.hit + (st.open ? 4 : 0) - (st.weak ? 4 : 0) - (has(h, 'evade') ? 2 : 0) - (buffed(h, mods(h)).evade || 0) - (st.slow > 0 ? 3 : 0) - (st.stealth > 0 ? 7 : 0)
 // Ход игрока: возвращает, что произошло. st — состояние боя: у героя guard, ward, rage, stealth; у врага weak, burn, venom, bleed, slow, stun, mark, sunder
@@ -309,7 +325,7 @@ export function playerAct(h, mob, a, roll, st) {
   } else if (a.id === 'guard') {
     if (ok) { st.guard = r.crit ? 8 : 5; h.mp = Math.min(d.mp, h.mp + 5); r.text = `Оборона: броня +${st.guard}` } else r.text = 'Оборона не удалась'
   } else if (a.id === 'potion') {
-    h.pots.hp--; cure(potHeal(h) * (r.crit ? 1.5 : ok ? 1 : .4))
+    h.pots.hp--; const full = potHeal(h, st); st.sips = (st.sips || 0) + 1; cure(full * (r.crit ? 1.5 : ok ? 1 : .4))
     r.text = ok ? `Зелье: +${r.heal} здоровья` : `Половина зелья на полу: +${r.heal} здоровья`
   } else if (a.fish) {
     const f = a.fish, k = 'f_' + f.id; if (!(--h.mats[k] > 0)) delete h.mats[k]; cure(fishHeal(h, f) * (r.crit ? 1.5 : ok ? 1 : .6)); r.text = `${f.name}: +${r.heal} здоровья`
@@ -326,6 +342,7 @@ export function enemyAct(h, mob, roll, st) {
   const d = derive(h), heavy = st.heavy, ac = d.ac + st.guard, bonus = foeBonus(h, mob, st), crit = roll === 20, ok = passes(roll, bonus, ac), r = { ok, crit, fumble: roll === 1, dmg: 0, dc: ac, bonus, text: '' }
   if (ok) { r.dmg = Math.max(1, Math.round((dice(mob.dmg[0] * (crit ? 2 : 1), mob.dmg[1]) + mob.flat) * mob.k * (heavy ? 1.7 : 1) * (st.weak ? .7 : 1)) - (h.race === 'dwarf' ? 1 : 0)); if (st.ward > 0) { r.ward = Math.min(st.ward, r.dmg); st.ward -= r.ward; r.dmg -= r.ward } if (r.dmg >= h.hp && has(h, 'second') && !st.saved) { st.saved = r.saved = 1; r.dmg = h.hp - 1 } h.hp = Math.max(0, h.hp - r.dmg); r.text = `${mob.name}: ${heavy ? 'сокрушительный удар, ' : ''}${r.dmg} урона${crit ? ', крит' : ''}${r.ward ? `, щит поглотил ${r.ward}` : ''}${r.saved ? '. Второе дыхание!' : ''}` }
   else { r.text = `${mob.name}: промах`; if (has(h, 'riposte')) { r.rip = 3 + Math.round(h.lvl * 1.3); mob.hp = Math.max(0, mob.hp - r.rip); r.text += `. Ответный удар: ${r.rip}` } }
+  if (ok && r.dmg && !mob.dummy && !mob.soft) { const th = Math.min(mob.hp, thorns(h, avgHit(h))); if (th) { r.rip = th; r.thorn = 1; mob.hp -= th; r.text += `. Ёж колет в ответ: ${th}` } }
   // особый приём срабатывает примерно через раз
   const fx = MOBS[mob.kind].fx; if (ok && fx && !(fx === 'burn' && h.race === 'ash') && (crit || rand() < .5)) { if (fx === 'leech') { const n = Math.min(mob.max - mob.hp, Math.ceil(r.dmg * .6)); mob.hp += n; r.leech = n; if (n) r.text += `, выпивает ${n} здоровья` } else { st[fx === 'burn' ? 'fire' : fx] = fx === 'chill' ? 2 : 3; r.fx = fx; r.text += `. ${{ poison: 'Вас отравили', burn: 'Плащ загорелся', chill: 'Холод сковал руки' }[fx]}` } }
   st.open = 0; st.weak = 0; st.heavy = 0; if (st.slow > 0) st.slow--; if (st.stealth > 0) st.stealth--; st.turn = (st.turn || 0) + 1

@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import * as V from '../src/game/village.js'
 import * as R from '../src/game/rules.js'
 import * as D from '../src/game/duel.js'
-import { mk } from './balance.mjs'
+import { kit as mk } from './balance_all.mjs'
 const h = R.newHero('Т', 'human', 'warrior'); assert(!V.found(h, 'Х')); Object.assign(h, { lvl: 20, bosses: 10, gold: 29999 }); assert(!V.found(h, 'Х')); h.gold = 30500; h.bosses = 9; assert(!V.found(h, 'Х')); h.bosses = 10; assert(V.found(h, 'Бор')); assert.equal(h.gold, 500); assert(!V.found(h, 'Бор'))
 const v = h.vil; let bad0 = 0
 for (const L of [v, V.sample()]) { const t = { ...L, b: [], hall: 3 }; for (const b of L.b) { assert.deepEqual(V.snap(b[0], b[3], b[1], b[2]), [b[1], b[2]], 'сетка ' + b); const e = b[0] === 'hall' || b[0] === 'arch' ? '' : V.fit(t, ...[b[0], b[1], b[2], b[3]]); if (e) console.log('НЕ ВСТАЛО', b, e); bad0 += !!e; t.b.push(b) } }

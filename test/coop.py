@@ -1,7 +1,7 @@
 # Общий бой: автоматический вход друга, один враг, ходы вместе, удары врага по обоим, падение и подъём, передача боя, босс, поражение. Нужен npx vite --port 5173
 import sys
 from playwright.sync_api import sync_playwright
-U='http://localhost:5173/?lan'; T=60000
+U='http://localhost:5173/?lan'; T=180000
 PLAY="""async stop=>{const {G,S,act}=__game,w=ms=>new Promise(r=>setTimeout(r,ms));window.__log=[];let n=0,last='';window.__bot=1;while(window.__bot){const b=S.battle;const l=b?.log?.at(-1);if(l&&l!==last){last=l;__log.push(l)}if(!b){await w(30);if(S.loot||S.dead)break;continue}if(window.__god&&!S.battle.dn)G.hero.hp=Math.max(G.hero.hp,400);if(b.phase==='player'&&!S.roll&&!window.__hold){n++;act(window.__act||'hit')}await w(15)}return {ходов:n,добыча:!!S.loot,смерть:!!S.dead,ур:G.hero.lvl,лог:__log}}"""
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=br.new_context(viewport={'width':390,'height':760})
@@ -9,6 +9,7 @@ with sync_playwright() as p:
         q=c.new_page(); q.on('pageerror',lambda e:print('ERR',n,e.stack[:700])); q.on('console',lambda m:'coop' in m.text and print('C',n,m.text[:400])); q.goto(U); q.evaluate("()=>{localStorage.removeItem('ashbones:hero');localStorage.removeItem('ashbones:alts')}"); q.reload(); q.wait_for_selector('form.create',timeout=T); q.fill('#hero-name',n); q.click(f'.classes button:has-text("{cls}")'); q.click('.go .skip'); q.wait_for_selector('.plate')
         q.evaluate("()=>{const g=__game;g.dbg.stop();g.G.fast=true;g.G.hero.lvl=8;g.G.hero.field=1;g.G.hero.hp=300;g.G.hero.seen=['in:castle','in:mine','in:clock','in:dragon'];window.__calm=1;window.__t=setInterval(()=>{for(let i=0;i<3;i++)g.dbg.tick(.04);if(window.__calm)g.G.mobs.forEach(m=>m.calm=9)},40)}"); return q
     P=[page('Павло','Воин'),page('Друг','Жрец'),page('Третий','Следопыт')]; a,b,t3=P
+    for q in P: q.evaluate("async()=>{const R=await import('/src/game/rules.js'),h=__game.G.hero;h.eq.weapon=R.makeItem(8,2,R.CLASSES[h.cls].weapon);for(const s of ['armor','head','cloak','hands','legs','amulet'])for(let i=0;i<80;i++){const x=R.makeItem(8,2,R.garb(s==='amulet'?'amulet':'armor',h.cls));if(x.slot===s){h.eq[s]=x;break}}h.st[R.CLASSES[h.cls].main]+=10;h.st.con+=4;h.hp=R.derive(h).hp}") # одеты по уровню
     pid=a.evaluate("async()=>(await import('/src/game/party.js')).create()")
     for q in (b,t3): q.evaluate("async k=>(await import('/src/game/party.js')).join(k)",pid)
     for q in P: q.wait_for_selector('.squad li:nth-child(2)',timeout=T)

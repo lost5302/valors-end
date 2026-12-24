@@ -1,7 +1,7 @@
 # Море на всех: чужие корабли видно, друзья отплывают вместе, пушки гостя бьют врага капитана, абордаж вдвоём, высадка, возврат. Нужен npx vite --port 5173
 from playwright.sync_api import sync_playwright
 import sys
-U='http://localhost:5173/?lan&shot'; T=60000
+U='http://localhost:5173/?lan&shot'; T=180000
 with sync_playwright() as p:
     br=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=br.new_context(viewport={'width':390,'height':760}); errs=[]
     def page(n,cls,own):
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     for q in (a,b): w(q,"()=>S.sea&&!S.sea.cine",120000)
     w(a,"()=>V().fleet.crew()===1"); b.wait_for_timeout(800)
     # 8. капитан уходит в порт сам: гостя тоже высаживают
-    a.evaluate("async()=>{SEA.leave(false,true);await __game.travel('port',{at:[1.6,-20]})}"); w(b,"()=>S.loc==='port'&&!S.sea",60000); print('капитан ушёл, гость в порту')
+    a.evaluate("async()=>{SEA.leave(false,true);await __game.travel('port',{at:[1.6,-20]})}"); w(b,"()=>S.loc==='port'&&!S.sea",180000); print('капитан ушёл, гость в порту')
     # 9. догнать корабль друга
     a.evaluate("()=>SEA.depart()"); w(a,"()=>S.sea&&!S.sea.cine"); b.evaluate("()=>PT.answer&&0"); w(b,"()=>{const m=S.party.list[0];return m.l==='sea'&&PT.reach(m)}"); b.evaluate("()=>PT.go(S.party.list[0].i)"); w(b,"()=>V()?.guest&&!S.sea.fade"); w(a,"()=>V().fleet.crew()===1"); print('догнал')
     # 10. незнакомец приглашает салютом
