@@ -38,14 +38,14 @@ void main(){
  vec2 rp=(vec2(a.g,b.g)-.5)*(.5+.5*min(1.,uSw*2.))*(.35+.65*n0)*uCalm;
  vec3 N=normalize(vec3(-vH.x-rp.x,1.,-vH.z-rp.y)),V=normalize(cameraPosition-vW);float nv=max(dot(N,V),.03);
  float fr=.03+.97*pow(1.-nv,4.6);vec3 R=reflect(-V,N);R.y=abs(R.y);
- vec3 sky=mix(uHor,uZen,pow(clamp(R.y,0.,1.),.38));
+ vec3 sky=mix(uHor,uZen,pow(clamp(R.y*.92+.07,0.,1.),.46));
  float hh=vH.y,cr=smoothstep(.1,1.,hh/(1.1+uSw*1.5));
  float df=max(dot(N,uSun),0.);
  vec3 body=mix(uDeep,uShal,clamp(cr*.75+c.g*.28-.08+df*.22,0.,1.));
  body+=uShal*pow(max(dot(-V,normalize(vec3(uSun.x,.12,uSun.z))),0.),3.)*cr*.95; // свет сквозь гребень
- float lv=clamp(fr*.72,0.,.56);vec3 col=mix(body,sky,floor(lv*9.+a.b*.9)/9.);
+ float lv=clamp(fr*.72,0.,.56);vec3 col=mix(body,sky,mix(floor(lv*9.+a.b*.9)/9.,lv,smoothstep(18.,90.,vD)));
  // дорожка солнца рассыпается на пиксели
- float g=pow(max(dot(normalize(R),uSun),0.),46.);col+=uSunC*(smoothstep(.42,.9,g+b.b*.42-.12)*1.25+g*.22)*(1.-uRain*.8);
+ float g=pow(max(dot(normalize(R),uSun),0.),46.);col+=uSunC*(mix(smoothstep(.42,.9,g+b.b*.42-.12)*1.25,g*.1,smoothstep(24.,100.,vD))+g*.16)*(1.-uRain*.8);
  float st=length(vH.xz);
  // пена на гребнях, у бортов и на волне-стене
  float fm=smoothstep(.42,1.05,(uRh.x>.5?min(st,.42):st)*.95+cr*.42+c.g*.5-.42)*smoothstep(.5,1.6,uSw)*1.05;
@@ -61,7 +61,7 @@ void main(){
  float f=smoothstep(uFd.x,uFd.y,vD);col=mix(col,uFog,f);
  gl_FragColor=vec4(col,1.);}`
 export function makeWater(n = 116) {
-  const pos = [], idx = [], q = i => { const u = i / n * 2 - 1; return Math.sign(u) * (58 * Math.abs(u) + 330 * Math.abs(u) ** 3.2) }
+  const pos = [], idx = [], q = i => { const u = i / n * 2 - 1; return Math.sign(u) * (58 * Math.abs(u) + 440 * Math.abs(u) ** 3.4) }
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) pos.push(q(i), 0, q(j))
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; idx.push(a, c, b, b, c, c + 1) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx)

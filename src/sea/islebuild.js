@@ -1,4 +1,5 @@
 // Остров, по которому ходят ногами. Берег, прибой, растения и мелочи общие для всех; у каждого острова своё сердце (функции SET).
+import { SMALL2, WONDERS } from './wonders.js'
 import * as THREE from 'three'
 import { base, cv, tex, lam, px, rng, glow, boxM, flame } from '../game/world.js'
 import { Chunks, TREE, UNDER } from '../game/forest.js'
@@ -16,6 +17,7 @@ import { peak } from './peaks.js'
 import { ISLES, HOLD, supReady, sea as own, CLUES } from './isledata.js'
 import { ISLE_FOLK, ISLE_PUT, ISLE_FINDS, ISLE_LOOKS, ISLE_EGGS, ISLE_CHATS } from './seatales.js'
 import './bosses.js'
+const fresh = (h, id) => (h?.sea?.wond?.[id] || 0) !== new Date().toDateString()
 const { sin, cos, min, max, abs, hypot, PI, atan2, sqrt } = Math
 
 // ─── Облики ─── beach/mid/high: краски земли от берега к середине, sky/hemi/sun: свет, deep/shal: вода
@@ -94,7 +96,7 @@ export function* isleSteps(name, hero) {
   if (abyss) { const f = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), lam({ color: '#143040' })); f.rotation.x = -PI / 2; f.receiveShadow = true; W.add(f, 0, -.06, 0) }
   yield
   // ─── Море вокруг ───
-  const wat = abyss ? null : makeWater(64), U = wat?.material.uniforms, cA = new THREE.Color(), cB = new THREE.Color(), SK = new THREE.Color(T.sky); W.tide = U
+  const wat = W.wat = abyss ? null : makeWater(64), U = wat?.material.uniforms, cA = new THREE.Color(), cB = new THREE.Color(), SK = new THREE.Color(T.sky); W.tide = U
   if (wat) { W.group.add(wat); wave.rg.h = 0; U.uFd.value.set(40, 96); U.uSd.value[0].set(BOW - 2.8, STERN - .7, 3.05, -3); U.uS.value[1].set(0, 9999, 1, 0)
     const F = (k, a, b, n) => U[k].value.copy(cA.set(a).lerp(cB.set(b), n)); W.level = () => (W.seaY ?? -.62); W.paint = () => { const n = W.dusk || 0; F('uDeep', T.deep, '#04101e', n); F('uShal', T.shal, '#12485a', n); SK.set(T.sky); U.uHor.value.copy(SK).lerp(cB.set('#0c1838'), n * .8); U.uFog.value.copy(SK).lerp(cB.set('#070b20'), n * .72); F('uZen', shade(T.sky, .72), '#0a1230', n); F('uSunC', T.sun[0], '#7f9ad8', n); U.uGlow.value = n * .55; U.uSun.value.set(-.7, .5, -.3).normalize() }; W.calm = .13
     W.anim.push((t, dt, h) => { if (wat.visible = !W.atSea) { wave.t += dt; wave.sw += (.13 - wave.sw) * min(1, dt * 2); wat.position.set(h ? Math.round(h.x / 2) * 2 : 0, 0, h ? Math.round(h.z / 2) * 2 - 8 : 0); U.uT.value = wave.t; U.uSw.value = wave.sw; U.uRh.value.x = 0; U.uY.value = W.level() + sin(t * .4) * .05; W.paint(); windTime(wave.t) } }) }
@@ -139,6 +141,7 @@ export function* isleSteps(name, hero) {
   for (const [eid, x, z] of ISLE_LOOKS[id] || []) { W.looks.push({ id: eid, x, z, r: 2, name: ISLE_EGGS[eid][0] }); const g = glow('#ffe9b0', 1.3, .5); W.add(g, x, 1.1, z); W.anim.push((t, dt, h) => { g.visible = near(h, x, z, 18) && !(H().eggs || []).includes(eid); g.material.opacity = max(0, sin(t * 2 + x)) * .5 }) }
   if (CLUES[id]) { const [x, z] = spot(...(F?.dig || [RX * .5, RZ * .1]), 1.1); keep(x, z, 2); W.dig = { x, z }; const g = new THREE.Group(), red = lam({ color: '#c8323a' }); for (const s of [-1, 1]) { const m = boxM(1.5, .05, .26, red); m.rotation.y = s * PI / 4; m.position.y = .05; g.add(m) } W.add(g, x, 0, z); const gl = glow('#ff6a5a', 3, .5); W.add(gl, x, .6, z); const on = () => (H().sea?.maps || []).includes(id); W.anim.push((t, dt, h) => { g.visible = gl.visible = on() && !W.digging && near(h, x, z); gl.material.opacity = .4 + sin(t * 3) * .2 }); W.triggers.push({ x, z, r: 1.2, run: () => W.onDig?.() }); label(x, 1.6, z, 'Копать', 'npc', on) }
   yield
+  if (WONDERS[id]) { const [t, wx, wz] = WONDERS[id], [x, z] = spot(wx, wz, .6), g = glow('#ffe9b0', 1.8, .5); keep(x, z, 1.8); W.wonder = [x, z]; W.add(g, x, .9, z); W.anim.push((q, dt, h) => { g.visible = near(h, x, z, 20) && fresh(H(), id); g.material.opacity = .3 + sin(q * 2.4) * .2 }); W.triggers.push({ x, z, r: 1.3, run: () => W.onWonder?.(id) }); label(x, 2.1, z, t, 'npc', () => fresh(H(), id)) }
   // ─── Растения: где свободно ───
   { const V = T.veg, free = (x, z, q) => way(x, z) > (q > 1 ? 1.5 : .3) && !busy.some(b => hypot(b[0] - x, b[1] - z) < b[2] + q) && !solid(x, z, q) && D0(x, z) > 1.1 && !(x < -RX + 11 && abs(z - 2.5) < 2.6) && !(abyss && abs(x) < 4.6 && z > -21); let made = 0, L = []; const N = Math.round(T.n * (small ? 1 : D.th === 'jungle' ? 1.9 : 2.6)); for (let i = 0; i < N * 12 && made < N; i++) { const x = (r() - .5) * RX * 2, z = (r() - .5) * RZ * 2, k = pick(V), big = !['bush', 'fern', 'reed', 'shell', 'drift', 'shroom', 'pearl', 'kelp'].includes(k); if (!free(x, z, big ? 1.1 : .5) || L.some(q => hypot(q[0] - x, q[1] - z) < (big ? q[2] ? 2.2 : 1.2 : .7))) continue; const s = .8 + r() * .5, hit = VEG[k](at(x, z, r() * 6, s, big), r, T, id); if (hit) circ(x, z, hit * s); L.push([x, z, big]); made++ }
     // трава, ракушки, камешки: пусто не бывает
@@ -272,4 +275,5 @@ const SMALL = {
   battery: { dig: [-4, -6], build(c) { for (let k = 0; k < 4; k++) { const x = -2.6 + k * 2.6, a = c.at(x, -5.4, 0, 1); a('slab', 0, .5, 0, 2.2, 1, 1.6, '#8a8278'); a('trunk', 0, 1.35, .7, .5, 2.4, .5, '#3a3a40', PI / 2 - .12); a('solid', 0, 1.25, -.6, .6, .6, .6, '#2a2a30'); a('solid', 0, 1.15, -.4, .9, .7, .9, '#5a4030'); for (const s of [-1, 1]) a('trunk', s * .5, .9, -.4, .7, .7, .14, '#4a3020', 0, PI / 2); c.W.box(x, -5.4, 2.2, 1.6) } const b = c.at(4.5, -2, 0, 1, false); for (let i = 0; i < 6; i++) b('solid', (i % 3) * .5, .25 + ((i / 3) | 0) * .45, 0, .5, .5, .5, '#2a2a30'); c.keep(0, -5, 6) } },
   frozen: { dig: [-5, -4], build(c) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.4, 2.2), new THREE.MeshLambertMaterial({ color: '#a8e0f8', transparent: true, opacity: .42, depthWrite: false })); const g = creature('knight'); g.g.position.set(4, .3, -3.4); g.play('cheer'); g.update(.4, 0); c.W.group.add(g.g); c.W.add(m, 4, 1.7, -3.4); c.W.box(4, -3.4, 1.4, 1.2); c.keep(4, -3.4, 3); c.light(4, 2, -1.6, '#8fd8f5', 16, 9) } },
 }
+Object.assign(SMALL, SMALL2)
 export { SMALL }

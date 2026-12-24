@@ -4,10 +4,10 @@ import { foam } from './water.js'
 const S = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)]
 export const WEATHER = {
   river: { zen: '#7f93a8', hor: '#b8a498', cl: '#f0d8c0', cd: '#a8a0a8', sunC: '#ffd8a8', sun: S(.5, .16), sI: 1.5, hs: '#b8c4d4', hg: '#4a4a44', hI: 1.15, deep: '#24454a', shal: '#6f9a90', cover: .62, fd: [16, 92], star: 0, glow: 0, sw: .035, rain: 0, wind: .2, mood: .75 },
-  open: { zen: '#1c62ac', hor: '#e2a874', cl: '#f6dcc0', cd: '#a87f88', sunC: '#ffe2a0', sun: S(-.42, .3), sI: 2.3, hs: '#b0d0f0', hg: '#4a6a70', hI: 1.25, deep: '#06364e', shal: '#1fae9e', cover: .5, fd: [150, 380], star: 0, glow: 0, sw: .42, rain: 0, wind: .55, mood: .35 },
+  open: { zen: '#1c62ac', hor: '#e2a874', cl: '#f6dcc0', cd: '#a87f88', sunC: '#ffe2a0', sun: S(-.42, .3), sI: 2.3, hs: '#b0d0f0', hg: '#4a6a70', hI: 1.25, deep: '#06364e', shal: '#1fae9e', cover: .5, fd: [180, 480], star: 0, glow: 0, sw: .42, rain: 0, wind: .55, mood: .35 },
   storm: { zen: '#141c28', hor: '#46545c', cl: '#5a6670', cd: '#161c26', sunC: '#9fb8c8', sun: S(.8, .5), sI: .85, hs: '#7f98ac', hg: '#1c2a30', hI: 1.25, deep: '#071a20', shal: '#2a6a62', cover: .95, fd: [42, 170], star: 0, glow: 0, sw: 1.85, rain: 1, wind: 1.6, mood: .8 },
   blood: { zen: '#3a2c5a', hor: '#ff8a4a', cl: '#ffb070', cd: '#6a2c4a', sunC: '#ff9a50', sun: S(.55, .1), sI: 3, hs: '#c89ac0', hg: '#4a3040', hI: 1.35, deep: '#1a1c3c', shal: '#b0586a', cover: .58, fd: [130, 360], star: .15, glow: 0, sw: .62, rain: 0, wind: .7, mood: .5 },
-  night: { zen: '#060a1e', hor: '#1c3a58', cl: '#2c4468', cd: '#0c1428', sunC: '#a8c8ff', sun: S(-.3, .42), sI: 1.1, hs: '#6f90d0', hg: '#0c2430', hI: 1.15, deep: '#020c1c', shal: '#0d4a5c', cover: .42, fd: [110, 340], star: 1, glow: 1, sw: .16, rain: 0, wind: .25, mood: .55 },
+  night: { zen: '#060a1e', hor: '#1c3a58', cl: '#2c4468', cd: '#0c1428', sunC: '#a8c8ff', sun: S(-.3, .42), sI: 1.1, hs: '#6f90d0', hg: '#0c2430', hI: 1.15, deep: '#020c1c', shal: '#0d4a5c', cover: .42, fd: [130, 430], star: 1, glow: 1, sw: .16, rain: 0, wind: .25, mood: .55 },
 }
 Object.assign(WEATHER, {
   day: { ...WEATHER.open, zen: '#2a7ac8', hor: '#a4d4e8', cl: '#f4faff', cd: '#94bcd4', sunC: '#fff0c8', sun: S(-.42, .55), hs: '#c8e4ff', deep: '#07486a', shal: '#25c0b0', cover: .42, mood: .3 }, dusk: { ...WEATHER.open, zen: '#3a4a8a', hor: '#ffab70', cl: '#ffc8a0', cd: '#8a5a7a', sun: S(-.42, .16), sI: 2.5, deep: '#122a4c', shal: '#3a9a9a' },

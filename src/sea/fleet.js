@@ -17,7 +17,7 @@ import { makeWake, height, sea as wave } from './water.js'
 import { WEATHER } from './heaven.js'
 import { makeFloat, FLOAT } from './faraway.js'
 import { makeKraken, makeSerpent } from './beasts.js'
-import { KIT, TROPHY, HEADS, UPMAX, ISLES, EDGE, sea as own, stow, count, note, onIsle } from './isledata.js'
+import { KIT, PETS, TROPHY, HEADS, UPMAX, ISLES, EDGE, sea as own, stow, count, note, onIsle } from './isledata.js'
 import { MATES } from './seatales.js'
 import { HIRE_IDS, hired } from './hires.js'
 import * as SEA from './voyage.js'
@@ -27,7 +27,7 @@ const EX = [EDGE[0] - 300, EDGE[1] + 300], EZ = [EDGE[2] - 300, 200] // пред
 const MODES = ['helm', 'deck', 'guns', 'shore'], LIVE = 8000, KINDS = ['tsar', 'corsair', 'trade', 'hunter', 'ghost', 'head', 'kraken', 'serpent'], HEADK = Object.keys(HEADS)
 
 // ─── Проверка того, что пришло по сети ───
-const cleanLk = l => { const a = Array.isArray(l) ? l : [], u = Array.isArray(a[6]) ? a[6] : []; return { o: { hull: has(HULLS, a[0]) ? a[0] : 'oak', sail: has(SAILS, a[1]) ? a[1] : 'linen', ink: int(a[2], 0, INKS.length - 1), flag: int(a[3], 0, FLAGS.length - 1), mark: has(MARKS, a[4]) ? a[4] : 'crown', fig: has(FIGS, a[5]) ? a[5] : 'horse', up: { hull: int(u[0], 0, UPMAX), guns: int(u[1], 0, UPMAX), sails: int(u[2], 0, UPMAX) } }, save: { kit: Object.fromEntries((Array.isArray(a[7]) ? a[7] : []).filter(k => has(KIT, k) || k === 'harpoon').slice(0, 9).map(k => [k, 1])), tro: (Array.isArray(a[8]) ? a[8] : []).filter(k => has(TROPHY, k)).slice(0, 12) }, hire: (Array.isArray(a[9]) ? a[9] : []).filter(k => HIRE_IDS.includes(k)).slice(0, 10), mates: (Array.isArray(a[10]) ? a[10] : []).filter(k => has(MATES, k)).slice(0, 8) } }
+const cleanLk = l => { const a = Array.isArray(l) ? l : [], u = Array.isArray(a[6]) ? a[6] : []; return { o: { hull: has(HULLS, a[0]) ? a[0] : 'oak', sail: has(SAILS, a[1]) ? a[1] : 'linen', ink: int(a[2], 0, INKS.length - 1), flag: int(a[3], 0, FLAGS.length - 1), mark: has(MARKS, a[4]) ? a[4] : 'crown', fig: has(FIGS, a[5]) ? a[5] : 'horse', up: { hull: int(u[0], 0, UPMAX), guns: int(u[1], 0, UPMAX), sails: int(u[2], 0, UPMAX) } }, save: { kit: Object.fromEntries((Array.isArray(a[7]) ? a[7] : []).filter(k => has(KIT, k) || k === 'harpoon').slice(0, 24).map(k => [k, 1])), tro: (Array.isArray(a[8]) ? a[8] : []).filter(k => has(TROPHY, k)).slice(0, 12) }, hire: (Array.isArray(a[9]) ? a[9] : []).filter(k => HIRE_IDS.includes(k)).slice(0, 14), mates: (Array.isArray(a[10]) ? a[10] : []).filter(k => has(MATES, k)).slice(0, 8), pet: has(PETS, a[11]) ? a[11] : '' } }
 export function clean(s) {
   if (!s || typeof s !== 'object') return null; const o = { m: MODES.includes(s.m) ? s.m : 'deck', dx: num(s.dx, -3.4, 3.4), dz: num(s.dz, -12.5, 11.5), a: (Array.isArray(s.a) ? s.a : []).slice(-8).filter(a => Array.isArray(a) && Number.isInteger(a[0]) && typeof a[1] === 'string') }
   if (typeof s.c === 'string') { o.c = txt(s.c, 16); if (Array.isArray(s.hm)) o.hm = [num(s.hm[0], -1, 1), int(s.hm[1], 0, 3)]; return o }
@@ -84,7 +84,7 @@ export function makeFleet(V, A, F, D) {
   const p = V.p, scene = V.scene, hero = A.G.hero, s = own(hero), cap = V.opt.guest || null, acts = [], boats = new Map(), folk = new Map(), tags = new Map(), done = new Set(), up = new Set(), P3 = new THREE.Vector3(); let n = now() % 1e8, beatT = 0, puppet = null, floats = new Map(), sail0 = 0, lost = 0, idle = 0, fxT = 0, stop = 0, mine = 0, shots = 0, eid = 0, follow = 0
   const info = (t, c = 'good') => A.ui({ note: { t, c, id: V.T } }), send = (...a) => { acts.push([++n, ...a, now()]); while (acts.length > 8) acts.shift(); beatT = min(beatT, .05) }
   const aboard = () => [...NET.values()].filter(q => now() - q.t < LIVE && q.p.l === 'sea' && q.p.sh?.c === (cap || ME) && (cap ? true : mate(q.p.i))).slice(0, 3), capNet = () => cap && live(cap)
-  const share = h => { const q = { ...h.sea?.ship }, u = q.up || {}; return [q.hull || 'oak', q.sail || 'linen', q.ink || 0, q.flag || 0, q.mark || 'crown', q.fig || 'horse', [u.hull || 0, u.guns || 0, u.sails || 0], Object.keys(s.kit).filter(k => s.kit[k]), s.tro, hired(h), Object.keys(s.crew).filter(k => s.crew[k])] }
+  const share = h => { const q = { ...h.sea?.ship }, u = q.up || {}; return [q.hull || 'oak', q.sail || 'linen', q.ink || 0, q.flag || 0, q.mark || 'crown', q.fig || 'horse', [u.hull || 0, u.guns || 0, u.sails || 0], Object.keys(s.kit).filter(k => s.kit[k]), s.tro, hired(h), Object.keys(s.crew).filter(k => s.crew[k]), s.pet || ''] }
   // ── что рассылаю ──
   function pack() {
     const t = now(), a = acts.filter(q => t - q.at(-1) < 6000).map(q => q.slice(0, -1)), o = { m: MODES.includes(V.mode) ? V.mode : 'deck', dx: r1(V.pos[0]), dz: r1(V.pos[1]), a }

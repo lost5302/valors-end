@@ -14,6 +14,7 @@ import { B as HB } from './hires.js'
 import { MATES, HAIL, joined, SEA_TALES, ISLE_FOLK } from './seatales.js'
 import { CREW } from './crew.js'
 import { mateTurn } from './bosses.js'
+import { WONDERS } from './wonders.js'
 export { onIsle, mateTurn }
 const p = (x, z) => ({ x, z }), line = (say, who = '', o = {}) => ({ say, who, ...o }), say = (t, k = 'good') => toast(t, k)
 export const nameOf = k => MATES[k]?.n || CREW[k]?.n || ISLE_FOLK[k]?.n || ''
@@ -29,10 +30,16 @@ export function dug(n) {
 // ─── Лампа ───
 function lens() { const h = G.hero; if (!TL.wants(h, 'c_yuna', 'lens')) return void say(sea(h).lit ? 'Лампа горит. Лестница тёплая' : 'Наверху темно. Без линзы там делать нечего', ''); if (navigator.webdriver && !location.search.includes('lens')) return void light(); ACT.beam(light) }
 export async function light() { const h = G.hero; sea(h).lit = 1; for (const q of TL.bump(h, 'lens', 'lens')) say(q.msg); note(h, 'Зажгли маяк. Двадцать лет его никто не видел, а ждали все'); G.W.set.beam = 1; sfx('level'); E.commit(true); await X.scene([{ at: p(3, -4), d: 40, p: 20, h: 9, t: 1200, title: 'Маяк горит', sub: 'Теперь ближние острова видны на карте' }, line('Луч уходит в море, находит Рынок, находит кого-то на вёслах и идёт дальше.', '', { at: p(3, 4), d: 44, p: 24, h: 6, t: 3200 })]) }
+// ─── Диво острова: раз в день ───
+function wonder(id) {
+  const h = G.hero, s = sea(h), q = WONDERS[id], day = new Date().toDateString(); if (!q || S.battle || S.cine) return; if (s.wond?.[id] === day) return void say('Сегодня уже было. Диво тоже устаёт, приходите завтра', '')
+  const o = q[4], g = o.gold ? Math.round(o.gold * (1 + h.lvl * .05)) : 0; (s.wond ||= {})[id] = day; h.gold += g; const l = stow(h, o); if (o.heal) { const d = R.derive(h); h.hp = d.hp; h.mp = d.mp } if (o.map) { const m = freshMap(h); if (m) { s.maps.push(m); l.push(`карта клада: ${ISLES[m].n}`) } else { h.gold += 300; l.push('300 золота') } } if (o.spot) { let n = 0; for (const k in ISLES) if (Math.hypot(ISLES[k].x - ISLES[id].x, ISLES[k].z - ISLES[id].z) < 900 && !(s.spot ||= {})[k]) { s.spot[k] = 1; n++ } l.push(n ? `новых островов на карте: ${n}` : 'все острова вокруг вы уже знаете') } if (g) l.unshift(`${g} золота`)
+  G.W.set0?.spin?.(); E.hero().play('cheer', 1.6); sfx('star'); buzz('good'); G.W.emit?.(G.pos.x, 1, G.pos.z, ['#ffe9a0', '#ffffff', '#8affe8'], 40, { v: 2.4, up: 4, g: 4, size: .12, life: 1.2 }); say(q[3] + (l.length ? '. ' + l.join(', ').replace(/^./, c => c.toUpperCase()) : '')); count(h, 'wonder'); if (!(s.wonds ||= {})[id]) { s.wonds[id] = 1; note(h, `${ISLES[id].n}. ${q[3]}`) } E.commit(true)
+}
 // ─── Первый шаг на берег и наблюдение ───
 let busy = 0, seen = ''
 export async function watch() {
-  const h = G.hero, W = G.W, id = idOf(S.loc); if (!h || !W || !id || W.name !== S.loc) { seen = ''; return } if (!W.onSupply) { W.onSupply = supply; W.onDig = dig; W.onLens = lens }
+  const h = G.hero, W = G.W, id = idOf(S.loc); if (!h || !W || !id || W.name !== S.loc) { seen = ''; return } if (!W.onSupply) { W.onSupply = supply; W.onDig = dig; W.onLens = lens; W.onWonder = wonder }
   if (busy || S.panel || S.battle || S.loot || S.cine || S.fade || S.dead || S.fish || !E.free()) return; const s = sea(h); if (seen === id) return; seen = id
   if (id === 'abyss') { if (!s.end && !s.sawKing) { s.sawKing = 1; busy = 1; await descend(); busy = 0 } return }
   if (!s.isles[id]) { s.isles[id] = 1; note(h, `Ступили на берег: ${ISLES[id].n}. ${ISLES[id].sub}`); busy = 1; const q = HAIL[id]; E.commit(); await X.scene([{ at: p(0, -2), d: ISLES[id].small ? 30 : 46, p: 34, t: 2200, title: ISLES[id].n, sub: ISLES[id].sub }, ...(q ? [line(q[1], nameOf(q[0]), { t: 1600, d: 22 })] : [])]); if (id === 'jail' && !h.seen?.includes('jail')) (h.seen ||= []).push('jail'); busy = 0 }
