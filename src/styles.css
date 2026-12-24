@@ -673,3 +673,23 @@ body.acting .menubtn,body.acting .mini,body.acting .track{display:none!important
 @media(max-width:640px){body:has(.eventbar) .toasts{top:calc(188px + var(--trk,30px) + var(--sat))}}
 @media(max-height:520px){.toasts{top:calc(24px + var(--trk,36px) + var(--sat))}body:has(.eventbar) .toasts{top:calc(76px + var(--trk,30px) + var(--sat))}}
 body:has(.eventbar) .zone{visibility:hidden}
+/* Звёздное небо: верхняя панель */
+.sky .skyhud{left:12px;right:12px;top:calc(10px + var(--sat));padding:12px 14px;display:flex;gap:14px;align-items:center;background:linear-gradient(180deg,#141a3cf2,#0b0f26e8);border-radius:14px;box-shadow:inset 0 0 0 1px #6f82d0aa,inset 0 1px 0 #b8c6ff55,0 0 0 2px #05071299,0 10px 40px #0008,0 0 50px #4a62c033;pointer-events:auto}
+.sky .skyhud::before{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none;background:radial-gradient(1px 1px at 12% 30%,#fff9,transparent),radial-gradient(1px 1px at 38% 80%,#fff7,transparent),radial-gradient(1px 1px at 64% 20%,#fff8,transparent),radial-gradient(1.5px 1.5px at 86% 66%,#ffe9c0aa,transparent),radial-gradient(1px 1px at 52% 50%,#bfd0ff88,transparent)}
+.skyorb{flex:none;width:74px;height:74px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(circle at 40% 35%,#3a4688,#151a3c 70%);box-shadow:inset 0 0 0 2px #6f82d0,inset 0 0 18px #0008,0 0 0 3px #070916;position:relative}
+.skyorb b{font:700 34px/1 var(--pf);color:#cfd8ff}.skyorb small{font-size:12px;color:#9aa8dc;line-height:1}
+.skyorb.on{background:radial-gradient(circle at 40% 35%,#fff3c0,#ffb84a 38%,#7a3d10 80%);box-shadow:inset 0 0 0 2px #ffe9a0,0 0 0 3px #070916,0 0 26px #ffcf5acc;animation:orbp 2.2s ease-in-out infinite}
+.skyorb.on b{color:#2a1500;text-shadow:0 1px 0 #fff8}.skyorb.on small{color:#4a2800}
+@keyframes orbp{50%{box-shadow:inset 0 0 0 2px #fff4c8,0 0 0 3px #070916,0 0 44px #ffcf5a}}
+.skymain{flex:1;min-width:0;display:grid;gap:7px}
+.skyname{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.sky .skyname h2{font-size:28px;line-height:1;margin:0;color:#eaf0ff;text-shadow:0 0 18px #7fa0ff}.skyname span{color:#bfc9ee;font-size:16px}
+.skyres{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.skyres i{font:700 17px/1 var(--pf);font-style:normal;color:#9fe8ff;text-shadow:0 0 10px #5fc8ff}.skyres small{color:#aab6e6;font-size:14px}
+.skyres .ticks{display:flex;gap:4px}.skyres em{width:20px;height:9px;border-radius:2px;background:#0a0d22;box-shadow:inset 0 0 0 1px #4a5a9a}
+.skyres em.on{background:linear-gradient(#e8fbff,#6fd6ff);box-shadow:0 0 8px #6fd6ff,inset 0 0 0 1px #c8f4ff}
+.skychips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.skychips::-webkit-scrollbar{display:none}
+.skychips span{flex:none;padding:4px 9px;border-radius:999px;background:#0a0e24;box-shadow:inset 0 0 0 1px #3e4c88;color:#bfc9ee;font-size:14px;white-space:nowrap}.skychips b{color:#eaf0ff;font:700 15px/1 var(--pf)}
+.skychips .hot{box-shadow:inset 0 0 0 1px #ff9a6a,0 0 10px #ff7a4a44;background:#2a1210}.skychips .hot b{color:#ffcf9a}
+.sky .skyhud .x{flex:none;align-self:flex-start}
+@media (max-width:640px){.sky .skyhud{left:6px;right:6px;padding:9px 10px;gap:10px}.skyorb{width:58px;height:58px}.skyorb b{font-size:27px}.skyorb small{font-size:10px}.sky .skyname h2{font-size:21px}.skyname span{font-size:13px}.skyres em{width:13px;height:8px}.skyres small{font-size:12px;width:100%}.skyres i{font-size:15px}.skychips span{font-size:12px;padding:3px 7px}.skychips b{font-size:13px}.sky .skyhud .x{width:38px;height:38px;min-height:0;padding:0}}
+@media (max-height:520px){.skychips{display:none}.skyorb{width:52px;height:52px}}
+.starcard{border-radius:14px;background:linear-gradient(180deg,#151b40f2,#0b0f26f0)}.starcard .cta{background:linear-gradient(#ffe9a0,#ffb84a);color:#2a1500;box-shadow:0 0 18px #ffcf5a88,inset 0 0 0 1px #fff4c8}

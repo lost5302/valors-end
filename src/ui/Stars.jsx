@@ -8,7 +8,7 @@ import { byId, HYBRID, attuned } from '../game/skills.js'
 import * as T from '../game/stars.js'
 import { Gold, Ico } from './bits.jsx'
 // Звёздное небо: тянуть пальцем или мышью, колесо и щипок меняют масштаб, касание звезды открывает её описание
-const clsName = c => CLASSES[c]?.name || HYBRID[c]?.name || '', COL = Object.fromEntries(T.ART.filter(a => !a.master).map(a => [a.cls, a.col])), SIZE = { small: 6, big: 11, art: 17, key: 18, start: 20 }, colOf = n => COL[n.cls] || '#cfd8ff'
+const clsName = c => CLASSES[c]?.name || HYBRID[c]?.name || '', COL = Object.fromEntries(T.ART.filter(a => !a.master).map(a => [a.cls, a.col])), SIZE = { small: 6, big: 11, art: 17, key: 18, start: 20 }, colOf = n => COL[n.cls] || n.col || '#cfd8ff'
 const halo = {}, glow = c => halo[c] ||= (() => { const q = document.createElement('canvas'); q.width = q.height = 64; const g = q.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, c + 'ff'); r.addColorStop(.25, c + '88'); r.addColorStop(.6, c + '22'); r.addColorStop(1, c + '00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return q })()
 const SPAN = 6400, BACK = '#0a0b1c' // сторона неба в мировых единицах
 let sky, far, dots
@@ -29,6 +29,8 @@ function paint(g, q, w, h, k, hh, free) {
   const AT = attuned(hh), open = A => A.hy ? HYBRID[A.cls].pair.every(c => AT.includes(c)) : AT.includes(A.cls)
   for (const A of T.ART) { const R = (A.hy ? 900 : 1100) * q.z, x = X(A.mid[0]), y = Y(A.mid[1]); if (x < -R || y < -R || x > w + R || y > h + R) continue; g.globalAlpha = open(A) ? .2 : .08; g.drawImage(glow(A.col), x - R / 2, y - R / 2, R, R) }
   for (const A of T.ART) { const mine = open(A); for (const [lw, al] of [[46, .035], [24, .05], [9, .07]]) { g.strokeStyle = A.col; g.lineWidth = lw * q.z; g.globalAlpha = al * (mine ? 1.5 : .8); for (const l of A.lines) { g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke() } } }
+  { const r = T.R3 * q.z, cx = X(0), cy = Y(0); for (const [lw, al] of [[60, .03], [26, .045], [8, .07]]) { g.strokeStyle = T.COMET; g.globalAlpha = al; g.lineWidth = lw * q.z; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke() }
+    const fs = Math.max(18, 34 * q.z); g.globalAlpha = .7; g.font = `700 ${fs}px Handjet, sans-serif`; g.textAlign = 'center'; g.fillStyle = T.COMET; for (const a of [-90, 90]) { const t = a * Math.PI / 180, x = cx + Math.cos(t) * (r + 290 * q.z), y = cy + Math.sin(t) * (r + 290 * q.z); if (x > -200 && x < w + 200 && y > -50 && y < h + 50) g.fillText('Пояс комет', x, y) } }
   for (const [a0, b0] of T.EDGES) { const a = T.NODES.get(a0), b = T.NODES.get(b0), ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y); if (Math.max(ax, bx) < -20 || Math.min(ax, bx) > w + 20 || Math.max(ay, by) < -20 || Math.min(ay, by) > h + 20) continue; const la = L(a0), lb = L(b0), on = la && lb; g.strokeStyle = on ? colOf(a) : '#8fa4e0'; g.globalAlpha = on ? .95 : la || lb ? .42 : .2; g.lineWidth = (on ? 2.6 : 1.3) * Math.max(.7, q.z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); if (on) { g.globalAlpha = .18; g.lineWidth = 9 * q.z; g.stroke() } }
   for (const n of T.NODES.values()) {
     const x = X(n.x), y = Y(n.y); if (x < -60 || x > w + 60 || y < -60 || y > h + 60) continue; const on = L(n.id), can = !on && free && T.open(hh, n.id), no = T.foreign(hh, n), col = colOf(n), R = SIZE[n.kind] * q.z, dim = no ? .25 : 1
@@ -101,7 +103,7 @@ export default function Stars({ h }) {
   const fly = id => { const q = T.NODES.get(id); V.current.anc = null; V.current.tx = q.x * (id === T.home(h.cls) ? 1.75 : 1); V.current.ty = q.y * (id === T.home(h.cls) ? 1.75 : 1) }
   let card = null
   if (n) {
-    const on = T.lit(h, n.id), no = T.foreign(h, n), p = T.path(h, n.id), a = n.kind === 'art' && byId[n.cls][n.skill], gate = n.kind === 'start' && n.cls !== h.cls, hy = HYBRID[n.cls], what = gate ? 'Врата созвездия' : { small: 'Звезда', big: 'Яркая звезда', art: a?.tab === 'hit' ? 'Новый вариант удара' : 'Новый приём', key: 'Звезда судьбы', start: 'Начало пути' }[n.kind]
+    const on = T.lit(h, n.id), no = T.foreign(h, n), p = T.path(h, n.id), a = n.kind === 'art' && byId[n.cls][n.skill], gate = n.kind === 'start' && n.cls !== h.cls, hy = HYBRID[n.cls], what = gate ? 'Врата созвездия' : n.belt ? (n.kind === 'key' ? 'Комета' : 'Пояс комет') : n.spark ? 'Яркая искра' : { small: 'Звезда', big: 'Яркая звезда', art: a?.tab === 'hit' ? 'Новый вариант удара' : 'Новый приём', key: 'Звезда судьбы', start: 'Начало пути' }[n.kind]
     const need = no && (hy ? `Нужны оба созвездия: ${hy.pair.map(c => CLASSES[c].name).join(' и ')}. Зажгите врата того, что ещё закрыто.` : `Зажгите врата созвездия «${CLASSES[n.cls].name}», и этот приём станет вашим.`)
     const gateText = gate && (on ? <>{T.canReborn(h, n.cls) ? <><p>В созвездии горит {T.inSign(h, n.cls)} звёзд. Можно переродиться: класс сменится, все звёзды и приёмы останутся.</p><button className="cta" onClick={() => reborn(n.cls)}>Стать: {CLASSES[n.cls].name}</button></> : <p className="lit">Врата открыты: приёмы класса «{CLASSES[n.cls].name}» доступны, его оружие тоже. Зажгите в созвездии {T.REBIRTH} звёзд, и можно будет переродиться в этот класс (сейчас {T.inSign(h, n.cls)}).</p>}</> : h.lvl < T.GATE_LVL ? <p>Врата открываются с {T.GATE_LVL} уровня. Тогда приёмы и оружие этого класса станут доступны вам, и вы станете гибридом.</p> : null)
     card = <section className="starcard" aria-live="polite" style={{ '--sc': colOf(n) }}><button className="x" aria-label="Закрыть описание" onClick={() => setSel(null)}>×</button><small>{what}{n.cls && `, ${clsName(n.cls).toLowerCase()}`}</small><h3>{a && <Ico id={a.ico} size={34} />}{n.name}</h3>
@@ -110,7 +112,26 @@ export default function Stars({ h }) {
       {n.kind === 'start' && !gate ? <p>Отсюда начинает {CLASSES[n.cls].name.toLowerCase()}. Это ваше созвездие.</p> : gateText ? gateText : on ? <p className="lit">Звезда горит</p> : no ? <p className="minus">{need}</p> : p.length <= free && p.length ? <button className="cta" onClick={() => go(p)}>{p.length > 1 ? `Проложить путь: ${p.length} ★` : 'Зажечь звезду'}</button> : <p>{p.length > 1 ? `До неё ${p.length} ★, у вас ${free}.` : 'Не хватает свободных звёзд.'} Звёзды дают за уровни и первые победы над боссами.</p>}</section>
   }
   return <div className="sky" role="dialog" aria-label="Звёздное небо"><div ref={cv} className="skymap" role="img" aria-label="Карта звёзд. Перетаскивайте и касайтесь звёзд" />
-    <header><div><h2>Звёздное небо</h2><p>Свободных звёзд: <b>{free}</b>, горит {T.spent(h)}. Вы: {CLASSES[h.cls].name}{attuned(h).length > 1 && ` + ${attuned(h).filter(c => c !== h.cls).map(c => CLASSES[c].name).join(', ')}`}</p></div><button className="x" onClick={close} aria-label="Закрыть">×</button></header>
-    <div className="skybar"><button onClick={() => fly(T.home(h.cls))}>Моё созвездие</button><button onClick={() => { V.current.anc = null; V.current.tx = V.current.ty = 0; V.current.tz = Math.min(.3, cv.current.clientWidth / 3900, cv.current.clientHeight / 3900); setSel(null) }}>Всё небо</button>{T.spent(h) > 0 && (ask ? <><button className="danger" onClick={reset}>Погасить все за <Gold n={T.resetCost(h)} /></button><button onClick={() => setAsk(false)}>Оставить</button></> : <button onClick={() => setAsk(true)}>Начать заново</button>)}</div>
+    <SkyHud h={h} free={free} close={close} />
+    <div className="skybar"><button onClick={() => fly(T.home(h.cls))}>Моё созвездие</button><button onClick={() => { V.current.anc = null; V.current.tx = V.current.ty = 0; V.current.tz = Math.min(.3, cv.current.clientWidth / 4700, cv.current.clientHeight / 4700); setSel(null) }}>Всё небо</button>{T.spent(h) > 0 && (ask ? <><button className="danger" onClick={reset}>Погасить все за <Gold n={T.resetCost(h)} /></button><button onClick={() => setAsk(false)}>Оставить</button></> : <button onClick={() => setAsk(true)}>Начать заново</button>)}</div>
     {card || (T.spent(h) === 0 && <p className="skytip">Коснитесь звезды рядом со своим созвездием. Иконки в кругах открывают новые приёмы. С 5 уровня можно зажечь врата чужого созвездия и стать гибридом.</p>)}</div>
+}
+
+// Верхняя панель неба: свободные звёзды, резонанс и что уже дают зажжённые звёзды
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX']
+const CHIP = [['dmg', 'Урон', '%'], ['school', 'Урон оружием', '%'], ['critd', 'Крит', '%'], ['hp', 'Здоровье', ''], ['ac', 'Броня', ''], ['heal', 'Лечение', '%'], ['dot', 'Яд и огонь', '%'], ['first', 'Первый удар', '%'], ['boss', 'По боссам', '%']]
+function SkyHud({ h, free, close }) {
+  const M = T.mods(h), z = T.res(h), lit = T.spent(h), into = lit % T.RES_EVERY, sch = h.cls === 'mage' || h.cls === 'priest' ? 'spell' : h.cls === 'ranger' ? 'bow' : 'melee'
+  const val = k => k === 'school' ? M[sch] || 0 : M[k] || 0
+  const chips = CHIP.map(([k, n, u]) => [k, n, u, val(k)]).filter(c => c[3] > 0 || c[0] === 'dmg').slice(0, 6)
+  const mix = attuned(h).filter(c => c !== h.cls)
+  return <header className="skyhud">
+    <div className={'skyorb' + (free ? ' on' : '')} title="Свободные звёзды"><b>{free}</b><small>свободно</small></div>
+    <div className="skymain">
+      <div className="skyname"><h2>Звёздное небо</h2><span>{CLASSES[h.cls].name}{mix.length > 0 && ' + ' + mix.map(c => CLASSES[c].name).join(', ')} · горит {lit}</span></div>
+      <div className="skyres" aria-label={`Резонанс ${z}`}><i>Резонанс {ROMAN[z] || z}</i><div className="ticks">{Array.from({ length: T.RES_EVERY }, (_, i) => <em key={i} className={i < into ? 'on' : ''} />)}</div><small>ещё {T.resNext(h)} ★ — весь урон +{T.RES_DMG}%</small></div>
+      <div className="skychips">{chips.map(([k, n0, , v]) => { const n = k === 'school' ? { melee: 'Ближний бой', bow: 'Выстрелы', spell: 'Чары' }[sch] : n0; return <span key={k} className={k === 'dmg' || k === 'school' ? 'hot' : ''}>{n} <b>+{v}{k === 'hp' || k === 'ac' ? '' : '%'}</b></span> })}</div>
+    </div>
+    <button className="x" onClick={close} aria-label="Закрыть">×</button>
+  </header>
 }
