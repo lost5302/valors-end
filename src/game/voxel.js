@@ -1,7 +1,7 @@
 // Объёмные пиксельные модели. Каждая деталь собрана из кубиков-«пикселей», детали соединены суставами.
 import { pose as stylePose } from '../style/motion.js'
 import * as THREE from 'three'
-import { TOON, TOON_HEAD, DETAIL } from './detail.js'
+import { TOON, TOON_HEAD, DETAIL, LIT } from './detail.js'
 import { ART } from './uniques.js'
 import { SIG } from './relics.js'
 import { FACE, kindOf } from './arms.js'
@@ -44,7 +44,7 @@ export function voxFine(draw, u) {
 // Материал с цветами вершин: часть цвета светится сама, чтобы герои читались в темноте
 export function voxMat(self = .2) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.flash = { value: new THREE.Color(0, 0, 0) }; m.userData.self = { value: self }
-  m.onBeforeCompile = s => { s.uniforms.uFlash = m.userData.flash; s.uniforms.uSelf = m.userData.self; s.uniforms.uToon = DETAIL.uToon; s.uniforms.uShT = DETAIL.uShT; s.uniforms.uHiT = DETAIL.uHiT; s.fragmentShader = TOON_HEAD + s.fragmentShader.replace('#include <opaque_fragment>', TOON); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;varying float vGlow;varying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=aGlow;vO=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFlash;uniform float uSelf;varying float vGlow;varying vec3 vO;float hO(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 q=floor(vO*31.+.01),q2=floor(vO*11.+.01);float n=hO(q)*.2+hO(q2)*.16;diffuseColor.rgb*=mix(.84+n,1.,vGlow);}').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(uSelf+vGlow*.75)+uFlash;') }
+  m.onBeforeCompile = s => { s.uniforms.uFlash = m.userData.flash; s.uniforms.uSelf = m.userData.self; s.uniforms.uToon = DETAIL.uToon; s.uniforms.uShT = DETAIL.uShT; s.uniforms.uHiT = DETAIL.uHiT; s.uniforms.uLit = DETAIL.uLit; s.fragmentShader = TOON_HEAD + s.fragmentShader.replace('#include <opaque_fragment>', LIT('.18 + vGlow * .3', .55) + TOON); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;varying float vGlow;varying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=aGlow;vO=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFlash;uniform float uSelf;varying float vGlow;varying vec3 vO;float hO(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}').replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 q=floor(vO*31.+.01),q2=floor(vO*11.+.01);float n=hO(q)*.2+hO(q2)*.16;diffuseColor.rgb*=mix(.84+n,1.,vGlow);}').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(uSelf+vGlow*.75)+uFlash;') }
   m.customProgramCacheKey = () => 'vox'; return m
 }
 // ткань с рисунком: цвет берётся с картинки, вершины дают тень в складках; вспышка общая с телом

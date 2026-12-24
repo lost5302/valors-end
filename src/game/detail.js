@@ -70,7 +70,7 @@ function cloudTex() { if (CL) return CL; const n = 64, d = new Uint8Array(n * n 
   const v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j), at = (a, b) => g[((b & 15) * 16) + (a & 15)]; return at(i, j) * (1 - fx) * (1 - fy) + at(i + 1, j) * fx * (1 - fy) + at(i, j + 1) * (1 - fx) * fy + at(i + 1, j + 1) * fx * fy }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = v(x / 8, y / 8) * .65 + v(x / 4 + 3, y / 4 + 7) * .35; d[(y * n + x) * 4] = q * 255; d[(y * n + x) * 4 + 3] = 255 }
   CL = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); CL.wrapS = CL.wrapT = THREE.RepeatWrapping; CL.magFilter = CL.minFilter = THREE.LinearFilter; CL.needsUpdate = true; return CL }
-const U = { uOrg: { value: new THREE.Vector3() }, uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') } }
+const U = { uOrg: { value: new THREE.Vector3() }, uDT: { value: null }, uDS: { value: PPU / N }, uDF: { value: new THREE.Vector2(44, 92) }, uT: { value: 0 }, uCL: { value: null }, uCO: { value: 0 }, uCZ: { value: 1e9 }, uHP: { value: new THREE.Vector3(0, -99, 0) }, uDT2: { value: null }, uWet: { value: 0 }, uMoss: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uBump: { value: 0 }, uToon: { value: 0 }, uShT: { value: new THREE.Color('#6a5aa0') }, uHiT: { value: new THREE.Color('#ffe0b0') }, uLit: { value: 1 }, uRel: { value: 1 }, uCau: { value: 0 }, uLeaf: { value: 0 } }
 export const DETAIL = U
 
 const VS = `#include <project_vertex>
@@ -102,6 +102,7 @@ const CF = `#include <color_fragment>
    vec3 P = floor(vDW * 8.) / 8. + 1. / 16.; vec2 A = P.xz * uDS * .25, S = (n.x > n.z ? P.zy : P.xy) * uDS * .5;
    vec4 tA = texture2D(uDT2, A), tS = texture2D(uDT2, S);
    float wG = smoothstep(.0, .07, bc.g - max(bc.r, bc.b) * .9), wR = smoothstep(.1, .28, bc.r - bc.g) * smoothstep(.15, .35, sat), wW = smoothstep(.04, .16, bc.r - bc.b) * (1. - wG) * (1. - wR), wS = (1. - smoothstep(.1, .3, sat)) * (1. - wG);
+   dGl = clamp(.1 + wS * .22 + wR * .12 + wW * .06 - wG * .08, .02, .5);
    float fl = step(.96, tA.g) * wG * up; float tv = (tA.r - .5) * wS * 1.2 + (min(tA.g, .8) - .5) * wG * 1.4 * (1. - fl);
    float sv = (tS.a - .5) * (wS * .75 + wR) + (tS.b - .5) * wW;
    float v2 = mix(sv, tv, up), k2 = uDK * dd * 1.25; dHt += v2 * k2 * .5;
@@ -126,14 +127,36 @@ const CF = `#include <color_fragment>
      vec3 sc = vec3(.71, .76, .86) * (.95 + (mid - .5) * .16) + vec3(.05, .04, .02) * (tA.g - .5); sc = mix(sc, vec3(.56, .64, .82), rim * .55);
      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .78, .9), road * (1. - cov) * uSnow * .6);
      diffuseColor.rgb = mix(diffuseColor.rgb, sc, cov); dHt = mix(dHt, .5 + (fld - .5) * .7 - rim * .25, cov); dSnow = cov * step(.993, gl); dSnP = gl; }
+   // солнечные пятна сквозь листву: большие мягкие круги света медленно плывут по земле
+   if (uLeaf > .01) { vec2 lq = floor(vDW.xz * 8.) / 8.; float lv = texture2D(uCL, lq * .085 + vec2(uT * .004, uT * .0025) * uWind).r * .6 + texture2D(uCL, lq * .19 - vec2(uT * .006, -uT * .004) * uWind).r * .4; lv = smoothstep(.55, .63, lv);
+     diffuseColor.rgb *= mix(1., mix(.86, 1.32, lv), uLeaf * up * (1. - wG * .3)); }
    // дождь: всё темнеет и становится насыщеннее, на земле собираются лужи
-   if (uWet > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.25)) * .78, uWet * (.4 + up * .6)); } }`
+   if (uWet > .01) { diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.25)) * .78, uWet * (.4 + up * .6)); dGl = mix(dGl, .55 + up * .4, uWet); }
+   if (uSnow > .01) dGl = mix(dGl, .35, uSnow * up * .6); }`
 const EM = `#include <emissivemap_fragment>
  if (dSnow > 0.) totalEmissiveRadiance += vec3(.55, .6, .7) * dSnow * pow(.5 + .5 * sin(uT * 2.3 + dSnP * 60.), 6.); // снег искрится
- if (uWet > .01) { vec3 n2 = normalize(vDN); if (n2.y > .9) { vec2 pq = floor(vDW.xz * 16.) / 16. * .05; float pm = texture2D(uCL, pq).r * .7 + texture2D(uCL, pq * 2.7 + .3).r * .3; pm = smoothstep(.56, .64, pm) * uWet; vec2 ce = floor(vDW.xz * .9); float hs = fract(sin(dot(ce, vec2(12.99, 78.23))) * 43758.5), rr = fract(uT * .7 + hs), ring = smoothstep(.05, 0., abs(length(fract(vDW.xz * .9) - .5 - (hs - .5) * .3) - rr * .45)) * (1. - rr); totalEmissiveRadiance += vec3(.025, .035, .06) * pm + vec3(.16, .2, .28) * ring * pm * .5; diffuseColor.rgb *= 1. - pm * .62; } }`
+ if (uWet > .01) { vec3 n2 = normalize(vDN); if (n2.y > .9) { vec2 pq = floor(vDW.xz * 16.) / 16. * .05; float pm = texture2D(uCL, pq).r * .7 + texture2D(uCL, pq * 2.7 + .3).r * .3; pm = smoothstep(.56, .64, pm) * uWet; vec2 ce = floor(vDW.xz * .9); float hs = fract(sin(dot(ce, vec2(12.99, 78.23))) * 43758.5), rr = fract(uT * .7 + hs), ring = smoothstep(.05, 0., abs(length(fract(vDW.xz * .9) - .5 - (hs - .5) * .3) - rr * .45)) * (1. - rr); totalEmissiveRadiance += vec3(.025, .035, .06) * pm + vec3(.16, .2, .28) * ring * pm * .5; diffuseColor.rgb *= 1. - pm * .62; dPud = pm; dGl = max(dGl, pm); } }`
 // Пиксельный свет ступенями: освещённость ложится полосами по полстопа, на стыках — точечный узор 4×4,
 // тени уходят в холодный цвет места, свет — в тёплый. Так 3D выглядит нарисованным, а пятна фонарей — кругами-ступенями.
-export const TOON_HEAD = 'uniform float uToon; uniform vec3 uShT, uHiT;\nfloat bay4(vec2 p){ vec2 q = mod(floor(p), 4.); float i = q.x + q.y * 4.; return mod(i * 9. + floor(i / 4.) * 2., 16.) / 16.; }\n'
+export const TOON_HEAD = 'uniform float uToon, uLit; uniform vec3 uShT, uHiT;\nfloat bay4(vec2 p){ vec2 q = mod(floor(p), 4.); float i = q.x + q.y * 4.; return mod(i * 9. + floor(i / 4.) * 2., 16.) / 16.; }\n'
+// Живой свет: блик солнца по гладкому (мокрый камень, металл, лак), отражение неба по краю и тёплый контровой свет.
+// Сила блика своя у каждого материала (dGl), в тени блика нет. Дёшево: одна степень и одно скалярное на пиксель.
+export const LIT = (gl, rim = 0) => `
+#if NUM_DIR_LIGHTS > 0
+ if (uLit > .01) { vec3 lN = normalize(normal), lV = normalize(vViewPosition), lL = directionalLights[0].direction, lH = normalize(lL + lV);
+  vec3 la = max(diffuseColor.rgb, vec3(.02)); float lf = dot(outgoingLight - totalEmissiveRadiance, vec3(.3, .59, .11)) / dot(la, vec3(.3, .59, .11));
+  float g = clamp(${gl}, 0., 1.), nl = max(dot(lN, lL), 0.), sun = smoothstep(.45, 1.25, lf) * nl;
+  float sp = pow(max(dot(lN, lH), 0.), mix(6., 120., g * g)) * mix(.035, .9, g * g) * sun;
+  float fr = pow(1. - max(dot(lN, lV), 0.), 4.);
+  vec3 sky = vec3(.55, .62, .75);
+  #if NUM_HEMI_LIGHTS > 0
+  sky = hemisphereLights[0].skyColor;
+  #endif
+  vec3 add = directionalLights[0].color * sp + sky * fr * g * g * .5;
+  ${rim ? `add += directionalLights[0].color * la * pow(1. - max(dot(lN, lV), 0.), 2.5) * max(dot(-lV, lL) * .5 + .5, 0.) * ${rim.toFixed(2)};` : ''}
+  outgoingLight += add * uLit; }
+#endif
+`
 export const TOON = `{ vec3 lt = outgoingLight - totalEmissiveRadiance; vec3 alb = max(diffuseColor.rgb, vec3(.01)); float la = dot(alb, vec3(.3, .59, .11)), lf = dot(lt, vec3(.3, .59, .11)) / la;
   if (uToon > .01 && lf > .001) { float q = log2(lf) * 1.5, d = bay4(gl_FragCoord.xy) - .5, fq = floor(q + .5 + d * .7) / 1.5, lq = exp2(fq);
     float sh = 1. - smoothstep(.25, .9, lq), hi = smoothstep(1.05, 1.8, lq); vec3 tS = uShT / max(dot(uShT, vec3(.3333)), .01), tH = uHiT / max(dot(uHiT, vec3(.3333)), .01);
@@ -142,7 +165,7 @@ export const TOON = `{ vec3 lt = outgoingLight - totalEmissiveRadiance; vec3 alb
 const NM = `#include <normal_fragment_maps>
  { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dHt), hy = dFdy(dHt); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * uBump * .55); }`
 const FS = `#include <map_fragment>
- float dHt = .5, dSnow = 0., dSnP = 0.;
+ float dHt = .5, dSnow = 0., dSnP = 0., dGl = .1, dPud = 0.;
  { vec3 n = abs(normalize(vDN)); n = n * n * n * n; n /= n.x + n.y + n.z + 1e-4; float dd = 1. - smoothstep(uDF.x, uDF.y, length(vDW + uOrg - cameraPosition));
    vec3 P = floor(vDW * ${PPU}.) / ${PPU}. + .5 / ${PPU}.; vec2 o = vec2(${(1/128).toFixed(6)}), A = P.xz * uDS, B = P.zy * uDS, C = P.xy * uDS;
    // рельеф: светлый край сверху-слева, тень снизу-справа — камешки и сколы выглядят объёмными
@@ -160,10 +183,15 @@ export function detailize(m, k) {
   if (m.transparent && !m.alphaTest) return
   const K = k ?? (m.side === THREE.DoubleSide || m.alphaTest ? .25 : m.map ? .55 : .6); m.userData.dt = K
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey
-  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uOrg = U.uOrg; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump; s.uniforms.uToon = U.uToon; s.uniforms.uShT = U.uShT; s.uniforms.uHiT = U.uHiT
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); s.uniforms.uDT = U.uDT; s.uniforms.uOrg = U.uOrg; s.uniforms.uDS = U.uDS; s.uniforms.uDF = U.uDF; s.uniforms.uDK = { value: K }; s.uniforms.uT = U.uT; s.uniforms.uCL = U.uCL; s.uniforms.uCO = U.uCO; s.uniforms.uCZ = U.uCZ; s.uniforms.uSW = { value: m.userData.sway || 0 }; s.uniforms.uHP = U.uHP; s.uniforms.uDT2 = U.uDT2; s.uniforms.uWet = U.uWet; s.uniforms.uMoss = U.uMoss; s.uniforms.uSnow = U.uSnow; s.uniforms.uWind = U.uWind; s.uniforms.uBump = U.uBump; s.uniforms.uToon = U.uToon; s.uniforms.uShT = U.uShT; s.uniforms.uHiT = U.uHiT; s.uniforms.uLit = U.uLit; s.uniforms.uRel = U.uRel; s.uniforms.uCau = U.uCau; s.uniforms.uLeaf = U.uLeaf
     s.vertexShader = 'uniform float uT, uSW, uWind; uniform vec3 uHP, uOrg; varying vec3 vDW, vDN;\n' + s.vertexShader.replace('#include <begin_vertex>', SW).replace('#include <project_vertex>', VS)
-    s.fragmentShader = TOON_HEAD + 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump; uniform vec2 uDF; uniform vec3 uOrg; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM).replace('#include <opaque_fragment>', TOON) }
-  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|dt' + K + '|sw' + (m.userData.sway || 0)
+    s.fragmentShader = TOON_HEAD + 'uniform sampler2D uDT, uCL, uDT2; uniform float uDS, uDK, uT, uCO, uCZ, uWet, uMoss, uSnow, uBump, uRel, uCau, uLeaf, uWind; uniform vec2 uDF; uniform vec3 uOrg; varying vec3 vDW, vDN;\n' + s.fragmentShader.replace('#include <map_fragment>', FS).replace('#include <color_fragment>', CF).replace('#include <emissivemap_fragment>', EM).replace('#include <normal_fragment_maps>', NM).replace('#include <opaque_fragment>', LIT('dGl') + TOON + '\n if (dPud > .35 && uLit > .01) gl_FragColor.a = .5;') }
+  m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|lit|dt' + K + '|sw' + (m.userData.sway || 0)
   m.needsUpdate = true
 }
 export function detailAll(root, aniso) { U.uDT.value = detailTex(aniso); U.uDT2.value = detailTex2(aniso); U.uCL.value = cloudTex(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) detailize(m) }) }
+
+// Вода помечается в трафарете (бит 2): обработка кадра рисует в ней отражения того, что стоит на берегу
+export function markWater(m) { Object.assign(m, { stencilWrite: true, stencilRef: 2, stencilWriteMask: 2, stencilFuncMask: 2, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }); return m }
+// сетка солнечных бликов на мелководье (её рисует сама вода, дно под ней плоское)
+export const CAUSTIC = `float cauF(vec2 p, float t) { vec2 i0 = p; float cc = 1., ci = .005; for (int k = 0; k < 4; k++) { float tk = t * (1. - 3.5 / float(k + 1)); i0 = p + vec2(cos(tk - i0.x) + sin(tk + i0.y), sin(tk - i0.y) + cos(tk + i0.x)); cc += 1. / length(vec2(p.x / (sin(i0.x + tk) / ci), p.y / (cos(i0.y + tk) / ci))); } cc = 1.17 - pow(cc / 4., 1.4); return clamp(pow(abs(cc), 8.), 0., 1.5); }`

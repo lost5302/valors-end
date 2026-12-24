@@ -108,7 +108,7 @@ export function load(name) {
   R.where.land = HB.inPort(name) || name === 'sea_deck' || IS.onIsle(name) ? 4 : GP.inGarden(name) ? 3 : hutLand(name) === 'field' ? 2 : name === 'field' || (name === 'dungeon' && G.run && DELVES[G.run.id]) ? 2 : 1
   if (G.hero && R.where.land > (G.hero.land || 1)) G.hero.land = R.where.land // самая дальняя земля: по ней лавки подбирают силу вещей
   const pre = given?.name === name ? given : null, W = (G.W = pre || construct(name)); given = null; scene.add(W.group); W.emit = (...a) => sparks.emit(...a)
-  if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
+  if (!pre) polish(W); DETAIL.uOrg.value.set(0, 0, 0); DETAIL.uMoss.value = 0; DETAIL.uCO.value = name === 'town' || name === 'forest' || name === 'field' || name === 'garden' || name === 'port' || IS.onIsle(name) && name !== 'isle_abyss' || name.startsWith('vil_') ? 1 : 0; DETAIL.uCZ.value = name === 'field' ? 112 : 1e9; { const hi = DETAIL.uLit.value > .5; DETAIL.uCau.value = hi && !W.inside && name !== 'dungeon' ? 1 : 0; DETAIL.uLeaf.value = hi ? (name === 'forest' ? .9 : name === 'garden' ? .6 : IS.onIsle(name) ? .45 : 0) : 0 } scene.background = new THREE.Color(W.sky); scene.fog = new THREE.Fog(W.sky, W.fog[0] + 13, W.fog[1] + 14); hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2] * 1.62
   sun.visible = !!W.sun; if (W.sun) { sun.color.set(W.sun[0]); sun.intensity = W.sun[1] * 1.42 }
   if (W.wild) W.spawns.forEach((s, k) => { if (s.off) return; const m = spawn(s.kind, s.lvl, s.x, s.z, s); m.k = k; if (s.kind === 'ssaera' && TL.wants(G.hero, 'g_mother', 'fate')) GP.laid(m) })
   if (W.delve) {
@@ -219,12 +219,12 @@ let secT = 0, beat = 0, boardT = 5, slow = 0, frames = 0, quality = 1
 // видеокарта выключена в браузере: рисует процессор, поэтому сразу облегчаем картинку
 export let soft = false; let fast = false
 export let gfx = (() => { try { return localStorage.getItem('valor:gfx') || 'auto' } catch { return 'auto' } })()
-export function setGfx(v, quiet) { gfx = v; fast = false; if (!quiet) try { localStorage.setItem('valor:gfx', v) } catch { } quality = v === 'low' ? .75 : 1; slow = frames = 0; shadows(v !== 'low'); post?.level(v !== 'low'); if (root && cam) resize() }
+export function setGfx(v, quiet) { gfx = v; fast = false; if (!quiet) try { localStorage.setItem('valor:gfx', v) } catch { } quality = v === 'low' ? .75 : 1; DETAIL.uLit.value = DETAIL.uRel.value = v === 'low' || /nofx/.test(location.search) ? 0 : 1; slow = frames = 0; shadows(v !== 'low'); post?.level(v !== 'low'); if (root && cam) resize() }
 function shadows(on) { if (!ren || ren.shadowMap.enabled === on) return; ren.shadowMap.enabled = on; scene?.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true }) }
 function adapt(dt) {
   if (gfx !== 'auto' || fast || S.fade) return
   if (dt > .3) return; slow += dt; if (++frames < 90 && slow < 2.2) return; const avg = slow / frames; slow = frames = 0
-  if (avg > .026 && quality > .5) { quality -= .25; post.level(false); if (quality <= .5) shadows(false); resize() }
+  if (avg > .026 && quality > .5) { quality -= .25; post.level(false); DETAIL.uLit.value = DETAIL.uRel.value = quality > .6 ? 1 : 0; if (quality <= .5) shadows(false); resize() }
 }
 // оружие живёт в руке: частицы поднимаются, капают или мерцают вокруг клинка
 const AURA_MODE = { rise: { v: .25, up: 1.3, g: -1.2, size: .055, life: .9 }, drip: { v: .1, up: 0, g: 5, size: .05, life: .7 }, twinkle: { v: .12, up: .2, g: .3, size: .045, life: .6 }, snow: { v: .2, up: .1, g: .8, size: .045, life: 1 }, orbit: { v: .6, up: .5, g: -.4, size: .05, life: .8 }, wisp: { v: .35, up: 1, g: -.8, size: .06, life: 1.1 }, rings: { v: .5, up: .6, g: -.2, size: .05, life: .9 }, zap: { v: 2.4, up: .8, g: 0, size: .035, life: .14 }, petal: { v: .3, up: .3, g: 1.4, size: .05, life: 1.3 } }

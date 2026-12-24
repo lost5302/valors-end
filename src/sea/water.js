@@ -1,5 +1,6 @@
 // Живая вода. Высота волны считается одной и той же формулой в шейдере и здесь, поэтому корабль честно стоит на волне.
 import * as THREE from 'three'
+import { markWater } from '../game/detail.js'
 const { sin, cos, exp, sqrt, hypot, PI } = Math
 // направление, длина, высота: длинная зыбь, волны, рябь
 const SET = [[.35, 74, 1], [-.55, 43, .58], [1.25, 25, .34], [2.5, 15, .2], [-1.7, 9, .11], [.95, 5.6, .062]].map(([a, l, h]) => { const k = 2 * PI / l; return { x: sin(a) * k, z: -cos(a) * k, w: sqrt(9.8 * k) * .62, a: h } })
@@ -67,7 +68,7 @@ export function makeWater(n = 116) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx)
   const C = c => ({ value: new THREE.Color(c) }), V4 = (...a) => new THREE.Vector4(...a)
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uEdge: { value: 1e9 }, uY: { value: 0 }, uT: { value: 0 }, uSw: { value: .3 }, uGlow: { value: 0 }, uFlash: { value: 0 }, uRain: { value: 0 }, uCalm: { value: 1 }, uRg: { value: V4(0, 0, 0, -1) }, uRh: { value: new THREE.Vector2(0, 15) }, uF: { value: foam() }, uDeep: C('#0a2a3a'), uShal: C('#2a8a8a'), uHor: C('#e8c8a0'), uZen: C('#4a7ab0'), uFoam: C('#f4f0e4'), uSunC: C('#ffe0a0'), uSun: { value: new THREE.Vector3(0, .3, -1).normalize() }, uFog: C('#e8c8a0'), uFd: { value: new THREE.Vector2(80, 300) }, uS: { value: [V4(0, 0, 1, 0), V4(0, 9999, 1, 0)] }, uSd: { value: [V4(14, 12, 3.6, 0), V4(14, 12, 3.6, 0)] } } })
-  const w = new THREE.Mesh(g, m); w.frustumCulled = false; w.renderOrder = -1
+  markWater(m); const w = new THREE.Mesh(g, m); w.frustumCulled = false; w.renderOrder = -1
   w.sync = (cx, cz) => { w.position.set(Math.round(cx / 2) * 2, 0, Math.round(cz / 2) * 2); const u = m.uniforms, r = sea.rg; u.uT.value = sea.t; u.uSw.value = sea.sw; u.uRg.value.set(r.x, r.z, r.dx, r.dz); u.uRh.value.set(r.h, r.w) }
   return w
 }
