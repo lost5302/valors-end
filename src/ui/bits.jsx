@@ -18,7 +18,7 @@ export function Figure({ children }) {
 export const Bar = ({ v, max, kind, label }) => <div className={'bar ' + kind} role="img" aria-label={`${label}: ${v} из ${max}`}><i style={{ width: Math.max(0, Math.min(100, (v / max) * 100)) + '%' }} /><span>{v}/{max}</span></div>
 export const Gold = ({ n }) => <span className="gold"><i />{n}</span>
 export function ItemRow({ it, children, cmp }) {
-  return <li className="item"><Ico id={it.icon} rar={it.rar} size={40} /><div><b style={{ color: RARITY_COLOR[it.rar] }}>{it.name}</b><small>{RARITY[it.rar]}, ур. {it.lvl}. {itemLines(it).join(', ')}</small>{cmp}</div><div className="acts">{children}</div></li>
+  return <li className="item"><Ico id={it.icon} rar={it.rar} size={40} /><div><b style={{ color: RARITY_COLOR[it.rar] }}>{it.nick ? `«${it.nick}» · ` : ''}{it.name}</b><small>{RARITY[it.rar]}, ур. {it.lvl}. {itemLines(it).join(', ')}</small>{cmp}</div><div className="acts">{children}</div></li>
 }
 // окно одевается под край, где стоит герой: город, лес, поле, Сад, подземелье, арена, деревня
 export const regionOf = loc => !loc ? 'town' : loc === 'garden' || loc === 'in_wake' || loc.startsWith('in_g_') ? 'garden' : loc === 'port' || loc.startsWith('in_p_') || loc.startsWith('isle_') ? 'port' : loc === 'in_arena' ? 'arena' : loc.startsWith('vil_') ? 'village' : ['in_l_mill', 'in_l_hunt'].includes(loc) ? 'forest' : ['in_l_sut', 'in_l_chap'].includes(loc) ? 'field' : ['forest', 'field', 'dungeon'].includes(loc) ? loc : 'town'

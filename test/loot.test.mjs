@@ -5,7 +5,7 @@ import * as R from '../src/game/rules.js'
 import * as D from '../src/game/duel.js'
 const real = Object.keys(R.MOBS).filter(k => k !== 'dummy'); const sets = new Set()
 for (const k of real) { const d = L.LOOT[k]; assert(d, k); assert(d.m.every(([id, p, a, b]) => L.MATS[id] && p > 0 && p <= 100 && a <= b)); sets.add(JSON.stringify(d.m.map(x => x[0]).sort()) + d.g); assert(L.REGIONS.some(r => r[1].includes(k)), k) } assert.equal(sets.size, real.length, 'у всех разная добыча')
-const needed = new Set(L.RECIPES.flatMap(r => Object.keys(r.need))); for (const id in L.MATS) { if (L.MATS[id].fish) continue; assert(L.sources(id).length, id + ' неоткуда'); assert(needed.has(id), id + ' не нужен') }
+const needed = new Set(L.RECIPES.flatMap(r => Object.keys(r.need))); for (const id in L.MATS) { if (L.MATS[id].fish || L.MATS[id].smith) continue; assert(L.sources(id).length, id + ' неоткуда'); assert(needed.has(id), id + ' не нужен') }
 // шансы совпадают с написанными в книге
 for (const k of ['wolf', 'slime', 'orc', 'skeleton']) { const n = 20000, c = {}; let g = 0; for (let i = 0; i < n; i++) { const o = L.drop(k, 'mage'); o.mats.forEach(([id]) => (c[id] = (c[id] || 0) + 1)); g += !!o.gear } for (const [id, p] of L.LOOT[k].m) assert(Math.abs(c[id] / n * 100 - p) < 2, k + id); assert(Math.abs(g / n * 100 - L.LOOT[k].g) < 2) }
 // ремесло

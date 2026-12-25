@@ -7,6 +7,8 @@ import { SNAKE_MATS, SNAKE_LOOT, SNAKE_REGION, SNAKE_RECIPES, SNAKE_CLOAKS } fro
 // id: [название, уровень, рисунок, цвет, светлый, тёмный]
 const M = (name, lvl, pic, c, l, d) => ({ name, lvl, pic, c, l, d })
 export const MATS = {
+  // кузнечное: берутся разбором оружия и у кузнецов, тратятся на перековку и клейма (game/smithing.js)
+  scrap: { ...M('Оружейный лом', 1, 'ingot', '#7a7a84', '#c8c8d0', '#4a4a54'), smith: 1 }, starsteel: { ...M('Звёздная сталь', 4, 'ingot', '#6a8ad8', '#d8e4ff', '#3a4a9a'), smith: 1 }, soulshard: { ...M('Осколок души', 5, 'gem', '#a04ad0', '#f0c8ff', '#5a2a8a'), smith: 1 },
   gel: M('Слизь', 1, 'gel', '#4fb97c', '#b8f0cc', '#2f7a50'), slimecore: M('Ядро слизня', 3, 'gem', '#3f9fa0', '#c8ffff', '#256a70'), rag: M('Гоблинская тряпица', 1, 'cloth', '#8a7a48', '#b5a468', '#5f5230'), buckle: M('Краденая пряжка', 2, 'ingot', '#c9a04a', '#ffe9a0', '#8a6a28'),
   wolfhide: M('Волчья шкура', 2, 'hide', '#7a7284', '#a8a0b2', '#544c5e'), meat: M('Сырое мясо', 1, 'meat', '#c4504a', '#f0a090', '#8a2f30'), wolffang: M('Волчий клык', 2, 'fang', '#e8dfc8', '#ffffff', '#b8a888'), alphahide: M('Шкура Седого вожака', 5, 'hide', '#c9c6d2', '#f4f2fa', '#8f8a9c'),
   silk: M('Паучий шёлк', 2, 'silk', '#d8d0e4', '#ffffff', '#a094b4'), spidereye: M('Паучий глаз', 2, 'eye', '#c0304a', '#ff9a9a', '#701a30'), starsilk: M('Звёздный шёлк', 5, 'silk', '#a8b8ff', '#f0f4ff', '#6a78c8'),

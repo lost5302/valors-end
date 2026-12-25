@@ -20,6 +20,7 @@ import { appear } from './looks.js'
 import * as PK from './perks.js'
 import { DROPS } from './uniques.js'
 import { canUse } from './skills.js'
+import * as SM from './smithing.js'
 import { left as starsLeft } from './stars.js'
 import { MOVES, HERO_DODGE, parseFx } from './moves.js'
 import { style } from '../style/index.js'
@@ -569,14 +570,14 @@ async function win(m, shared) {
   { const q = G.hero, mb = S.battle?.mob; if (q && mb && !mb.dummy && !S.battle?.duel) { J.stat(q, 'wins'); if (mb.boss) J.stat(q, 'bossWins'); else if (mb.elite) J.stat(q, 'eliteWins'); if (!G.hurt) J.stat(q, 'clean') } }
   const h = G.hero, mob = m.st; bset({ phase: 'end' }); const fall = m.rig.play(MOVES[m.kind].x, mob.boss ? .7 : 1); heroM.play('cheer'); await fall.done; if (G.W.delve && mob.boss) { set({ battle: null }); await X.farewell(m) } { const p = m.g.position, c = S.loc === 'dungeon' ? [...G.W.Q.dust, G.W.Q.torch] : ['#e8e0d0', '#a89db0']; sparks.emit(p.x, .5, p.z, c, mob.boss ? 70 : 24, { v: mob.boss ? 4 : 2, up: 3, size: .14, life: .9, spread: .8 }) }
   PT.won(m, shared); m.g.visible = false; m.gone = 1; m.dead = mob.elite ? 120 : 45; if (!m.home) { scene.remove(m.g); G.mobs = G.mobs.filter(q => q !== m) }
-  if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100) * BS.goldMul(h)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
+  if (PK.has(h, 'lucky')) mob.gold *= 2; mob.gold = Math.round(mob.gold * (1 + (R.derive(h).M.gold || 0) / 100) * BS.goldMul(h) * SM.goldK(h)); const got = { title: mob.boss ? m.kind === "ssaera" ? "Ссаэра признала вас" : `${mob.name} повержен` : `Победа: ${mob.name}`, xp: R.xpGain(h, mob.xp), gold: mob.gold, items: [], boss: mob.boss, kind: m.kind }, dg = S.loc === 'dungeon'
   h.gold += mob.gold
   // первый хозяин лесного подземелья — побратим Ерёмы: узнаёт героя и отдаёт осколок
   if (mob.boss && dg && !G.W.delve && THEME_IDS.includes(G.W.theme) && !h.shards?.includes('forest')) setTimeout(() => { toast(`${mob.name}, падая: «Ерёма? Нет. У тебя его глаза, но ты не боишься»`, 'warn'); X.giveShard('forest') }, 1200)
   if (mob.boss) { give(R.makeItem(h.lvl + 1, 4, R.lootBase(h.cls), R.MOBS[m.kind].of), got); give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
   else if (mob.elite) { give(R.makeItem(h.lvl + 1, R.rnd(2, 3), R.lootBase(h.cls)), got); h.pots.hp++; got.pot = 'hp' }
   // у каждого врага своя добыча и свой шанс
-  const D = L.drop(m.kind, h.cls); got.mats = D.mats; for (const [id, n] of D.mats) L.add(h, id, n); (h.slain ||= {})[m.kind] = (h.slain[m.kind] || 0) + 1
+  const D = L.drop(m.kind, h.cls); got.mats = D.mats; for (const [id, n] of D.mats) L.add(h, id, n); (h.slain ||= {})[m.kind] = (h.slain[m.kind] || 0) + 1; { const sl = SM.felled(h, mob); if (sl) setTimeout(() => { toast(`Душа оружия «${SM.shown(h.eq.weapon)}» растёт: теперь она ${SM.SOUL_NAME[sl].toLowerCase()}. Урон +${sl * SM.SOUL_DMG}%${sl === SM.NAME_AT ? '. Оружию можно дать имя у кузнеца' : sl === 4 ? '. Открылось ещё одно место под клеймо' : ''}`, 'good', 'star'); sfx('level') }, 900) }
   if (!mob.boss && !mob.elite) { if (D.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(dg ? 10 : 0), R.garbFor(D.gear, h, L.LOOT[m.kind]?.gb)), got); if (D.pot) { const k = Math.random() < .7 ? 'hp' : 'mp'; h.pots[k]++; got.pot = k } }
   const wl = BS.wolfLoot(h); if (wl) { const E = L.drop(m.kind, h.cls, 1.5); for (const [id, n] of E.mats) { L.add(h, id, n); got.mats.push([id, n]) } if (wl.gear) give(R.makeItem(Math.max(mob.lvl, h.lvl), R.rollRarity(6), R.lootBase(h.cls)), got); got.wolf = 1 }
   if (BS.findPot(h) && !got.pot) { h.pots.hp++; got.pot = 'hp' }

@@ -40,8 +40,9 @@ export function tick(dt) { if (!A) return false; if (A.slow > 0) { A.slow -= dt;
 const say = (t, k = 'good') => toast(t, k)
 
 // ═══ ГОРН: пять ударов молотом в такт; клинок раскаляется добела от точных ═══
-export function forge() {
-  let [x, z] = spotNear(1, 0), a = begin('forge', {}); G.pos.set(x, 0, z); const H = a.H; A.dir = 2
+// opt.title — чей горн, opt.done(stars) — что сделать с закалкой (перековка у кузнеца); без него — временная закалка клинка
+export function forge(opt = {}) {
+  let [x, z] = spotNear(1, 0), a = begin('forge', {}); G.pos.set(x, 0, z); const H = a.H; A.dir = 2; const TT = opt.title || 'Горн Харды'
   const ax = x + 1.05, g = a.g; z += .3
   const iron = lam('#3a3a44'), dark = lam('#24242a'), wood = lam('#5a3a22'), blade = lam('#4a2014', '#ff5a1a', .4)
   box(.42, .32, .36, dark, ax, .16, z, g); box(.3, .14, .3, wood, ax, .4, z, g); box(.78, .16, .3, iron, ax, .55, z, g); const horn = new THREE.Mesh(new THREE.ConeGeometry(.1, .32, 6), iron); horn.rotation.z = Math.PI / 2; horn.position.set(ax + .52, .57, z); g.add(horn)
@@ -61,13 +62,13 @@ export function forge() {
       sparks.emit(ax - .05, .7, z, perfect ? ['#ffffff', '#fff2a8', '#ffd04a'] : ['#ffd04a', '#ff8a2a'], perfect ? 46 : q > 0 ? 22 : 6, { v: 3.4, up: 2.6, g: 7, size: .045, life: .75 }); a.i++
       if (a.i < 5) { a.c = rnd(.15, .85); a.w = Math.max(.12, a.w - .02); a.v = Math.sign(a.v) * (Math.abs(a.v) + .15) } else { a.cool = 1.6; setTimeout(() => quench(a), 700) } } }
     a.cool = Math.max(0, a.cool - dt)
-    hud({ kind: 'forge', title: 'Горн Харды', hint: 'Бейте, когда метка в светлой полосе', meter: { x: a.mx, c: a.c, w: a.w }, dots: a.hits, n: 5, btn: a.i < 5 ? 'Удар молотом' : 'Закалка…' })
+    hud({ kind: 'forge', title: TT, hint: 'Бейте, когда метка в светлой полосе', meter: { x: a.mx, c: a.c, w: a.w }, dots: a.hits, n: 5, btn: a.i < 5 ? 'Удар молотом' : 'Закалка…' })
   }
   const quench = a => { if (A !== a) return; sfx('hiss'); for (let i = 0; i < 6; i++) setTimeout(() => sparks.emit(ax - .05, .8, z, ['#e8eef4', '#c8d0d8'], 10, { v: .5, up: 2.2, g: -1.2, size: .1, life: 1.4 }), i * 90); blade.emissiveIntensity = 0; a.heat = 0; H.play('cheer')
     const n = a.q >= 4.2 ? 3 : a.q >= 3 ? 2 : a.q >= 1.6 ? 1 : 0; a.stars = n
-    a.done = () => { if (n === 3) R.giveBuff(G.hero, 'Клинок мастерской закалки', { hit: 2, crit: 1 }, 40); else if (n === 2) R.giveBuff(G.hero, 'Закалённый клинок', { hit: 1, crit: 1 }, 30); else if (n === 1) R.giveBuff(G.hero, 'Подправленный клинок', { hit: 1 }, 20)
+    a.done = opt.done ? () => opt.done(n) : () => { if (n === 3) R.giveBuff(G.hero, 'Клинок мастерской закалки', { hit: 2, crit: 1 }, 40); else if (n === 2) R.giveBuff(G.hero, 'Закалённый клинок', { hit: 1, crit: 1 }, 30); else if (n === 1) R.giveBuff(G.hero, 'Подправленный клинок', { hit: 1 }, 20)
       say(n === 3 ? 'Клинок звенит, как колокол. Харда молча кивает: высшая похвала. +2 к попаданию и +1 к криту на 40 минут' : n === 2 ? 'Добрая закалка. +1 к попаданию и криту на полчаса' : n === 1 ? 'Сойдёт. +1 к попаданию на 20 минут' : 'Перекалили. Харда цокает языком: «В воду надо было, а не в небо»', n ? 'good' : 'warn') }
-    hud({ kind: 'forge', title: 'Горн Харды', stars: n, dots: a.hits, n: 5, fin: 1 }); setTimeout(() => end(), 2400) }
+    hud({ kind: 'forge', title: TT, stars: n, dots: a.hits, n: 5, fin: 1 }); setTimeout(() => end(), 2400) }
 }
 
 // ═══ КОТЁЛ: держите жар, чтобы пузырь был в зелёной полосе ═══

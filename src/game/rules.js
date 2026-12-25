@@ -9,6 +9,7 @@ import { WEAR, START, pickWear } from './wear.js'
 import { known, canUse, ARMS } from './skills.js'
 import { mods, starSkill } from './stars.js'
 import { FISH } from './fish.js'
+import * as SM from './smithing.js'
 import { ARMS_LIST, ARMSX, KINDS, kindOf, pickArm, pickArm3, pickArm4, modern } from './arms.js'
 // в поединке кубики бросает общий генератор: так обе стороны видят одно и то же
 let rand = Math.random
@@ -101,6 +102,9 @@ export function itemLines(it) {
   const o = []
   if (it.die) o.push(`Урон ${it.die[0]}к${it.die[1]}${it.dmg ? '+' + it.dmg : ''}`)
   if (it.bleed) o.push(`Кровотечение ${Math.round(it.bleed * 100)}%`)
+  for (const m of it.props || []) if (SM.MARKS[m.id]) o.push(`${SM.MARKS[m.id].n} ${'I'.repeat(m.t)}`)
+  if (it.soul) o.push(`Душа: ${SM.SOUL_NAME[SM.soulLvl(it)].toLowerCase()} (${it.soul})${SM.soulLvl(it) ? `, урон +${SM.soulLvl(it) * SM.SOUL_DMG}%` : ''}`)
+  if (it.up) o.push(`Перекована ${it.up} раз${[2, 3, 4].includes(it.up % 10) && ![12, 13, 14].includes(it.up % 100) ? 'а' : ''}`)
   if (it.land > 2) o.push(['', '', '', 'Сила Сада ×1,25', 'Сила Моря ×1,45'][it.land] || '')
   if (it.proc) o.push(`${PROC_NAME[it.proc[0]] || it.proc[0]} ${Math.round(it.proc[1] * 100)}%`)
   if (it.hit) o.push(`Попадание +${it.hit}`)
@@ -301,12 +305,13 @@ export function playerAct(h, mob, a, roll, st) {
   h.mp -= a.mp; st.guard = 0; st.cd ||= {}; for (const k in st.cd) if (st.cd[k] > 0) st.cd[k]--; if (a.cd) st.cd[a.id] = a.cd
   if (a.mult) {
     if (ok) {
-      const n = r.crit ? 2 : 1, k = power(h, mob, a, st, d) * (r.crit ? 1 + (d.M.critd || 0) / 100 : 1)
+      const wfx = [], wk = mob.dummy && !h.eq.weapon ? 1 : SM.onStrike(h, mob, st, r, a, wfx, rand), n = r.crit ? 2 : 1, k = power(h, mob, a, st, d) * (r.crit ? 1 + (d.M.critd || 0) / 100 : 1) * wk
       for (let i = 0; i < (a.n || 1); i++) { const p = Math.max(1, Math.round((dice(d.die[0] * n, d.die[1]) + d.flat) * a.mult * k)); r.parts.push(p); r.dmg += p }
+      if (r.echo) { const p = Math.max(1, Math.round(r.parts[0] * .6)); r.parts.push(p); r.dmg += p }
       const ol = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (ol) { if (ol.k && (!ol.vs || (ol.vs === 'big' ? mob.boss || mob.elite : ol.vs.includes(mob.kind)))) { r.parts = r.parts.map(p => Math.round(p * ol.k)) } if (ol.twin && rand() < ol.twin) r.parts.push(Math.max(1, Math.round(r.parts[0] * .6))); r.dmg = r.parts.reduce((x, y) => x + y, 0) }
       mob.hp = Math.max(0, mob.hp - r.dmg); st.struck = 1; st.stealth = 0
       r.text = `${a.name}: ${r.dmg} урона${r.crit ? ', критический удар' : ''}`
-      const fx = [...(a.fx || [])], oil = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (oil?.any && rand() < oil.p) fx.push(pick(['venom', 'burn', 'chill', 'sunder'])); else if (oil?.fx && (r.crit || rand() < oil.p)) fx.push(oil.fx); const cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); const pr = h.eq.weapon?.proc; if (pr && a.cat === 'hit' && (r.crit || rand() < pr[1]) && !fx.includes(pr[0])) fx.push(pr[0]); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)
+      const fx = [...(a.fx || [])], oil = a.cat === 'hit' && h.oil?.n > 0 && !mob.soft ? OILS[h.oil.id] : null; if (oil?.any && rand() < oil.p) fx.push(pick(['venom', 'burn', 'chill', 'sunder'])); else if (oil?.fx && (r.crit || rand() < oil.p)) fx.push(oil.fx); const cut = h.eq.weapon?.bleed, alive = mob.hp > 0; if (cut && (r.crit || rand() < cut)) fx.push('bleed'); const pr = h.eq.weapon?.proc; if (pr && a.cat === 'hit' && (r.crit || rand() < pr[1]) && !fx.includes(pr[0])) fx.push(pr[0]); for (const f of wfx) if (!fx.includes(f)) fx.push(f); if (has(h, 'venom') && rand() < .4) fx.push('venom'); if (d.M.stun && !fx.some(f => f.startsWith('stun')) && a.cat !== 'hit') fx.push('stun' + d.M.stun)
       for (const f of fx) {
         if (f === 'drain') { const g = cure(Math.ceil(r.dmg / 2 * mend)); if (g) r.text += `, +${g} здоровья` } else if (f.startsWith('mana')) { const g = Math.min(+f.slice(4), d.mp - h.mp); h.mp += g; r.mana = g }
         if (!alive) continue

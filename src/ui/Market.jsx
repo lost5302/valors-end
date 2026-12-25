@@ -15,6 +15,7 @@ import { Cmp, sell, sellMat, Vit, restTo } from './Panels.jsx'
 import { Boon, buff, fx } from './Houses.jsx'
 import { bag } from './Craft.jsx'
 import { sfx } from '../sfx.js'
+import { SmithBtn } from './Smithy.jsx'
 const close = () => set({ panel: null }), H = () => G.hero
 const pay = n => { if (H().gold < n) { toast('Не хватает золота', 'warn'); sfx('miss'); return false } H().gold -= n; sfx('coin'); return true }
 const Purse = ({ h, children }) => <p className="purse"><Gold n={h.gold} />{children}</p>
@@ -30,9 +31,9 @@ function Sell({ h, slots }) {
 export const Shop = (kind, title, who, story, slots, land = 3, More) => function ShopPanel({ h }) {
   const items = M.stock(kind, h, land), cost = it => M.priced(h, kind, R.shopPrice(h, it))
   const buy = it => { if (H().inv.length >= R.BAG) return toast('Сумка полна', 'warn'); if (!pay(cost(it))) return; M.taken(kind, it); H().inv.push(it); toast(`${it.name}: теперь ваше`, 'good'); commit() }
-  return <Panel title={title} onClose={close}><p className="story">{story}</p><Purse h={h} /><Haggle h={h} shop={kind} who={who} /><h3>Купить</h3><ul className="list">{items.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => buy(it)} disabled={h.gold < cost(it)}><Gold n={cost(it)} /></button></ItemRow>)}</ul>{!items.length && <p className="hint">Всё раскупили. Новый товар привезут через десять минут.</p>}{More && <More h={h} />}<Sell h={h} slots={slots} /></Panel>
+  return <Panel title={title} onClose={close}><p className="story">{story}</p><Purse h={h} /><Haggle h={h} shop={kind} who={who} />{More && <More h={h} />}<h3>Купить</h3><ul className="list">{items.map(it => <ItemRow key={it.id} it={it} cmp={<Cmp it={it} h={h} />}><button onClick={() => buy(it)} disabled={h.gold < cost(it)}><Gold n={cost(it)} /></button></ItemRow>)}</ul>{!items.length && <p className="hint">Всё раскупили. Новый товар привезут через десять минут.</p>}<Sell h={h} slots={slots} /></Panel>
 }
-export const Blade = Shop('blade', 'Оружейная «Клык»', 'Жерр', 'Жерр проводит ногтем по лезвию и слушает звук. «Эти голодные. Зато верные».', ['weapon'])
+export const Blade = Shop('blade', 'Оружейная «Клык»', 'Жерр', 'Жерр проводит ногтем по лезвию и слушает звук. «Эти голодные. Зато верные».', ['weapon'], 3, () => <SmithBtn at="garden" />)
 export const Scale = Shop('scale', 'Бронник «Чешуя и шёлк»', 'Шелле', 'Шелле уже сняла с вас мерку взглядом. «Всё сшито из того, что мы переросли».', ['armor', 'head', 'cloak', 'hands', 'legs'])
 export const Gems = Shop('gems', 'Ювелир «Змеиный глаз»', 'Иоль', 'Камни на витрине поворачиваются вам вслед. «Не бойся. Они просто выбирают».', ['amulet'])
 // ─── Масла ───
@@ -88,7 +89,7 @@ void S
 const HIDES = ['wolfhide', 'wolffang', 'silk', 'spidereye', 'tusk', 'meat', 'slime']
 const Trophy = ({ h }) => { const l = HIDES.filter(k => L.MATS[k] && L.count(h, k) > 0), p = k => Math.ceil(L.matPrice(k) * .8); return <><h3>Берёт шкуры и клыки, дороже скупщика</h3>{l.length ? <ul className="list">{l.map(k => <li className="item" key={k}><Ico id={k} size={40} /><div><b>{L.MATS[k].name} ×{L.count(h, k)}</b></div><div className="acts"><button onClick={() => { const q = H(), n = L.count(q, k); L.add(q, k, -n); q.gold += n * p(k); sfx('coin'); commit() }}>Все <Gold n={p(k) * L.count(h, k)} /></button></div></li>)}</ul> : <p className="hint">Принесите волчьи шкуры, клыки или паучий шёлк.</p>}</> }
 export const Hunt = Shop('hunt', 'Сруб охотницы', 'Сойка', 'На столе разложены шкуры, пахнет дымом и хвоей. «Всё сшито мной. Дырки все специально».', ['armor', 'head', 'cloak', 'hands', 'legs'], 1, Trophy)
-export const Sutler = Shop('sut', 'Шатёр маркитантки', 'Барба', '«Мечи, латы, сапоги почти без хозяев! Торгуемся, но в мою пользу».', null, 2)
+export const Sutler = Shop('sut', 'Шатёр маркитантки', 'Барба', '«Мечи, латы, сапоги почти без хозяев! Торгуемся, но в мою пользу». За шатром стучит молот: у Барбы гостит походный кузнец Онуфрий.', null, 2, () => <SmithBtn at="field" />)
 const LOAVES = [['Ржаной с тмином', 'Тяжёлый и честный', { hp: 12 }, 1], ['Пирог с рыбой', 'Рыба до последнего спорила', { hp: 8, mp: 8 }, 1.3], ['Калач на удачу', 'Внутри запечена монетка', { gold: 15 }, 1.6]]
 export function Mill({ h }) {
   const free = !M.bought(h, 'loaf'), d = R.derive(h)
